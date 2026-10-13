@@ -347,7 +347,7 @@ export function OnboardingFlow({
                               label="Tulis dengan kata-katamu sendiri"
                               value={teksBebas}
                               maxLength={200}
-                              placeholder="mis. ingin lebih konsisten berolahraga"
+                              placeholder="mis. aku lebih suka menyendiri sambil membaca"
                               onChange={(e) => setTeksBebas(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter" && teksBebas.trim().length >= 2) {
