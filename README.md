@@ -1,6 +1,9 @@
-# Arutha — *The Reforging* (v2)
+# Arutha — RPG Pengembangan Diri dengan Pendamping AI
 
-Monorepo Arutha v2 — aplikasi *RPG pengembangan diri* dengan pendamping AI.
+Aplikasi **Web + Android** yang mengubah pengembangan diri menjadi permainan RPG:
+5 dimensi kehidupan (JIWA, RAGA, HARTA, ILMU, KARMA), misi (Daily/Weekly/Monthly/Spesial)
+yang dibuat & diverifikasi AI, level/XP/streak, dan pendamping AI pribadi.
+
 Dibangun untuk **Traspac Competition 2027** (bidang **Web/Mobile Apps**).
 
 ## Arsitektur
@@ -15,7 +18,7 @@ Dibangun untuk **Traspac Competition 2027** (bidang **Web/Mobile Apps**).
 ```
 arutha/
 ├── backend/     # API Go (cmd, internal, migrations, queries)
-├── docs/        # PRD & dokumen referensi
+├── docs/        # PRD & data referensi
 ├── docker-compose.yml
 └── Makefile
 ```
@@ -66,5 +69,5 @@ make migrate                   # terapkan migrasi (golang-migrate)
 | GET | `/stats/history?limit=20` | Bearer |
 
 ## Dokumen
-- PRD v1 (as-is): [`docs/prd-v1-as-is.md`](docs/prd-v1-as-is.md)
-- PRD v2 (rencana perombakan): [`docs/prd-v2-kompetisi.md`](docs/prd-v2-kompetisi.md)
+- **PRD produk**: [`docs/prd-arutha.md`](docs/prd-arutha.md)
+- **Data referensi** (archetype, talent, tarot, zodiak, codex): [`docs/reference-data/`](docs/reference-data/)

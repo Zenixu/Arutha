@@ -1,4 +1,4 @@
--- Arutha v2 — skema awal (Fase 1)
+-- Arutha — skema awal (Fase 1)
 -- Konvensi: UUID asli, TIMESTAMPTZ, CHECK untuk nilai terbatas.
 
 -- ── Pengguna ──────────────────────────────────────────────
