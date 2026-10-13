@@ -5,19 +5,22 @@ import { useMemo } from "react";
 import { useClaimQuest, useCompleteQuest, useQuests } from "@/hooks/use-quests";
 import type { Quest } from "@/lib/types";
 import { QuestCard } from "./quest-card";
+import { Memuat } from "./ui/memuat";
 
 /** Misi yang menunggu diklaim ditampilkan lebih dulu, lalu yang masih berjalan. */
 const ORDER: Record<Quest["status"], number> = { completed: 0, active: 1, claimed: 2 };
 
-export function QuestBoard({ initial, limit = 4 }: { initial: Quest[]; limit?: number }) {
+export function QuestBoard({ initial, limit = 4 }: { initial?: Quest[]; limit?: number }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
   const claim = useClaimQuest();
 
   const quests = useMemo(
-    () => [...data].sort((a, b) => ORDER[a.status] - ORDER[b.status]).slice(0, limit),
+    () => [...(data ?? [])].sort((a, b) => ORDER[a.status] - ORDER[b.status]).slice(0, limit),
     [data, limit],
   );
+
+  if (!data) return <Memuat label="Menyiapkan misimu…" />;
 
   if (quests.length === 0) {
     return (

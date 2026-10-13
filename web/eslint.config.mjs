@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Proyek native Capacitor: kode Java/Kotlin + aset hasil build, bukan kode web.
+    "android/**",
   ]),
 ]);
 

@@ -13,8 +13,9 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-/** Semua misi pengguna (difilter di sisi klien agar perpindahan tab instan). */
-export function useQuests(initial: Quest[]) {
+/** Semua misi pengguna (difilter di sisi klien agar perpindahan tab instan).
+ *  `initial` hanya terisi di web (hasil render server). */
+export function useQuests(initial?: Quest[]) {
   return useQuery({
     queryKey: questKey,
     queryFn: async () => (await api.quests()).quests ?? [],

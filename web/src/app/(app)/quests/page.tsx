@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { QuestsView } from "@/components/quests-view";
 import { Term } from "@/components/ui/term";
 import { fetchQuests } from "@/lib/api-server";
+import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Misi" };
 
 export default async function QuestsPage() {
-  const quests = await fetchQuests();
+  // Di Android tidak ada render server — daftar misi diambil di perangkat.
+  const quests = NATIVE ? undefined : await fetchQuests();
 
   return (
     <div className="space-y-5">

@@ -6,9 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "android:build": "node scripts/build-native.mjs",
+    "android:add": "cap add android",
+    "android:sync": "pnpm android:build && cap sync android",
+    "android:open": "cap open android",
+    "android:apk": "pnpm android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.9",
+    "@capacitor/core": "^7.6.9",
+    "@capacitor/preferences": "^7.0.4",
     "@tanstack/react-query": "^5.104.2",
     "clsx": "^2.1.1",
     "framer-motion": "^14.2.0",
@@ -20,6 +28,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.9",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

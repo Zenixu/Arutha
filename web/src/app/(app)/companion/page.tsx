@@ -3,11 +3,16 @@ import { AiStatusPanel } from "@/components/ai-status-panel";
 import { CompanionChat } from "@/components/companion-chat";
 import { MentalCheck } from "@/components/mental-check";
 import { fetchAiHistory, fetchAiStatus } from "@/lib/api-server";
+import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Pendamping" };
 
 export default async function CompanionPage() {
-  const [riwayat, status] = await Promise.all([fetchAiHistory(12), fetchAiStatus()]);
+  // Di Android tidak ada render server — riwayat dan keadaan mesin AI
+  // diambil di perangkat oleh masing-masing komponen.
+  const [riwayat, status] = NATIVE
+    ? [undefined, undefined]
+    : await Promise.all([fetchAiHistory(12), fetchAiStatus()]);
 
   return (
     <div className="space-y-5">

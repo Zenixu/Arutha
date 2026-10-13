@@ -253,17 +253,28 @@ Karena Android (Capacitor) hanya bisa memuat **berkas statis**, dan web ingin **
 web/
 ├── src/
 │   ├── app/
-│   │   ├── (publik)/           # Landing, Login, Register
+│   │   ├── page.tsx            # Landing (perkenalan)
+│   │   ├── login/, register/   # Halaman masuk & daftar
 │   │   ├── (app)/              # Dashboard, Misi, Pendamping, Karakter, Pengaturan
 │   │   ├── api/                # Proksi ke backend Go (token tetap di server)
 │   │   ├── layout.tsx
 │   │   └── globals.css
 │   ├── components/             # komponen UI, kartu misi, panel pendamping AI
+│   │   ├── native-gate.tsx     # gerbang sesi khusus Android
+│   │   └── ui/memuat.tsx       # penanda "sedang memuat" (animasi, bukan skeleton)
 │   ├── hooks/                  # React Query: misi, statistik, AI
-│   ├── lib/                    # klien API, tipe, util, sesi
+│   ├── lib/
+│   │   ├── api-client.ts       # klien dua mode: web (/api/*) & Android (langsung ke Go)
+│   │   ├── api-server.ts       # pengambilan data di server (khusus web)
+│   │   ├── platform.ts         # penanda target build + alamat API Android
+│   │   ├── token-store.ts      # penyimpanan token di perangkat (Android)
+│   │   └── session.ts          # daftar halaman terlindungi
 │   └── proxy.ts                # penyegaran token diam-diam (konvensi Next.js 16)
+├── scripts/build-native.mjs    # ekspor statis untuk Android
+├── android/                    # proyek native Capacitor
 ├── public/
-├── next.config.mjs
+├── next.config.ts
+├── capacitor.config.ts
 ├── .env.example
 └── README.md
 ```
@@ -279,9 +290,42 @@ Satu modul `lib/api.ts` menjadi satu-satunya pintu ke backend Go: menyisipkan to
 ## 3.4 Android via Capacitor
 
 - Capacitor membungkus hasil **static export** Next.js menjadi aplikasi Android.
-- `webDir` menunjuk ke folder hasil export (mis. `out/`).
+- `webDir` menunjuk ke folder hasil export (`out/`).
 - **Deep link** OAuth: `com.aruthtale.arutha://login-callback`.
 - Karena tidak ada SSR di Android, kecepatan dicapai lewat: **app shell instan + cache lokal + prefetch saat splash** (lihat Bagian 6).
+
+### Bagaimana satu basis kode melayani dua target
+
+| Bagian | Web | Android |
+|---|---|---|
+| **Halaman** | Dirender server (SSR) — konten sudah terisi | Diekspor statis (`output: 'export'`) lalu dibundel ke APK |
+| **Data** | Server mengambil data lebih dulu, diteruskan ke komponen | Komponen mengambil data sendiri di perangkat |
+| **Token** | Cookie `httpOnly` (`arutha_at`/`arutha_rt`) | Penyimpanan privat aplikasi (`@capacitor/preferences`) |
+| **Keamanan sesi** | Proksi Next (`src/proxy.ts`) + `(app)/layout.tsx` | Gerbang `NativeGate` di perangkat |
+| **Kunci AI** | Hanya di server Go | Hanya di server Go (aplikasi tidak pernah memegangnya) |
+
+Penanda target dibaca dari `NEXT_PUBLIC_BUILD_TARGET=native` (`src/lib/platform.ts`),
+**bukan** dari `next/headers`, supaya kode yang sama tetap aman di server maupun di
+perangkat.
+
+### Perintah build
+
+```bash
+cd web
+pnpm android:build     # ekspor statis Next -> out/
+pnpm android:sync      # ekspor + salin ke proyek native (android/)
+pnpm android:apk       # hasil: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`scripts/build-native.mjs` memindahkan `src/app/api` (rute proksi) dan
+`src/proxy.ts` (middleware) **hanya selama build Android** — keduanya tidak
+didukung ekspor statis — lalu mengembalikannya lagi setelah build selesai. Klien
+Android memanggil API Go langsung, jadi tidak memerlukan keduanya.
+
+> **Prasyarat build:** **JDK 21** (Gradle 8.11 belum mendukung JDK 25) dan Android
+> SDK dengan platform 35. Alamat API ditentukan saat build:
+> `NEXT_PUBLIC_API_URL=https://api.arutha.id pnpm android:apk`
+> (bawaan `http://10.0.2.2:8080` untuk emulator).
 
 ## 3.5 Alur Data (Siklus Satu Permintaan)
 
@@ -838,7 +882,7 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 | **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton | ✅ **Selesai** |
 | **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; circuit breaker | Fitur AI cepat & resilien; terhubung sampai antarmuka web | ✅ **Selesai** |
 | **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan | ⏳ Berjalan |
-| **Fase 5 — Android (Capacitor)** | Static export; build Android; deep link OAuth | APK berjalan | ⏳ Berikutnya |
+| **Fase 5 — Android (Capacitor)** | Static export; jalur data native (token di perangkat); build APK | APK berjalan di perangkat/emulator | ✅ Selesai |
 | **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap | ⏳ Berikutnya |
 
 ## 11.2 Prinsip Urutan
@@ -917,6 +961,8 @@ Kerangka yang disarankan:
 | 17 | Verifikasi bukti misi | **AI menilai, tapi tidak pernah menghalangi** — bukti kurang meyakinkan → misi tetap selesai, hanya XP dipotong + umpan balik AI; AI mati → XP penuh | AI berpihak pada pengguna (Bagian 5); verifikasi tetap bermakna tanpa merugikan |
 | 18 | Performa Gemini | **Matikan mode "berpikir"** (`thinkingConfig.thinkingBudget = 0`) | Jawaban turun dari 60+ detik menjadi **3–8 detik** |
 | 19 | Perkakas database | **Supabase CLI** + **golang-migrate** untuk membuat tabel & memeriksa isi DB | Mempermudah pembuatan tabel, pengecekan data, dan migrasi saat demo |
+| 20 | Jalur data Android | **Static export + panggilan langsung ke API Go** dengan token di penyimpanan privat aplikasi (`@capacitor/preferences`); penanda target `NEXT_PUBLIC_BUILD_TARGET=native`; gerbang sesi `NativeGate` di perangkat | Android berjalan tanpa server di dalam APK, tetap dari **satu basis kode** yang sama dengan web |
+| 21 | Prasyarat build Android | **JDK 21** (Gradle 8.11 belum mendukung JDK 25) + Android SDK platform 35; alamat API ditentukan saat build (`NEXT_PUBLIC_API_URL`) | Build APK bisa diulang siapa pun dengan hasil yang sama |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 

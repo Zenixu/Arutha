@@ -4,6 +4,7 @@ import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type StatHistoryEntry } from "@/lib/types";
 import { DIMENSION_HEX, DimensionRadar } from "./dimension-radar";
 import { StatTrendChart } from "./stat-trend-chart";
+import { Memuat } from "./ui/memuat";
 
 /**
  * Panel lima dimensi: radar + bilah nilai, dan (opsional) grafik perkembangan.
@@ -14,12 +15,14 @@ export function CharacterPanel({
   initialHistory = [],
   showTrend = false,
 }: {
-  initialStats: CharacterStats;
+  initialStats?: CharacterStats;
   initialHistory?: StatHistoryEntry[];
   showTrend?: boolean;
 }) {
   const stats = useStats(initialStats);
   const history = useStatsHistory(initialHistory, showTrend);
+
+  if (!stats.data) return <Memuat label="Menghitung dimensimu…" />;
 
   const values = DIMENSIONS.map((dimension) => stats.data[dimension]);
   const average = Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);

@@ -19,6 +19,8 @@ Dibangun untuk **Traspac Competition 2027** (bidang **Web/Mobile Apps**).
 arutha/
 ├── backend/     # API Go (cmd, internal, migrations, queries)
 ├── web/         # Aplikasi web Next.js (App Router, src/)
+│   ├── scripts/ # build-native.mjs (ekspor statis untuk Android)
+│   └── android/ # proyek native Capacitor
 ├── docs/        # PRD & data referensi
 ├── docker-compose.yml
 └── Makefile
@@ -42,6 +44,28 @@ pnpm dev                       # http://localhost:3000
 pnpm build && pnpm start       # versi produksi
 ```
 
+### Aplikasi Android
+Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
+dibungkus Capacitor menjadi APK. Karena di dalam APK tidak ada server, aplikasi
+memanggil API Go langsung dari perangkat dan menyimpan token di penyimpanan
+privat aplikasi (bukan cookie peramban).
+
+```bash
+cd web
+pnpm android:build        # ekspor statis Next -> out/
+pnpm android:sync         # build + salin ke proyek native
+pnpm android:apk          # hasil: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Alamat API ditentukan saat build (bawaan `http://10.0.2.2:8080` untuk emulator):
+
+```bash
+NEXT_PUBLIC_API_URL=https://api.arutha.id pnpm android:apk
+```
+
+> Build Android memerlukan **JDK 21** (Gradle 8.11 belum mendukung JDK 25) dan
+> Android SDK dengan platform 35.
+
 ## Pengembangan backend
 ```bash
 cd backend
@@ -55,6 +79,12 @@ Token JWT **tidak pernah sampai ke browser**. Setelah masuk, token disimpan seba
 cookie `httpOnly` oleh route handler Next, dan halaman web memanggil `/api/*` yang
 diteruskan ke API Go dengan menyisipkan access token di sisi server. Alamat API Go
 juga hanya dikenal server (`API_URL`, tanpa awalan `NEXT_PUBLIC_`).
+
+Di Android tidak ada peramban maupun server perantara, jadi aturannya berbeda:
+token disimpan di penyimpanan privat aplikasi (`@capacitor/preferences`) dan
+dikirim sebagai header `Authorization` ke API Go. Access token berumur pendek dan
+diperbarui otomatis memakai refresh token. Di kedua target, kunci AI tetap hanya
+ada di server — aplikasi tidak pernah memegangnya.
 
 ## Status Pengembangan
 - [x] **Fase 0 — Fondasi**: monorepo, Docker Compose, Makefile, CI (GitHub Actions).
@@ -74,7 +104,13 @@ juga hanya dikenal server (`API_URL`, tanpa awalan `NEXT_PUBLIC_`).
       hanya XP yang disesuaikan). Sudah terhubung sampai antarmuka web di halaman
       **`/companion`**. Lolos `gofmt`, `go vet`, `go test`, dan uji end-to-end (HTTP + peramban).
 - [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
-- [ ] Fase 5 — Android (Capacitor)
+- [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
+      diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
+      aplikasi memanggil API Go langsung dengan token di penyimpanan privat
+      (`@capacitor/preferences`) dan diperbarui otomatis; penjagaan sesi lewat
+      gerbang **`NativeGate`** di perangkat. Layar tunggu berupa animasi singkat,
+      bukan kerangka (skeleton). APK debug terbukti ter-build
+      (`web/android/app/build/outputs/apk/debug/app-debug.apk`).
 
 ### Halaman web
 | Path | Isi |

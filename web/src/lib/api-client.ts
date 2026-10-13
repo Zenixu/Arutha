@@ -1,5 +1,7 @@
 "use client";
 
+import { NATIVE, NATIVE_API_URL } from "./platform";
+import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
   AiStatus,
   CharacterStats,
@@ -28,16 +30,84 @@ export class ApiError extends Error {
   }
 }
 
+/** Balasan autentikasi dari API Go (memuat pasangan token). */
+interface AuthResult {
+  user: User;
+  access_token?: string;
+  refresh_token?: string;
+}
+
+let penyegaran: Promise<boolean> | null = null;
+
 /**
- * Panggil API lewat route handler Next (`/api/*`).
- * Token JWT tidak pernah menyentuh browser — dititipkan lewat cookie httpOnly.
+ * Perbarui access token di perangkat Android (rotasi refresh token).
+ * Di web hal ini tidak perlu: proksi Next yang mengurusnya di sisi server.
  */
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+async function segarkanTokenNative(): Promise<boolean> {
+  if (penyegaran) return penyegaran;
+
+  penyegaran = (async () => {
+    try {
+      const refresh = await ambilRefreshToken();
+      if (!refresh) return false;
+
+      const res = await fetch(`${NATIVE_API_URL}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      if (!res.ok) {
+        await hapusToken();
+        return false;
+      }
+
+      const data = (await res.json()) as AuthResult;
+      if (!data.access_token || !data.refresh_token) return false;
+
+      await simpanToken({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      penyegaran = null;
+    }
+  })();
+
+  return penyegaran;
+}
+
+/**
+ * Panggil API Go.
+ *
+ * - **Web**: lewat route handler Next (`/api/*`). Token JWT tidak pernah
+ *   menyentuh browser — dititipkan lewat cookie httpOnly.
+ * - **Android**: langsung ke API Go dengan header `Authorization: Bearer`,
+ *   token tersimpan di penyimpanan privat aplikasi (lihat `token-store.ts`).
+ */
+async function request<T>(path: string, init?: RequestInit, bolehUlang = true): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+
+  if (NATIVE) {
+    const token = await ambilAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(NATIVE ? `${NATIVE_API_URL}${path}` : `/api${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    credentials: "same-origin",
+    headers,
+    credentials: NATIVE ? "omit" : "same-origin",
   });
+
+  // Access token kedaluwarsa → segarkan sekali lalu ulangi permintaan.
+  if (NATIVE && res.status === 401 && bolehUlang && path !== "/auth/refresh") {
+    if (await segarkanTokenNative()) return request<T>(path, init, false);
+  }
 
   const data = (res.status === 204 ? null : await res.json().catch(() => null)) as
     | { error?: string }
@@ -49,14 +119,39 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+/** Simpan token hasil masuk/daftar bila berjalan di Android. */
+async function simpanBilaNative(data: AuthResult): Promise<{ user: User }> {
+  if (NATIVE && data.access_token && data.refresh_token) {
+    await simpanToken({ access_token: data.access_token, refresh_token: data.refresh_token });
+  }
+  return { user: data.user };
+}
+
 export const api = {
-  register: (body: { username: string; email: string; password: string }) =>
-    request<{ user: User }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+  register: async (body: { username: string; email: string; password: string }) =>
+    simpanBilaNative(
+      await request<AuthResult>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+    ),
 
-  login: (body: { email: string; password: string }) =>
-    request<{ user: User }>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+  login: async (body: { email: string; password: string }) =>
+    simpanBilaNative(
+      await request<AuthResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+    ),
 
-  logout: () => request<{ message: string }>("/auth/logout", { method: "POST" }),
+  logout: async () => {
+    try {
+      if (NATIVE) {
+        const refresh = await ambilRefreshToken();
+        return await request<{ message: string }>("/auth/logout", {
+          method: "POST",
+          body: JSON.stringify({ refresh_token: refresh ?? "" }),
+        });
+      }
+      return await request<{ message: string }>("/auth/logout", { method: "POST" });
+    } finally {
+      if (NATIVE) await hapusToken();
+    }
+  },
 
   me: () => request<Me>("/me"),
 

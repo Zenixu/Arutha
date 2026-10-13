@@ -13,6 +13,7 @@ import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QuestCard } from "./quest-card";
 import { Button } from "./ui/button";
+import { Memuat } from "./ui/memuat";
 
 type Filter = QuestType | "all";
 
@@ -21,9 +22,10 @@ const FILTERS: { value: Filter; label: string }[] = [
   ...QUEST_TYPES.map((t) => ({ value: t.value as Filter, label: t.label })),
 ];
 
-/** Daftar misi dengan tab penyaring. Semua misi sudah tersedia dari render server,
- *  sehingga berpindah tab terasa instan (tanpa memuat ulang). */
-export function QuestsView({ initial }: { initial: Quest[] }) {
+/** Daftar misi dengan tab penyaring. Di web, semua misi sudah tersedia dari
+ *  render server sehingga berpindah tab terasa instan (tanpa memuat ulang).
+ *  Di Android, daftar diambil di perangkat lebih dulu. */
+export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
   const complete = useCompleteQuest();
   const claim = useClaimQuest();
@@ -31,17 +33,20 @@ export function QuestsView({ initial }: { initial: Quest[] }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(() => {
-    const base: Record<Filter, number> = { all: quests.length, daily: 0, weekly: 0, monthly: 0, special: 0 };
-    for (const quest of quests) base[quest.type] += 1;
+    const list = quests ?? [];
+    const base: Record<Filter, number> = { all: list.length, daily: 0, weekly: 0, monthly: 0, special: 0 };
+    for (const quest of list) base[quest.type] += 1;
     return base;
   }, [quests]);
 
-  const filtered = useMemo(
-    () => (filter === "all" ? quests : quests.filter((q) => q.type === filter)),
-    [quests, filter],
-  );
+  const filtered = useMemo(() => {
+    const list = quests ?? [];
+    return filter === "all" ? list : list.filter((q) => q.type === filter);
+  }, [quests, filter]);
 
   const pendingClaim = filtered.filter((q) => q.status === "completed").length;
+
+  if (!quests) return <Memuat label="Menyiapkan misimu…" />;
 
   return (
     <div className="space-y-5">

@@ -3,7 +3,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CornerDownLeft, Send, Sparkles, User } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useChat } from "@/hooks/use-ai";
+import { api } from "@/lib/api-client";
 import type { AiStatus, ChatLog, ChatTurn, CompanionMode } from "@/lib/types";
 import { COMPANION_MODES } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -59,11 +61,11 @@ function TitikMengetik() {
 }
 
 export function CompanionChat({
-  initial,
+  initial = [],
   status,
 }: {
-  initial: ChatLog[];
-  status: AiStatus | null;
+  initial?: ChatLog[];
+  status?: AiStatus | null;
 }) {
   const [mode, setMode] = useState<CompanionMode>("arbiter");
   const [pesan, setPesan] = useState("");
@@ -73,6 +75,20 @@ export function CompanionChat({
   );
   const chat = useChat();
   const ujung = useRef<HTMLDivElement>(null);
+
+  // Di web riwayat sudah datang dari render server; di Android diambil di sini.
+  const { data: riwayat } = useQuery({
+    queryKey: ["ai-history"],
+    queryFn: async () => (await api.aiHistory(12)).history ?? [],
+    initialData: initial.length > 0 ? initial : undefined,
+  });
+
+  const terisi = useRef(false);
+  useEffect(() => {
+    if (terisi.current || !riwayat || riwayat.length === 0) return;
+    terisi.current = true;
+    setBubbles(logKeGiliran(riwayat));
+  }, [riwayat]);
 
   const aktif = useMemo(() => COMPANION_MODES.find((m) => m.value === mode)!, [mode]);
 

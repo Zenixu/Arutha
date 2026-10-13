@@ -14,9 +14,18 @@ node_modules/
 out/
 dist/
 
-# Android / Capacitor
-android/app/build/
-android/.gradle/
+# Android / Capacitor (proyek native ada di dalam web/)
+web/android/.gradle/
+web/android/build/
+web/android/app/build/
+web/android/local.properties
+web/android/capacitor-cordova-android-plugins/
+# aset web hasil salinan `cap sync` (dibuat ulang dari out/)
+web/android/app/src/main/assets/public/
+web/android/app/src/main/assets/capacitor.config.json
+*.apk
+*.aab
+*.keystore
 
 # editor & OS
 .DS_Store

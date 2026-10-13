@@ -11,7 +11,9 @@ import {
   Wand2,
 } from "lucide-react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
+import { ArahkanKeDashboard } from "@/components/native-gate";
 import { fetchMe } from "@/lib/api-server";
+import { NATIVE } from "@/lib/platform";
 import { DIMENSION_DESC, DIMENSION_LABEL, DIMENSIONS } from "@/lib/types";
 
 const FEATURES = [
@@ -68,10 +70,14 @@ const STEPS = [
 const SAMPLE_VALUES = [72, 64, 48, 81, 59];
 
 export default async function LandingPage() {
-  const me = await fetchMe();
+  // Di Android tidak ada render server: halaman ini selalu tampil sebagai
+  // halaman perkenalan, lalu `ArahkanKeDashboard` memindahkan pengguna yang
+  // sudah punya sesi langsung ke dalam aplikasi.
+  const me = NATIVE ? null : await fetchMe();
 
   return (
     <div className="aurora min-h-dvh">
+      {NATIVE ? <ArahkanKeDashboard /> : null}
       <header className="sticky top-0 z-40 border-b border-line/60 bg-void/70 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-3">

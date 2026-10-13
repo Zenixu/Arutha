@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { CharacterPanel } from "@/components/character-panel";
 import { LevelCard } from "@/components/level-card";
-import { fetchMe, fetchStats, fetchStatsHistory } from "@/lib/api-server";
-import { formatDate, formatNumber } from "@/lib/utils";
+import { ProfileSummary } from "@/components/profile-summary";
+import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
+import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Karakter" };
 
 export default async function ProfilePage() {
-  const [me, stats, history] = await Promise.all([
-    fetchMe(),
-    fetchStats(),
-    fetchStatsHistory(60),
-  ]);
-
-  if (!me) return null;
+  // Di Android tidak ada render server — data diambil di perangkat.
+  const [stats, history] = NATIVE
+    ? [undefined, undefined]
+    : await Promise.all([fetchStats(), fetchStatsHistory(60)]);
 
   return (
     <div className="space-y-5">
@@ -26,43 +24,10 @@ export default async function ProfilePage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <LevelCard />
-
-        <div className="panel p-5 sm:p-6">
-          <h2 className="text-sm font-semibold text-white">Ringkasan</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-mist">Username</dt>
-              <dd className="mt-1 truncate text-sm font-medium text-white">{me.username}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-mist">Total XP</dt>
-              <dd className="mt-1 text-sm font-medium text-white">{formatNumber(me.xp)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-mist">Level</dt>
-              <dd className="mt-1 text-sm font-medium text-white">{me.level}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-mist">Streak</dt>
-              <dd className="mt-1 text-sm font-medium text-white">{me.streak} hari</dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-xs uppercase tracking-wider text-mist">Catatan perkembangan</dt>
-              <dd className="mt-1 text-sm font-medium text-white">
-                {history.length > 0
-                  ? `${history.length} titik data · terbaru ${formatDate(history[0].created_at)}`
-                  : "Belum ada perubahan tercatat"}
-              </dd>
-            </div>
-          </dl>
-        </div>
+        <ProfileSummary initialHistory={history} />
       </div>
 
-      <CharacterPanel
-        initialStats={stats ?? me.character}
-        initialHistory={history}
-        showTrend
-      />
+      <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
     </div>
   );
 }
