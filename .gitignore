@@ -1,0 +1,23 @@
+# env & rahasia
+.env
+.env.*
+!.env.example
+
+# Go
+backend/bin/
+*.exe
+*.test
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+
+# Android / Capacitor
+android/app/build/
+android/.gradle/
+
+# editor & OS
+.DS_Store
+*.log

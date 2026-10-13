@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS ai_cache;
+DROP TABLE IF EXISTS dimension_reflections;
+DROP TABLE IF EXISTS stat_history;
+DROP TABLE IF EXISTS chat_logs;
+DROP TABLE IF EXISTS arutha_mail;
+DROP TABLE IF EXISTS arutha_mood_journal;
+DROP TABLE IF EXISTS arutha_global_quest_submissions;
+DROP TABLE IF EXISTS arutha_global_quests;
+DROP TABLE IF EXISTS arutha_quest_log;
+DROP TABLE IF EXISTS character_profile;
+DROP TABLE IF EXISTS arutha_user;

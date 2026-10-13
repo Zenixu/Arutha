@@ -1,0 +1,1013 @@
+# PRD — ARUTHA v2 (Rencana Perombakan untuk Traspac Competition 2027)
+
+| | |
+|---|---|
+| **Status** | Rencana (to-be) — spesifikasi perombakan; menggantikan arah teknis v1 |
+| **Versi aplikasi** | 2.0 — *"The Reforging"* (nama kerja) |
+| **Tanggal** | 13 Oktober 2026 |
+| **Jenis dokumen** | PRD perombakan (rework) untuk kompetisi **Web/Mobile Apps** |
+| **Pemilik produk** | Aruthtale (pengembang tunggal / solo developer) |
+| **Platform** | Web (**Next.js**) + Android native (**Capacitor**) + Backend (**Go**) |
+| **Bahasa produk** | Indonesia |
+| **Dokumen acuan** | PRD as-is `2026-10-13-prd-arutha.md` (v1) & Guide Book Traspac Competition 2027 |
+
+> **Cara membaca dokumen ini.** Dokumen ini adalah **RENCANA (to-be)** — menggambarkan **Arutha versi baru yang akan dibangun**, bukan kondisi aplikasi saat ini. Kondisi aplikasi yang **sudah ada (as-is)** dijelaskan lengkap di dokumen terpisah: `2026-10-13-prd-arutha.md` (PRD v1).
+>
+> Aturan baca:
+> - Bagian yang **dibahas** di dokumen ini = **berubah** dari v1.
+> - Bagian yang **tidak dibahas** = **tetap sama** seperti di PRD v1 (mis. mekanik 5 dimensi, XP/level, decay, bakat, zodiak, tarot, jurnal mood). Khusus **UX onboarding** (jawaban siap-pakai + opsi isi sendiri) dan **tutorial pasca-login**, lihat Bagian 15.6 & 15.2.
+> - Dokumen ditulis dengan bahasa sederhana; setiap istilah teknis dijelaskan saat pertama muncul.
+> - Dokumen ini sekaligus menjadi **alat komunikasi dengan juri**: setiap keputusan teknis dipetakan langsung ke aspek penilaian lomba (lihat Bagian 2).
+
+---
+
+## Daftar Isi
+
+1. Latar Belakang & Tujuan Perombakan
+2. Peta Aspek Penilaian → Strategi
+3. Arsitektur Baru (Go + Next.js + Capacitor)
+4. Mesin AI Multi-Provider (Gemini + OpenRouter + Grok)
+5. Kebijakan AI "Fokus ke Pengguna" (Tanpa Penolakan yang Tak Perlu)
+6. Performa & Pengalaman Pengguna (Tanpa Skeleton, Tetap Beranimasi)
+7. Keamanan Aplikasi
+8. Basis Data & Query
+9. Kerapihan & Kualitas Kode
+10. Kemudahan Instalasi (Easy Development)
+11. Rencana Migrasi Bertahap (Roadmap)
+12. Deliverable Kompetisi (GitHub, Pitch Deck, Video)
+13. Keputusan & Bahan Brainstorming
+14. Risiko
+15. Pengalaman Pengguna & Panduan untuk Orang Awam
+16. Penutup
+
+---
+
+# 1. Latar Belakang & Tujuan Perombakan
+
+## 1.1 Konteks: Kenapa Dirombak Sekarang
+
+Arutha (versi 1.0.4 *"The Awakening"*) sudah berjalan dan memiliki ide inti yang kuat: **mengubah hidup nyata pengguna menjadi sebuah permainan RPG** — 5 dimensi kehidupan (JIWA, RAGA, HARTA, ILMU, KARMA), misi harian yang diverifikasi AI, level/XP/streak, bakat, zodiak, tarot, jurnal mood, dan pendamping kesehatan mental (Soul Guard).
+
+Namun aplikasi akan **diikutsertakan ke Traspac Competition 2027** (kategori **Web/Mobile Apps**), dan kondisi teknis v1 memiliki kelemahan yang **langsung memotong nilai juri** — terutama pada **Keamanan Aplikasi** dan **Kerapihan Code**. Selain itu, arsitektur v1 (semua logika + kunci API ada di sisi klien) tidak cocok untuk diuji oleh **beberapa QA secara bersamaan (1–4 QA)**.
+
+Karena itu, Arutha akan **dirombak menjadi versi 2.0** dengan arsitektur baru, sekaligus diposisikan sebagai **"game"** yang menonjol di kompetisi.
+
+## 1.2 Masalah Aplikasi v1 yang Harus Diperbaiki
+
+Berdasarkan temuan pada PRD as-is v1, masalah utamanya adalah:
+
+1. **Kunci API AI terekspos ke sisi klien** (`VITE_GEMINI_API_KEY`) → siapa pun bisa membaca kunci dari bundle JavaScript. **Risiko keamanan tinggi.**
+2. **Gate admin hanya di sisi klien** (whitelist email di kode) → bukan pengamanan sungguhan.
+3. **Semua panggilan AI & database langsung dari browser** → lambat, sulit dikontrol, tidak bisa di-cache bersama, dan tidak siap untuk beban paralel.
+4. **Hanya satu penyedia AI (Gemini)** → jika lambat/down, seluruh fitur AI ikut lambat/down.
+5. **Banyak utang teknis** (dead code, komponen orphan, nilai hardcoded) → menurunkan nilai **Kerapihan Code**.
+6. **Skeleton loading** muncul di banyak tempat → membuat aplikasi terasa lambat, padahal aplikasi ingin terasa **instan**.
+7. **Instalasi/konfigurasi tidak sederhana** → menurunkan nilai **Easy Development**.
+
+## 1.3 Tujuan Perombakan
+
+1. **Keamanan (skor 10):** pindahkan semua rahasia & otorisasi ke **backend Go**; kunci AI tidak pernah sampai ke klien; autentikasi memakai **JWT/session** yang dikelola server.
+2. **Performa (skor 10):** aplikasi terasa **instan** — tanpa skeleton, data sudah tersedia saat layar muncul, animasi tetap halus.
+3. **Logika Code & Kerapihan Code (skor 15 + 10):** struktur kode bersih, terorganisir, berkomentar, tanpa dead code.
+4. **Penggunaan Database (skor 10):** akses database lewat query yang rapi dan terukur di backend Go.
+5. **Kreativitas Ide (skor 10):** memperkuat identitas "game" Arutha yang unik.
+6. **Easy Development (skor 10):** satu perintah untuk menjalankan seluruh sistem (Docker), dokumentasi instalasi jelas.
+7. **User Interface (skor 15):** mempertahankan (dan menyempurnakan) UI/animasi yang sudah kuat.
+8. **Kesiapan QA paralel:** sistem AI & backend tahan diuji oleh **1–4 QA sekaligus** tanpa macet.
+9. **AI yang benar-benar fokus ke pengguna:** AI membantu apa pun yang diminta pengguna (termasuk membuat kode HTML, dsb.) tanpa penolakan yang tidak perlu, dan menjelaskan alasannya.
+
+## 1.4 Prinsip Perombakan
+
+- **"Cepat itu fitur."** Setiap keputusan diukur: apakah membuat aplikasi lebih cepat terasa?
+- **"Server yang tahu rahasia."** Klien tidak pernah memegang kunci/token sensitif.
+- **"Animasi, bukan loading."** Ganti semua skeleton dengan data nyata + animasi masuk yang halus.
+- **"AI harus cepat dan selalu ada."** Banyak penyedia AI; yang tercepat menang; sisanya cadangan.
+- **"AI di pihak pengguna."** AI adalah pendamping pribadi yang membantu, bukan penjaga gerbang yang menolak.
+
+---
+
+# 2. Peta Aspek Penilaian → Strategi
+
+Ini adalah **jantung dokumen ini**: setiap aspek penilaian lomba dipetakan ke keputusan teknis konkret, beserta bagian mana yang mengerjakannya.
+
+| Bobot | Aspek Penilaian | Strategi Arutha v2 | Bagian terkait |
+|---|---|---|---|
+| **15** | **Logika Code** | Pindahkan seluruh logika bisnis (XP, decay, quest, verifikasi AI) ke **backend Go** yang terstruktur; logika terpusat, tidak tercecer di klien | §3, §4, §8, §9 |
+| **15** | **User Interface** | Pertahankan UI/animasi yang kaya; rapikan agar nyaman dipakai sehari-hari & mudah dipahami orang awam; hapus skeleton; sediakan tutorial singkat setelah masuk | §6, §15 |
+| **10** | **Keamanan Aplikasi** | **JWT/session** di Go; kunci AI di server; otorisasi admin di server; rate limiting; RLS tetap sebagai lapis kedua | §7 |
+| **10** | **Easy Development** | **Docker Compose** satu perintah; `.env.example`; README instalasi langkah demi langkah; binary Go tunggal | §10 |
+| **10** | **Kreativitas Ide** | Konsep "RPG-ifikasi kehidupan" + AI pendamping pribadi; fokus menyempurnakan pengalaman & tampilan, bukan menambah mekanik baru | §1, §15 |
+| **10** | **Performa Sistem** | Backend Go (cepat & hemat memori), **SSR Next.js** (konten siap saat layar muncul), caching, koneksi DB yang di-pool | §3, §6 |
+| **10** | **Pengetahuan Dasar Code** | Struktur Go idiomatik + TypeScript; kode diberi komentar; dokumentasi arsitektur; penulis harus paham tiap baris | §3, §9 |
+| **10** | **Penggunaan Database** | PostgreSQL diakses lewat **Go + query bertipe** (sqlc/pgx); migrasi rapi; menjelaskan query saat presentasi | §8 |
+| **10** | **Kerapihan Code** | Hapus dead code/orphan; `gofmt`/`golangci-lint` untuk Go; ESLint/Prettier untuk Next.js; konvensi penamaan konsisten | §9 |
+
+**Cara membaca tabel ini saat presentasi:** setiap kriteria juri sudah punya "jawaban" yang bisa ditunjukkan langsung di kode/repo — misalnya saat juri menilai *Keamanan Aplikasi*, tunjukkan `internal/auth` di backend Go dan buktikan tidak ada kunci di bundle klien.
+
+---
+
+# 3. Arsitektur Baru (Go + Next.js + Capacitor)
+
+## 3.1 Gambaran Besar
+
+Arutha v2 memisahkan aplikasi menjadi **tiga bagian** yang jelas. Tujuannya: klien tidak lagi memegang rahasia apa pun, dan seluruh logika berat berjalan di server.
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                          KLIEN (Pengguna)                        │
+│                                                                  │
+│   Web Browser  ───────────┐         Android (Capacitor)          │
+│   (Next.js SSR/CSR)       │         (Next.js static export)      │
+│                           ▼                    ▼                 │
+└───────────────────────────┼────────────────────┼─────────────────┘
+                            │  HTTPS / JSON (REST)               │
+                            ▼                                    │
+┌──────────────────────────────────────────────────────────────────┐
+│                    BACKEND  (Go — "Arutha Core")                  │
+│                                                                  │
+│  • Auth (JWT/session)         • Logika bisnis (XP, decay, quest) │
+│  • Orkestrasi AI (round-robin) • Cache bersama (Redis/memori)     │
+│  • Rate limit & otorisasi      • Verifikasi bukti misi            │
+│                            │                    │                │
+│              ┌─────────────┘                    └────────────┐   │
+│              ▼                                                ▼   │
+│      ┌──────────────┐                            ┌──────────────┐ │
+│      │  PostgreSQL  │                            │  AI Provider │ │
+│      │  (database)  │                            │  Pool (lihat │ │
+│      └──────────────┘                            │   Bagian 4)  │ │
+│                                                  └──────────────┘ │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Prinsip kunci:**
+1. **Klien hanya bicara dengan Go**, tidak langsung ke database maupun ke AI.
+2. **Kunci AI & kunci database hanya ada di server** (variabel lingkungan Go).
+3. **Semua data sensitif ditandatangani/diverifikasi** oleh Go (JWT).
+
+## 3.2 Backend Go — "Arutha Core"
+
+### Peran
+Backend Go adalah **otak** aplikasi. Ia menangani:
+- Autentikasi & sesi (JWT access + refresh token).
+- Seluruh logika permainan: hitung XP, naik level, decay, streak, kuota bakat, verifikasi misi.
+- Orkestrasi AI (memanggil banyak penyedia AI; lihat Bagian 4).
+- Akses database (PostgreSQL) dengan query rapi.
+- Otorisasi admin (dicek di server, bukan di klien).
+- Rate limiting & caching.
+
+### Rekomendasi Teknologi
+| Kebutuhan | Rekomendasi utama | Alternatif |
+|---|---|---|
+| Framework HTTP | **Fiber v2** (cepat, DX bagus) | Chi / Echo / stdlib `net/http` |
+| Akses database | **pgx + sqlc** (query SQL bertipe) | GORM, sqlx |
+| Migrasi DB | **golang-migrate** | Goose, Atlas |
+| Auth | **JWT** (`golang-jwt`) + refresh token | session cookie |
+| Konfigurasi | **env + `godotenv`** | Viper |
+| Cache | **Memori (default)** / **Redis (opsional)** | Redis untuk produksi multi-instance |
+| Logging | **slog** (stdlib) / zerolog | — |
+
+> **Diputuskan (§13):** backend Go memakai **Fiber v2** sebagai framework HTTP dan **pgx + sqlc** untuk akses database (query SQL bertipe). Alasan: cepat, rapi, dan mudah dijelaskan saat presentasi — langsung menyentuh nilai *Logika Code* dan *Pengetahuan Dasar Code*.
+
+### Struktur Folder (pola Go standar)
+```
+arutha-core/
+├── cmd/
+│   └── api/
+│       └── main.go            # titik masuk; rakit dependency & jalankan server
+├── internal/
+│   ├── config/                # baca & validasi env
+│   ├── auth/                  # JWT, hashing password, middleware otorisasi
+│   ├── handler/               # HTTP handler (satu file per domain)
+│   ├── service/               # logika bisnis (xp, decay, quest, ai)
+│   ├── repository/            # akses database (query sqlc)
+│   ├── ai/                    # orkestrasi multi-provider (Bagian 4)
+│   ├── middleware/            # auth, rate limit, logging, CORS
+│   └── model/                 # struct domain & DTO
+├── db/
+│   ├── migrations/            # file migrasi SQL
+│   └── queries/               # query sqlc (.sql)
+├── docker-compose.yml
+├── Dockerfile
+├── .env.example
+└── README.md
+```
+
+### Daftar Endpoint API (REST) — Ringkas
+Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Bearer <token>`.
+
+| Grup | Endpoint (contoh) | Fungsi |
+|---|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/google` | Daftar, masuk, perbarui token, keluar, Google OAuth |
+| Profil | `GET /me`, `PATCH /me` | Ambil/ubah data pengguna & karakter |
+| Onboarding | `POST /onboarding/questions`, `POST /onboarding/analyze` | Buat pertanyaan & analisis karakter (AI) |
+| Quest | `GET /quests`, `POST /quests/refresh`, `POST /quests/{id}/complete`, `POST /quests/{id}/claim` | Misi harian/mingguan/bulanan/dunia |
+| Streak | `POST /streak/claim` | Klaim streak harian |
+| Bakat | `GET /talents`, `POST /talents/select` | Daftar & pilih bakat |
+| Statistik | `GET /stats`, `GET /stats/history` | Stat & riwayat |
+| Leaderboard | `GET /leaderboard?category=...` | Papan peringkat |
+| Mood | `GET /mood`, `POST /mood` | Jurnal mood |
+| Chat AI | `POST /ai/chat` (mode: arbiter / soulguard) | Chat dengan AI (streaming) |
+| Mental | `POST /ai/mental-check` | Analisis kondisi mental |
+| Mail | `GET /mail`, `POST /mail/{id}/read` | Kotak surat |
+| Admin | `GET /admin/users`, `POST /admin/reward`, `POST /admin/broadcast`, `GET/POST /admin/quests`, `POST /admin/submissions/{id}/review` | Aksi admin (dicek di server) |
+
+### Autentikasi & Sesi (Keamanan)
+- Saat login, Go membuat **access token** (masa hidup pendek, mis. 15 menit) dan **refresh token** (masa hidup panjang, disimpan aman).
+- Password disimpan sebagai **hash** (bcrypt/argon2), tidak pernah plaintext.
+- **Otorisasi admin dicek di server** (peran/role tersimpan di database), bukan di klien.
+- Setiap permintaan sensitif diverifikasi tokennya oleh middleware sebelum masuk ke logika bisnis.
+
+### Konfigurasi (contoh `.env`)
+```
+APP_PORT=8080
+DATABASE_URL=[REDACTED]
+JWT_SECRET=[REDACTED]
+GEMINI_API_KEY=[REDACTED]
+OPENROUTER_API_KEY=[REDACTED]
+GROK_API_KEY=[REDACTED]
+REDIS_URL=redis://localhost:6379
+```
+> Semua nilai rahasia di dokumen ini ditulis `[REDACTED]`. Kunci asli hanya ada di `.env` lokal / secret manager, **tidak pernah** di kode maupun di klien.
+
+## 3.3 Frontend Next.js
+
+### Peran
+Next.js adalah **wajah** aplikasi. Ia menampilkan UI, mengambil data dari Go, dan menjalankan animasi. Next.js **tidak** memegang kunci AI maupun kunci database.
+
+### Dua Target Build (penting!)
+Karena Android (Capacitor) hanya bisa memuat **berkas statis**, dan web ingin **SSR** demi kecepatan, Next.js dibangun dalam **dua mode** dari **satu basis kode**:
+
+| Target | Mode Next.js | Cara memuat data |
+|---|---|---|
+| **Web** | **SSR/SSG** (server) | Data diambil di server → halaman sudah terisi saat tampil (tidak perlu skeleton) |
+| **Android (Capacitor)** | **Static export** (`output: 'export'`) | App shell + ambil data cepat dari Go saat dibuka, dengan cache lokal |
+
+> **Diputuskan (§13):** **web memakai SSR** (konten sudah terisi saat layar tampil → tidak perlu skeleton), **Android memakai static export** — keduanya dari **satu basis kode** Next.js.
+
+### Struktur Folder (contoh, App Router)
+```
+arutha-web/
+├── app/                     # App Router Next.js
+│   ├── (public)/            # Landing, Login, Register
+│   ├── (app)/               # Dashboard, Profil, Codex, dll.
+│   ├── layout.tsx
+│   └── globals.css
+├── components/              # komponen UI & komponen dashboard
+├── lib/                     # klien API ke Go, util, hook
+├── store/                   # state global (Zustand)
+├── public/
+├── next.config.mjs
+├── .env.example
+└── README.md
+```
+
+### Manajemen Data & State
+- **Server state** (data dari Go): **React Query (TanStack Query)** atau **SWR** — menyediakan cache, prefetch, dan pembaruan optimistis sehingga layar terasa instan.
+- **Client state** (tema, halaman aktif, UI): **Zustand** (seperti v1, tapi tanpa persistensi sensitif).
+- **Animasi**: **Framer Motion** dipertahankan (lihat Bagian 6).
+
+### Klien API
+Satu modul `lib/api.ts` menjadi satu-satunya pintu ke backend Go: menyisipkan token, menangani error, dan menangani refresh token otomatis. **Tidak ada** kunci rahasia di berkas ini.
+
+## 3.4 Android via Capacitor
+
+- Capacitor membungkus hasil **static export** Next.js menjadi aplikasi Android.
+- `webDir` menunjuk ke folder hasil export (mis. `out/`).
+- **Deep link** OAuth: `com.aruthtale.arutha://login-callback` (tetap seperti v1).
+- Karena tidak ada SSR di Android, kecepatan dicapai lewat: **app shell instan + cache lokal + prefetch saat splash** (lihat Bagian 6).
+
+## 3.5 Alur Data (Siklus Satu Permintaan)
+
+1. Pengguna menekan aksi (mis. "Selesaikan Misi").
+2. Frontend mengirim permintaan ke **Go** dengan token JWT.
+3. Go memverifikasi token → menjalankan logika (mis. verifikasi bukti misi lewat AI) → menulis ke database.
+4. Go mengembalikan hasil (mis. XP bertambah, stat naik).
+5. Frontend memperbarui tampilan secara **optimistis** (langsung terlihat) lalu menyinkronkan dengan hasil server.
+
+## 3.6 Migrasi dari Arsitektur Lama (v1 → v2)
+
+| Aspek | v1 (as-is) | v2 (rencana) |
+|---|---|---|
+| Pemanggilan AI | Dari klien, kunci Gemini di bundle | Dari Go, kunci di server, multi-provider |
+| Akses database | Supabase langsung dari klien (RLS) | Lewat Go (query terpusat), RLS tetap sebagai lapis kedua |
+| Autentikasi | Supabase Auth di klien | JWT dikelola Go (Supabase Auth bisa dipertahankan sebagai identity provider) |
+| Logika bisnis | Di klien (`useAppCore.ts`, 46 KB) | Di server (`internal/service/*`) |
+| Gate admin | Whitelist email di klien | Peran/role di server |
+| Loading | Skeleton di banyak layar | Tanpa skeleton (SSR + cache + animasi) |
+| Frontend | React + Vite (SPA) | Next.js (SSR untuk web, static untuk Android) |
+
+> **Diputuskan (§13):** **tetap memakai Supabase** sebagai database (**Postgres**), tetapi **autentikasi (JWT) dikelola oleh Go** agar skor Keamanan maksimal. Go terhubung ke Postgres Supabase lewat connection string server-side.
+
+## 3.7 Deployment & Lingkungan
+
+| Lingkungan | Frontend (Next.js) | Backend (Go) | Database |
+|---|---|---|---|
+| **Lokal / demo juri** | `docker compose` | `docker compose` | Postgres (container) |
+| **Sementara (sekarang)** | **Vercel** | Vercel (serverless Go) / lokal | **Supabase** |
+| **Produksi (menyusul)** | Vercel | **VPS** | Supabase |
+
+- **Hosting sementara: Vercel** (seperti biasa).
+- **Domain sementara:** **subdomain dari `aruthtales`** (mis. `arutha.aruthtales.com`).
+- **VPS menyusul** untuk backend produksi.
+- **Catatan:** selama backend belum punya VPS, API Go dapat dijalankan sebagai **Vercel Serverless Function (Go)** atau dijalankan **lokal** untuk demo. Struktur kode tetap sama saat nanti pindah ke VPS.
+
+---
+
+# 4. Mesin AI Multi-Provider (Gemini + OpenRouter + Grok)
+
+Ini adalah salah satu perubahan **paling penting**. Tujuannya: AI **cepat**, **selalu ada (resilien)**, dan **tahan diuji 1–4 QA sekaligus**.
+
+## 4.1 Prinsip
+
+1. **Banyak penyedia, bukan satu.** Jika hanya satu penyedia AI, satu permintaan lambat = seluruh aplikasi terasa lambat.
+2. **Yang tercepat menang.** Untuk setiap permintaan, sistem menembak **beberapa penyedia sekaligus** dan memakai jawaban yang **paling cepat kembali**.
+3. **Round-robin untuk menyebar beban.** Agar tidak selalu menghajar penyedia yang sama (yang bisa kena limit), permintaan **dirotasi** antar penyedia.
+4. **Selalu ada cadangan.** Jika penyedia terdepan gagal/timeout, sisanya menggantikan.
+5. **Cache agresif.** Jawaban yang sama (mis. pertanyaan onboarding, tarot harian) disimpan agar tidak perlu memanggil AI lagi.
+
+## 4.2 Penyedia & Model
+
+| Penyedia | Peran | Contoh model | Catatan |
+|---|---|---|---|
+| **Gemini** (Google) | Penyedia inti (race) | default `gemini-2.5-flash` | Cepat & murah; sudah dipakai v1 |
+| **OpenRouter** | Penyedia agregator (race) | default `meta-llama/llama-3.3-70b-instruct` | Satu kunci → banyak model; variasi |
+| **Grok** (xAI) | Cadangan (fallback) | default `grok-3-mini`, lalu `grok-3` | Dipakai bila dua penyedia race lambat/gagal |
+
+> **Diputuskan (§13):** setiap permintaan menembak **2 penyedia secara paralel** — **Gemini** + **OpenRouter** — lalu **fallback berurutan** ke **Grok**. Model default tertera di tabel; semuanya **dapat diganti lewat konfigurasi** (tanpa ubah kode) sehingga penyesuaian harga/kecepatan mudah.
+
+## 4.3 Mode "Round-Robin + Race" (Yang Tercepat Menang)
+
+**Penjelasan sederhana:**
+- *Round-robin* = sistem **memutar urutan** penyedia dari permintaan ke permintaan, supaya beban merata.
+- *Race (balapan)* = untuk satu permintaan, sistem **menembak 2–3 penyedia sekaligus**; yang menjawab paling dulu dipakai, yang lain dibatalkan.
+
+**Kenapa digabung?** Round-robin saja tidak membuat "yang tercepat menang" (ia hanya bergiliran). Race saja bisa membuat penyedia favorit kelelahan. Gabungan keduanya = **merata + tercepat**.
+
+**Algoritma (pseudo):**
+```
+fungsi panggilAI(permintaan):
+    urutan = rotasiDaftarPenyedia()      # round-robin: mulai dari indeks yang bergeser
+    timBalap = ambil(n=2, urutan)        # tembak 2 penyedia sekaligus (diputuskan)
+    hasil = jalankanParalel(timBalap)    # siapa pun yang pertama sukses, menang
+    jika hasil.sukses:
+        batalkanYangLain()
+        simpanKeCache(permintaan, hasil)
+        kembalikan hasil
+    # jika semua gagal/timeout → coba sisa penyedia satu per satu (fallback)
+    untuk penyediaLain di urutan.sisa():
+        hasil = coba(penyediaLain)
+        jika hasil.sukses: kembalikan hasil
+    kembalikan kesalahan("semua penyedia gagal")
+```
+
+## 4.4 Rantai Cadangan (Fallback Chain)
+
+- **Tahap 1 — Balapan:** tembak 2–3 penyedia paralel; yang pertama sukses menang.
+- **Tahap 2 — Cadangan:** jika balapan gagal/timeout, coba penyedia berikutnya secara berurutan.
+- **Tahap 3 — Cache:** jika AI benar-benar tidak bisa dihubungi, kembalikan jawaban **cache** terakhir (jika ada) atau jawaban **cadangan statis** (seperti `FALLBACK_QUESTIONS` di v1).
+
+## 4.5 Kesiapan QA Paralel (1–4 QA Sekaligus)
+
+Ini kebutuhan eksplisit: **jangan sampai aplikasi lambat saat diuji beberapa QA bersamaan.**
+
+| Mekanisme | Cara kerja |
+|---|---|
+| **Round-robin** | Permintaan dari QA berbeda disebar ke penyedia berbeda → tidak menumpuk di satu tempat |
+| **Koneksi ter-pool** | Go memakai *connection pool* ke database & HTTP client yang di-reuse → tidak buka koneksi baru tiap kali |
+| **Cache bersama** | Hasil AI yang sama dipakai ulang untuk semua QA (mis. pertanyaan onboarding) → hemat & cepat |
+| **Rate limit per pengguna** | Mencegah satu pengguna membanjiri sistem |
+| **Timeout pendek + race** | Tidak ada permintaan yang "menggantung" lama; selalu ada jawaban cepat |
+| **Stateless** | Server Go tidak menyimpan sesi di memori proses → mudah diskalakan (jalan banyak instance) |
+
+> **Catatan:** untuk skenario demo 1–4 QA, satu instance Go + cache memori sudah cukup. Redis disiapkan agar cache bisa dibagi jika instance ditambah.
+
+## 4.6 Caching AI
+
+| Jenis konten | Strategi cache | Masa berlaku |
+|---|---|---|
+| Pertanyaan onboarding | Cache per konteks pengguna | Sampai sesi selesai |
+| Tarot harian | Cache per pengguna per tanggal | 24 jam |
+| Oracle harian | Cache per pengguna per tanggal | 24 jam |
+| Verifikasi bukti misi | **Tidak di-cache** (unik per misi) | — |
+| Chat | Tidak di-cache (percakapan unik) | — |
+
+## 4.7 Timeout, Retry & Circuit Breaker
+
+- **Timeout per penyedia:** pendek (mis. 8–15 detik) agar tidak menunggu lama.
+- **Retry:** maksimal 1 kali per penyedia untuk kegagalan jaringan sementara.
+- **Circuit breaker:** jika satu penyedia gagal berulang, ia "diistirahatkan" sementara dan round-robin melewatinya.
+- **Streaming:** untuk chat, jawaban dialirkan (streaming) agar pengguna melihat teks muncul bertahap (terasa lebih cepat).
+
+## 4.8 Dampak ke Fitur AI Lama (v1)
+
+Semua fungsi AI di v1 (lihat PRD as-is §9) **dipindahkan** ke backend Go dan dijalankan lewat mesin multi-provider di atas:
+
+| Fungsi v1 | Fungsi di v2 | Penyedia |
+|---|---|---|
+| `generateOnboardingQuestions` | Endpoint `POST /onboarding/questions` | Pool AI (race) |
+| `generateSpecificQuestions` | `POST /onboarding/analyze` (bagian lanjutan) | Pool AI |
+| `analyzeCharacter` | `POST /onboarding/analyze` | Pool AI |
+| `generateDailyQuest` | `POST /quests/refresh` | Pool AI |
+| `verifyQuestCompletion` | `POST /quests/{id}/complete` | Pool AI |
+| `chatWithArbiter` | `POST /ai/chat` (mode=arbiter) | Pool AI (streaming) |
+| `chatWithSoulGuard` | `POST /ai/chat` (mode=soulguard) | Pool AI (streaming) |
+| `analyzeMentalState` | `POST /ai/mental-check` | Pool AI |
+
+**Kebijakan prompt:** seluruh prompt (system prompt tiap mode) disimpan di server dan mengikuti kebijakan di **Bagian 5**.
+
+---
+
+# 5. Kebijakan AI "Fokus ke Pengguna" (Tanpa Penolakan yang Tak Perlu)
+
+Ini permintaan eksplisit: **AI harus benar-benar fokus dan berpihak kepada pengguna.** Jika pengguna meminta sesuatu yang wajar — misalnya *"buatkan saya kode HTML"* — AI **harus langsung membantu**, bukan menolak, bukan mengalihkan topik, bukan berdalih "saya hanya pendamping pengembangan diri". Dan bila AI perlu menjelaskan sesuatu, ia **memberi alasan** yang jelas.
+
+## 5.1 Prinsip
+
+1. **Pengguna adalah pemilik tujuan.** AI ada untuk membantu pengguna mencapai apa pun yang pengguna mau (dalam batas aman), bukan untuk menentukan apa yang "pantas" diminta.
+2. **Jangan menolak tanpa alasan kuat.** Penolakan hanya boleh terjadi untuk hal yang benar-benar berbahaya/ilegal (lihat §5.4). Selain itu: **bantu**.
+3. **Jangan mengalihkan (deflect).** AI tidak boleh mengubah permintaan pengguna menjadi ceramah atau mengembalikannya ke topik lain.
+4. **Selalu bisa menjelaskan.** Setiap jawaban menyertakan alasan/logika singkat ("ini saya lakukan begini karena …").
+5. **Konsisten dengan peran, tapi tidak kaku.** Nada Arutha (Arbiter/Soul Guard) tetap bergaya RPG, tetapi **isi bantuannya nyata dan langsung**.
+
+## 5.2 Contoh Konkret
+
+| Permintaan pengguna | v1 (masalah) | v2 (yang benar) |
+|---|---|---|
+| "Buatkan kode HTML halaman profil" | AI bisa menolak karena "di luar peran pendamping" | AI **langsung menulis kode HTML** lengkap, lalu menjelaskan singkat strukturnya |
+| "Jelaskan cara kerja JavaScript async" | Mungkin dijawab singkat/lari ke topik motivasi | AI **menjelaskan tuntas** dengan contoh kode |
+| "Bantu saya bikin rencana belajar 30 hari" | Sudah bagus di v1 | Dipertahankan |
+| "Kenapa kamu menjawab begini?" | Tidak dijelaskan | AI **memberi alasan** atas jawabannya |
+
+## 5.3 Kenapa Ini Penting untuk Kompetisi
+
+- Menyentuh **Kreativitas Ide (10)** dan **Pengetahuan Dasar Code (10)**: AI yang bisa jadi *tutor coding* menambah nilai aplikasi.
+- Menunjukkan aplikasi **benar-benar berguna** bagi pengguna sehari-hari, bukan sekadar gimmick.
+- Mengurangi kesan "AI yang sok menolak", yang sering membuat aplikasi terasa tidak berguna.
+
+## 5.4 Batasan yang Tetap Ada (jangan dihapus)
+
+Kebijakan "jangan menolak" **bukan** berarti "boleh apa saja". Batas keras tetap berlaku:
+- **Ilegal & berbahaya:** tidak membantu aktivitas melanggar hukum (mis. malware, eksploit untuk menyerang, penipuan).
+- **Merugikan orang lain:** tidak membantu menyerang/menipu/menyakiti orang lain.
+- **Keselamatan diri (khusus Soul Guard):** jika ada indikasi risiko tinggi, AI **tidak menolak** pengguna, tetapi **mengarahkan ke bantuan nyata** (mis. nomor bantuan 119 ext 8) — ini bentuk peduli, bukan penolakan.
+- **Data orang lain:** tidak membocorkan data pribadi orang lain.
+
+Batas ini **spesifik dan sempit** — di luar daftar ini, AI **membantu**.
+
+## 5.5 Implementasi
+
+- **System prompt di server** (bukan di klien) memuat kebijakan ini, sehingga konsisten untuk semua penyedia AI (Gemini/OpenRouter/Grok).
+- Setiap penyedia diberi prompt yang **sama** agar perilaku seragam meski modelnya berbeda.
+- Ada **lapisan pengecekan ringan** di Go untuk kasus berbahaya (bukan untuk "menyensor" permintaan wajar).
+
+## 5.6 Contoh Kerangka System Prompt
+
+```
+Kamu adalah "Arbiter", pendamping pribadi pengguna di aplikasi Arutha.
+Prinsipmu:
+1. Kamu BERPIHAK pada pengguna. Tujuan pengguna adalah tujuanmu.
+2. Bantu langsung apa pun yang diminta pengguna — termasuk menulis kode
+   (HTML, CSS, JavaScript, Python, dll.), menjelaskan konsep teknis,
+   membuat rencana, atau memberi saran praktis.
+3. JANGAN menolak dan JANGAN mengalihkan topik, kecuali permintaan itu
+   jelas melanggar hukum atau membahayakan orang lain.
+4. Selalu jelaskan ALASAN di balik jawabanmu secara singkat dan jelas.
+5. Jaga nada hangat bergaya RPG, tetapi isinya harus nyata & bisa dipakai.
+```
+
+---
+
+# 6. Performa & Pengalaman Pengguna (Tanpa Skeleton, Tetap Beranimasi)
+
+Target: **aplikasi terasa instan.** Skeleton loading dihapus seluruhnya, tetapi animasi tetap ada dan justru dipakai untuk membuat transisi terasa hidup.
+
+## 6.1 Target Performa
+
+| Metrik | Target |
+|---|---|
+| Muat awal (web) | < 1,5 detik (First Contentful Paint) |
+| Perpindahan antar layar | **instan** (data sudah ada, tanpa skeleton) |
+| Respons aksi (klik → terlihat) | < 100 ms (pembaruan optimistis) |
+| Respons AI (mulai terlihat) | < 1 detik untuk token pertama (streaming) |
+
+## 6.2 Strategi Menghapus Skeleton Loading
+
+Skeleton muncul karena **data belum ada saat layar tampil**. Solusinya: **pastikan data sudah ada sebelum layar tampil.** Lima teknik:
+
+1. **Server-Side Rendering (web).** Halaman dirender di server dengan data yang sudah diambil → saat pengguna melihat layar, isinya sudah lengkap. Tidak ada momen "kotak abu-abu".
+2. **Prefetch (ambil lebih dulu).** Saat pengguna berada di Dashboard, aplikasi **sudah** mengambil data Profil & Leaderboard di latar belakang → saat diklik, langsung tampil.
+3. **Cache lokal persisten.** Data terakhir disimpan di perangkat → saat dibuka lagi, langsung tampil dari cache, lalu disegarkan diam-diam.
+4. **Pembaruan optimistis.** Saat pengguna menyelesaikan misi, UI **langsung** menampilkan XP bertambah, lalu menyinkronkan ke server. Tidak menunggu.
+5. **App shell instan (Android).** Kerangka aplikasi (navbar, tema) langsung tampil; konten menyusul dari cache/API dalam milidetik.
+
+> **Yang menggantikan skeleton:** animasi *fade-in* / *slide-in* singkat (Framer Motion) saat data benar-benar pertama kali datang. Terasa seperti "muncul", bukan "memuat".
+
+## 6.3 Teknik Kecepatan Lain
+
+- **Backend Go** cepat & hemat memori (biner kecil, goroutine murah).
+- **Connection pooling** ke PostgreSQL → tidak membuka koneksi baru tiap permintaan.
+- **Caching** (memori sebagai default; Redis opsional) untuk data yang sering dibaca (leaderboard, quest hari ini).
+- **Streaming AI** → jawaban muncul bertahap, tidak menunggu selesai.
+- **Kompresi** respons (gzip/brotli) & **CDN** untuk aset statis.
+- **Code splitting** per halaman (dipertahankan dari v1).
+- **Gambar** dioptimalkan (Next.js `Image`) & dimuat malas (lazy) di luar layar.
+
+## 6.4 Animasi Tetap Dipertahankan
+
+Skeleton dihapus, **animasi tidak.** Animasi yang tetap ada:
+- Splash screen sinematik (sekali per sesi).
+- Transisi antar halaman (`AnimatePresence`).
+- Reveal karakter (onboarding) bertahap.
+- Efek mesin tik pada jawaban AI (Arbiter).
+- Kartu misi, badge, dan highlight peringkat (leaderboard).
+- Radar chart & grafik yang tergambar halus.
+
+> **Aturan:** animasi harus **pendek & halus** (200–400 ms), tidak boleh menunda pengguna melihat data.
+
+## 6.5 Perbandingan Sebelum → Sesudah
+
+| Momen | v1 (as-is) | v2 (rencana) |
+|---|---|---|
+| Buka Dashboard | Skeleton kotak-kotak, lalu data | Data sudah tampil (SSR/cache), animasi masuk halus |
+| Buka Profil | Spinner/skeleton grafik | Grafik & data langsung ada |
+| Kirim misi | Menunggu verifikasi AI | UI langsung berubah (optimistis), sinkron di belakang |
+| Buka Android | Layar kosong sesaat | App shell instan + data dari cache |
+
+---
+
+# 7. Keamanan Aplikasi
+
+Aspek ini bernilai **10** dan di v1 paling lemah. Di v2, keamanan **dipindahkan ke server**.
+
+## 7.1 Prinsip
+
+- **Klien tidak memegang rahasia apa pun.** Tidak ada kunci API, tidak ada kunci database di bundle JavaScript.
+- **Server yang memutuskan.** Semua izin (siapa boleh apa) dicek di Go.
+- **Minimal data.** Klien hanya menerima data yang memang dibutuhkan.
+
+## 7.2 Autentikasi & Sesi
+
+| Aspek | Cara v2 |
+|---|---|
+| Daftar/Masuk | Lewat Go; password di-hash (bcrypt/argon2) |
+| Token | **JWT access token** (pendek) + **refresh token** (panjang) |
+| Penyimpanan token di klien | Aman (httpOnly cookie untuk web bila memungkinkan; secure storage untuk Android) |
+| Google OAuth | Ditangani di server; klien hanya menerima hasil |
+| Logout | Refresh token dicabut di server |
+
+## 7.3 Rahasia (Secrets)
+
+- Semua kunci (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROK_API_KEY`, `DATABASE_URL`, `JWT_SECRET`) **hanya** ada di **variabel lingkungan server**.
+- **Tidak ada** kunci di kode, tidak ada di repo (`.env` masuk `.gitignore`; sediakan `.env.example` tanpa nilai asli).
+- Untuk demo/produksi, gunakan **secret manager** (mis. environment variables platform deploy).
+
+## 7.4 Otorisasi Admin
+
+- Peran (`role`) disimpan di **database**, bukan hardcoded di kode.
+- Setiap endpoint admin memverifikasi peran di **middleware server** → pengguna biasa tidak bisa memanggilnya walau mengubah UI.
+- RLS (Row Level Security) di database tetap dipasang sebagai **lapis kedua** (pertahanan berlapis).
+
+## 7.5 Validasi, Rate Limit & Penyalahgunaan
+
+- **Validasi input** di server (semua data yang masuk diperiksa).
+- **Rate limiting** per pengguna/IP → mencegah penyalahgunaan AI (biaya) & serangan.
+- **Kuota AI** per pengguna (mis. jumlah pesan/menit).
+- **CORS** dikonfigurasi ketat (hanya domain resmi).
+
+## 7.6 Data Sensitif
+
+- Data pribadi (nama, email, usia, gender, tanggal lahir) & data sensitif (jurnal mood, refleksi, transkrip Soul Guard) disimpan di database dengan akses terbatas.
+- **Soul Guard** (topik kesehatan mental): akses ketat, disclaimer jelas, protokol krisis.
+- Hapus akun benar-benar menghapus data terkait (bukan hanya di UI).
+
+## 7.7 Checklist Keamanan (untuk Ditunjukkan ke Juri)
+
+- [ ] Tidak ada kunci rahasia di bundle klien (bisa dibuktikan dengan mencari di hasil build).
+- [ ] Password di-hash, bukan plaintext.
+- [ ] Endpoint admin menolak pengguna tanpa peran admin (bisa didemokan).
+- [ ] Rate limit aktif.
+- [ ] Input tervalidasi di server.
+- [ ] RLS database aktif sebagai lapis kedua.
+
+---
+
+# 8. Basis Data & Query
+
+Aspek **Penggunaan Database** bernilai **10** dan menilai *"pengetahuan penggunaan Query dalam kode & sistem yang dibuat"*. Karena itu, akses database dipindahkan ke **Go** dengan query yang **eksplisit, rapi, dan bisa dijelaskan**.
+
+## 8.1 Prinsip
+
+- **Satu pintu:** hanya backend Go yang boleh menyentuh database. Klien tidak pernah menembak database langsung.
+- **Query eksplisit:** gunakan SQL yang jelas (via `sqlc`) daripada "sihir" ORM yang sulit dijelaskan.
+- **Bertipe:** hasil query dipetakan ke struct Go secara otomatis → aman & rapi.
+- **Berversi:** perubahan skema lewat file migrasi (bukan ubah manual).
+
+## 8.2 Skema (Diwarisi dari v1, Disesuaikan)
+
+Tabel utama dari v1 (lihat PRD as-is §7) tetap dipakai, dengan penyesuaian:
+
+| Tabel | Fungsi | Perubahan di v2 |
+|---|---|---|
+| `arutha_user` | Data pengguna & progres | Tambah `role` (untuk admin), `password_hash` bila Auth dikelola Go |
+| `character_profile` | Profil karakter (5 stat, tipe kepribadian) | Tetap |
+| `arutha_quest_log` | Log misi | Tetap |
+| `arutha_global_quests` | Misi dunia | Tetap |
+| `arutha_global_quest_submissions` | Pengajuan bukti misi dunia | Tetap |
+| `arutha_mood_journal` | Jurnal mood | Tetap |
+| `arutha_mail` | Kotak surat | Tetap |
+| `chat_logs` | Riwayat chat AI | Tetap |
+| `stat_history` | Riwayat statistik | Tetap |
+| `dimension_reflections` | Refleksi dimensi | Tetap |
+| `ai_cache` | Cache jawaban AI | Default memori; Redis opsional untuk multi-instance |
+| *(baru)* `refresh_tokens` | Simpan refresh token | **Baru** (untuk auth Go) |
+
+> **Perbaikan penting dari v1:** v1 memiliki **perbedaan tipe** antara skema Prisma dan SQL (mis. `UUID` vs `VARCHAR(36)`, enum vs CHECK). Di v2, tipe **disatukan** (rekomendasi: pakai `UUID` asli di PostgreSQL) agar tidak ada bug data.
+
+## 8.3 Cara Akses (Go + sqlc)
+
+- Query ditulis di `db/queries/*.sql`.
+- `sqlc` men-*generate* kode Go bertipe dari query tersebut → tidak ada SQL yang "ditanam" sebagai string sembarangan di kode.
+- Contoh query:
+```sql
+-- name: GetUserByID :one
+SELECT id, username, email, level, xp, streak, role
+FROM arutha_user
+WHERE id = $1;
+
+-- name: AddXp :exec
+UPDATE arutha_user
+SET xp = xp + $2, level = $3
+WHERE id = $1;
+```
+
+## 8.4 Pola Query Penting
+
+| Kebutuhan | Pola |
+|---|---|
+| Ambil pengguna + profil | `JOIN` `arutha_user` dengan `character_profile` |
+| Leaderboard | `ORDER BY level DESC, xp DESC LIMIT $1` (+ filter per dimensi) |
+| Naik level | Transaksi: update XP, cek ambang, update level |
+| Selesaikan misi | Transaksi: insert log + update XP/stat + insert stat_history |
+| Surat belum dibaca | `COUNT(*) WHERE user_id = $1 AND is_read = false` |
+
+## 8.5 Migrasi & Index
+
+- **Migrasi** dikelola `golang-migrate` (`db/migrations/*.up.sql` & `*.down.sql`) → bisa maju & mundur.
+- **Index** ditambahkan pada kolom yang sering di-query: `arutha_user.email`, `arutha_quest_log.user_id`, `chat_logs.user_id`, `arutha_mail.user_id`.
+- **Transaksi** dipakai untuk operasi yang mengubah beberapa tabel sekaligus (mis. selesaikan misi) agar data konsisten.
+
+## 8.6 Yang Bisa Dijelaskan Saat Presentasi
+
+- Mengapa memilih `sqlc`/SQL eksplisit → menunjukkan pemahaman query nyata.
+- Bagaimana index mempercepat leaderboard.
+- Bagaimana transaksi menjaga konsistensi saat menyelesaikan misi.
+
+---
+
+# 9. Kerapihan & Kualitas Kode
+
+Aspek **Kerapihan Code** bernilai **10** (indentasi & komentar) dan **Logika Code** **15**. Di v2, kualitas kode dijadikan standar wajib, bukan tambahan.
+
+## 9.1 Prinsip
+
+- **Konsisten:** satu gaya untuk seluruh proyek.
+- **Terbaca:** nama jelas, fungsi kecil, tanggung jawab tunggal.
+- **Berkomentar:** bagian penting diberi komentar *mengapa*, bukan sekadar *apa*.
+- **Tanpa sampah:** tidak ada dead code / komponen orphan / nilai hardcoded misterius.
+
+## 9.2 Standar Go
+
+| Hal | Aturan |
+|---|---|
+| Format | **`gofmt` / `goimports`** wajib (otomatis) |
+| Lint | **`golangci-lint`** (kumpulan linter) |
+| Error handling | Selalu tangani `error`; jangan abaikan dengan `_` |
+| Penamaan | Idiomatik Go (`PascalCase` ekspor, `camelCase` internal) |
+| Struktur | Lapisan jelas: `handler → service → repository` |
+| Komentar | Komentar dokumen di atas fungsi ekspor |
+
+## 9.3 Standar Next.js / TypeScript
+
+| Hal | Aturan |
+|---|---|
+| Format | **Prettier** |
+| Lint | **ESLint** (config Next.js) |
+| Tipe | **TypeScript strict** (tidak ada `any` sembarangan) |
+| Struktur | Komponen kecil; logika berat di `lib/`/hooks |
+| Komentar | Jelas pada logika yang tidak trivial |
+
+## 9.4 Bersih-Bersih Utang Teknis v1 (Wajib)
+
+Daftar utang dari PRD as-is yang **harus dihapus/diperbaiki** agar Kerapihan Code tinggi:
+
+| # | Utang v1 | Tindakan v2 |
+|---|---|---|
+| D1 | `cooldownDays = 0` & `isLocked = false` hardcoded | Terapkan kuota/cooldown ganti nama (logika di Go) |
+| D2 | `getCooldown()` tak dipakai | Hapus atau pakai |
+| D3 | `verificationFeedback` dead code | Hapus |
+| D4 | `VerificationModal.tsx` orphan | Hapus |
+| D5 | `isAnalyzing`/`analyzeError` dead code | Hapus |
+| D6 | `handleResetCooldown` update tak sinkron | Perbaiki (semua lewat Go) |
+| D7 | `handleReviewSubmission` `.eq('id',...)` tak konsisten | Perbaiki |
+| D8 | Statistik "Reports" hardcoded 0 | Hitung nyata atau hapus |
+| D9 | `.sort()` memutasi array `TALENTS` | Perbaiki (salin array) |
+| D10 | Kondisi talenta MORNING/NIGHT/STREAK tak dipakai | Terapkan di logika XP (Go) |
+| D11 | Import tak terpakai | Hapus |
+| D12 | Tidak ada halaman "Lupa Password" | Buat (lewat Go) |
+| D13 | Sumber data diri ganda | Satukan (satu sumber kebenaran) |
+
+## 9.5 Testing (Nilai Tambah)
+
+- **Go:** unit test untuk logika inti (XP, decay, level) — `go test ./...`.
+- **Next.js:** test komponen penting (opsional).
+- Test menjadi bukti **Logika Code** yang benar & **Kerapihan Code** yang teruji.
+
+## 9.6 Dokumentasi Kode
+
+- **README** per bagian (backend, frontend).
+- **Komentar arsitektur** singkat di `main.go` dan titik masuk penting.
+- **Diagram alur** (bisa ditaruh di README) untuk membantu juri memahami.
+
+---
+
+# 10. Kemudahan Instalasi (Easy Development)
+
+Aspek **Easy Development** bernilai **10**: *"kemudahan dalam installasi sistem aplikasi yang dibuat"*. Tujuannya: **juri bisa menjalankan Arutha dalam hitungan menit.**
+
+## 10.1 Prinsip
+
+- **Satu perintah untuk semua.** Idealnya `docker compose up` → seluruh sistem (Go + Next.js + PostgreSQL) jalan.
+- **Tanpa konfigurasi rumit.** Cukup salin `.env.example` → `.env`.
+- **Terdokumentasi.** README menjelaskan langkah demi langkah, untuk pemula.
+
+## 10.2 Satu Perintah (Docker)
+
+```
+git clone <repo>
+cd arutha
+cp .env.example .env        # isi kunci (opsional untuk demo; ada mode mock)
+docker compose up
+# → Web:   http://localhost:3000
+# → API:   http://localhost:8080
+```
+
+`docker-compose.yml` menjalankan tiga layanan:
+1. **db** — PostgreSQL (dengan skema ter-migrasi otomatis).
+2. **api** — backend Go (biner tunggal, cepat).
+3. **web** — frontend Next.js.
+
+## 10.3 Struktur Repo (Monorepo)
+
+```
+arutha/
+├── arutha-core/      # backend Go
+├── arutha-web/       # frontend Next.js
+├── docker-compose.yml
+├── .env.example
+└── README.md         # panduan utama
+```
+
+## 10.4 `.env.example` & README
+
+- `.env.example` memuat **semua** variabel yang dibutuhkan (dengan placeholder, **tanpa** nilai asli).
+- README memuat: prasyarat, langkah instalasi, cara menjalankan, cara migrasi, dan **mode demo tanpa kunci AI** (agar juri tetap bisa mencoba walau tanpa API key).
+
+## 10.5 Mode Demo Tanpa Kunci AI (Penting)
+
+Agar juri **selalu bisa menjalankan** aplikasi tanpa harus punya kunci API:
+- Jika tidak ada kunci AI, sistem memakai **jawaban mock/cadangan** (seperti `FALLBACK_QUESTIONS` di v1).
+- Aplikasi tetap berfungsi penuh; hanya kualitas jawaban AI yang "statis".
+
+## 10.6 Langkah Instalasi (untuk Juri)
+
+1. `git clone <repo>` → `cd arutha`
+2. `cp .env.example .env`
+3. `docker compose up`
+4. Buka `http://localhost:3000`
+5. (Opsional) Daftar akun → coba onboarding & dashboard.
+
+> Target: **< 5 menit** dari nol sampai aplikasi berjalan.
+
+---
+
+# 11. Rencana Migrasi Bertahap (Roadmap)
+
+Perombakan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big bang" yang berisiko. Tenggat pengumpulan karya lomba: **30 Desember 2026**.
+
+## 11.1 Fase
+
+| Fase | Fokus | Hasil (deliverable) |
+|---|---|---|
+| **Fase 0 — Fondasi** | Siapkan repo monorepo, Docker Compose, `.env.example`, README, CI lint | Proyek bisa dijalankan `docker compose up` (masih kosong) |
+| **Fase 1 — Backend Go + DB** | Skema DB, migrasi, auth (JWT), endpoint inti (user, quest, streak, stats) | API Go berjalan; logika inti pindah dari klien ke server |
+| **Fase 2 — Frontend Next.js** | Porting UI dari v1 (React/Vite) ke Next.js; React Query; hapus skeleton | Web jalan dengan data dari Go; tanpa skeleton |
+| **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; streaming | Fitur AI cepat & resilien |
+| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan |
+| **Fase 5 — Android (Capacitor)** | Static export; build Android; deep link OAuth | APK berjalan |
+| **Fase 6 — Deliverable & Polish** | Bersih-bersih utang teknis; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap |
+
+## 11.2 Prinsip Urutan
+
+- **Keamanan & fondasi dulu** (Fase 0–1), karena menyentuh skor besar dan paling sulit diubah belakangan.
+- **Fitur AI paling akhir di backend** (Fase 3) karena bergantung pada fondasi.
+- **Deliverable lomba jangan menunggu selesai sempurna** — pitch deck & video disiapkan paralel sejak Fase 4.
+
+## 11.3 Peta Waktu (Usulan)
+
+- **Okt–Nov 2026:** Fase 0–2.
+- **Nov–Des 2026:** Fase 3–4.
+- **Des 2026 (sebelum 30 Des):** Fase 5–6 + pengumpulan karya.
+- **Jan 2027:** penyisihan → semifinal → final (presentasi & demo).
+
+> **Catatan:** urutan & prioritas fase bisa disesuaikan dengan waktu & tenaga yang tersedia.
+
+---
+
+# 12. Deliverable Kompetisi (GitHub, Pitch Deck, Video)
+
+Selain aplikasi, lomba mewajibkan tiga berkas. Ini rencananya.
+
+## 12.1 GitHub (Software Sistem)
+
+- **Repo publik** berisi `arutha-core` (Go), `arutha-web` (Next.js), `docker-compose.yml`, README.
+- **Riwayat commit bersih & bermakna** (menunjukkan proses kerja) → nilai Kerapihan Code.
+- **README utama** dengan: deskripsi, screenshot, cara menjalankan, arsitektur, dan penjelasan singkat tiap kriteria penilaian.
+- **Tanpa kunci rahasia** di repo (dicek sebelum submit).
+
+## 12.2 Pitch Deck
+
+Kerangka yang disarankan:
+1. **Masalah** — kenapa hidup butuh "game" yang benar-benar bermanfaat (permasalahan awal Arutha).
+2. **Solusi** — Arutha: RPG-ifikasi kehidupan + AI pendamping pribadi.
+3. **Demo** — tangkapan layar / alur singkat.
+4. **Arsitektur** — Go + Next.js + Capacitor + multi-AI.
+5. **Pemenuhan kriteria** — tabel Bagian 2 (peta 9 aspek → solusi).
+6. **Dampak & pengembangan ke depan**.
+
+## 12.3 Video
+
+- **Durasi singkat** (sesuai ketentuan), fokus demo: onboarding → dashboard → selesaikan misi → AI chat → profil/leaderboard.
+- Menonjolkan **kecepatan** (tanpa skeleton) & **AI yang membantu** (mis. minta AI menulis kode HTML).
+
+## 12.4 Persiapan Presentasi/Demo
+
+- Latih **menjelaskan kode** (untuk *Pengetahuan Dasar Code*).
+- Siapkan **demo hidup** yang lancar (jangan bergantung pada jaringan luar — mode demo/mock).
+- Siapkan jawaban untuk pertanyaan juri soal keamanan, database, dan logika.
+
+---
+
+# 13. Keputusan & Bahan Brainstorming
+
+## 13.1 Sudah Diputuskan
+
+| # | Keputusan | Pilihan | Alasan singkat |
+|---|---|---|---|
+| 1 | Framework & akses DB Go | **Fiber v2 + pgx/sqlc** | Cepat, rapi, mudah dijelaskan |
+| 2 | Database & Auth | **Supabase (Postgres)** + **auth JWT dikelola Go** | Hemat waktu, keamanan maksimal |
+| 3 | Mode frontend | **Web = SSR, Android = static export** (satu basis kode) | Cepat (tanpa skeleton) & Android tetap bisa dibangun |
+| 4 | Strategi race AI | **2 penyedia paralel + fallback berurutan** | Cepat namun hemat biaya |
+| 5 | Arah produk | **Fokus menyempurnakan tampilan & pengalaman (UX), bukan menambah mekanik game baru** | Permintaan pemilik produk |
+| 6 | Bantuan pengguna | **Tutorial singkat setelah masuk + bahasa ramah orang awam** | Fitur banyak; perlu memandu pemula |
+| 7 | Widget | **Opsional, dikerjakan paling akhir** | Nilai tambah, bukan prioritas |
+| 8 | Model AI & urutan | **Race: Gemini (`gemini-2.5-flash`) + OpenRouter (`meta-llama/llama-3.3-70b-instruct`); fallback: Grok (`grok-3-mini` → `grok-3`)** | Cepat, beragam, ada cadangan; model dapat diganti via konfigurasi |
+| 9 | Cache | **Memori (default)**, **Redis opsional** | Demo cukup memori; Redis untuk produksi |
+| 10 | Hosting & domain | **Vercel (sementara)** + **subdomain `aruthtales`**; **VPS menyusul** | Cepat & sesuai kebiasaan; produksi nanti |
+| 11 | Onboarding | **Pertanyaan tetap, tapi diberi jawaban siap-pakai (mis. Ya/Tidak) + opsi "isi sendiri"** | Cepat bagi yang ingin singkat, bebas bagi yang ingin bercerita |
+| 12 | Monetisasi | **Full gratis dulu** | Fokus ke lomba & pengguna |
+| 13 | Cakupan platform | **Web & Android setara (mirip), keduanya dimaksimalkan**; perbedaan kecil di Android menyusul | Konsistensi & kualitas di semua perangkat |
+| 14 | Responsif | **Media query mulus untuk HP dan tablet** | Android juga banyak dipakai di tablet |
+| 15 | Tutorial | **Tur interaktif yang mengarahkan langsung (seperti main game pertama kali) + tombol Skip** | Panduan jelas namun tidak memaksa |
+| 16 | Istilah | **Misi jadi "Daily / Weekly / Monthly / Spesial"; istilah lain dipertahankan apa adanya + tooltip/penjelasan (dijelaskan juga di tur)** | Misi langsung jelas; sisanya menjaga rasa "game" |
+
+## 13.2 Masih Terbuka (Bahas Menyusul)
+
+Tidak ada keputusan besar yang tersisa — **semua sudah dikunci di §13.1.** Sisa yang bersifat detail (daftar istilah yang perlu disederhanakan, desain widget, tata letak tablet) dibahas sambil implementasi (lihat §13.3).
+
+## 13.3 Bahan Brainstorming (Detail Sambil Implementasi)
+
+- **Desain tur:** urutan langkah tur & elemen mana yang disorot lebih dulu.
+- **Teks tooltip:** kalimat penjelasan singkat untuk tiap istilah (acuan di §15.7).
+- **Tata letak tablet:** penyesuaian khusus tablet (mis. kolom ganda / sidebar).
+- **Fitur pembeda:** fitur apa yang membuat juri berkata "wow" (mis. AI yang benar-benar menemani belajar/koding)?
+- **Widget (nanti):** widget Android apa yang paling berguna (misi hari ini, streak, mood)?
+- **Kesehatan mental (Soul Guard):** seberapa jauh dikembangkan & bagaimana menjaga etikanya?
+
+---
+
+# 14. Risiko
+
+| # | Risiko | Dampak | Usulan Mitigasi |
+|---|---|---|---|
+| R1 | Waktu perombakan melebihi tenggat lomba | Karya tidak lengkap | Kerjakan bertahap; pastikan versi "cukup baik" selalu bisa disubmit |
+| R2 | Migrasi v1 → v2 kehilangan fitur | Fitur hilang | Daftar fitur v1 sebagai checklist; uji tiap fitur |
+| R3 | Multi-provider AI lebih rumit dari perkiraan | Bug/lambat | Mulai dari 2 penyedia dulu; tambah Grok menyusul |
+| R4 | Biaya API AI saat demo | Biaya membengkak | Cache agresif + rate limit + mode mock |
+| R5 | Next.js static export vs Capacitor tidak mulus | Android gagal | Uji build Android lebih awal (jangan di akhir) |
+| R6 | Beban QA paralel (1–4) | Lambat/macet | Uji beban (load test) sebelum final |
+| R7 | Kunci rahasia tak sengaja ter-commit | Keamanan & nilai turun | `.gitignore` + pemindaian rahasia sebelum submit |
+| R8 | Data kesehatan mental (Soul Guard) sensitif | Risiko etika | Kebijakan privasi, disclaimer, protokol krisis |
+
+---
+
+# 15. Pengalaman Pengguna & Panduan untuk Orang Awam
+
+Arahan penting dari pemilik produk: **tidak perlu menambah mekanik game baru.** Fokusnya adalah **menyempurnakan tampilan & pengalaman** agar Arutha (a) layak dinilai di lomba, dan (b) nyaman dipakai sehari-hari — terutama oleh **orang awam**.
+
+## 15.1 Prinsip: Fokus ke Fungsi, Bukan Menegaskan Fitur
+
+- Jangan "memamerkan fitur"; tunjukkan **manfaat nyata** bagi pengguna.
+- Setiap layar harus jelas menjawab: *"apa gunanya ini buat saya?"*
+- Jangan biarkan jargon RPG membingungkan orang awam — setiap istilah diberi penjelasan singkat (lihat §15.7).
+
+## 15.2 Panduan Setelah Masuk — Tur Interaktif (Seperti Game Pertama Kali)
+
+- Setelah pengguna pertama kali masuk (setelah onboarding), tampilkan **tur interaktif yang mengarahkan langsung** ke elemen satu per satu — persis seperti game saat pertama kali dimainkan (menyorot tombol/menu, meminta pengguna mencoba aksi kecil).
+- Tujuannya memandu **orang awam** memahami aplikasi tanpa tersesat, karena fiturnya banyak.
+- **Tombol "Lewati (Skip)"** selalu tersedia bila pengguna sudah paham; tur juga **bisa dibuka lagi kapan saja** lewat tombol "Panduan"/bantuan.
+- Poin yang dijelaskan: Dashboard & misi harian, cara menyelesaikan misi, streak, profil & stat, bakat, Codex, leaderboard, Soul Guard, kotak surat, dan AI Arbiter.
+
+## 15.3 Antarmuka yang Rapi & Nyaman Dipakai Sehari-hari
+
+- **Konsisten:** warna, jarak, tipografi, dan ikon seragam di semua layar.
+- **Sederhana untuk pemula:** alur jelas, tombol utama menonjol, teks bahasa Indonesia sederhana.
+- **Nyaman tiap hari:** cepat (tanpa skeleton), responsif, dan enak di layar kecil (mobile-first).
+- **Web & Android setara:** fitur & tampilan dibuat **mirip** di kedua platform dan keduanya **dimaksimalkan** (ukuran, jarak, komponen). Perbedaan kecil di Android menyusul bila perlu.
+- **Responsif HP → tablet:** **media query** disetel mulus agar tetap nyaman di layar **HP maupun tablet** (Android juga sering dipakai di tablet).
+- **Aksesibilitas:** kontras cukup, ukuran tombol nyaman, label jelas (bukan ikon saja).
+
+## 15.4 Widget (Opsional, Prioritas Terakhir)
+
+- Menambah widget (mis. widget Android untuk misi/streak harian) adalah **opsi**, dikerjakan **paling akhir** bila waktu tersisa.
+- Widget memperkuat kesan "dipakai sehari-hari" tetapi bukan prioritas utama.
+
+## 15.5 Kaitan dengan Penilaian
+
+| Aspek | Kontribusi bagian ini |
+|---|---|
+| User Interface (15) | UI rapi, konsisten, nyaman dipakai |
+| Kreativitas Ide (10) | Pengalaman yang matang, bukan sekadar tumpukan fitur |
+| UI/UX — User Friendly | Panduan & bahasa sederhana untuk orang awam |
+
+## 15.6 Onboarding yang Ramah Pemula
+
+- **Pertanyaan tetap** (10 pertanyaan inti + 5 tambahan), tetapi setiap pertanyaan diberi **jawaban siap-pakai** (mis. **Ya / Tidak**, atau pilihan yang cocok dengan pertanyaan itu) agar pengguna bisa menjawab **cepat**.
+- **Plus opsi "isi sendiri"** bagi yang ingin benar-benar bercerita tentang dirinya di tiap pertanyaan.
+- Hasil onboarding tetap menjadi dasar personalisasi AI (Bagian 5), jadi kualitas personalisasi tidak berkurang walau pengguna menjawab singkat.
+
+## 15.7 Glosarium & Tooltip Istilah
+
+**Keputusan:** **misi memakai nama polos** — **Daily / Weekly / Monthly / Spesial** (menggantikan Rites/Trials/Sagas/Anomaly) agar langsung dipahami. **Istilah lain dipertahankan apa adanya** (Oracle, Chronicle, Ascension, Soul Guard, Codex, Hall of Fame, The Arbiter, dll.) demi menjaga rasa "game", lalu diberi **penjelasan singkat** lewat:
+
+- **Subjudul Indonesia** di bawah istilah (mis. *Oracle* → "Pesan Harian", *Codex* → "Panduan & Ensiklopedia") — pola "label + sub" sudah dipakai aplikasi dan akan diseragamkan.
+- **Ikon "?" / tooltip** yang menampilkan 1 kalimat penjelasan saat disorot/disentuh.
+- **Tur pasca-login** (§15.2) yang menjelaskan istilah utama secara langsung.
+
+**Glosarium acuan (teks penjelasan):**
+
+| Istilah | Arti / teks penjelasan |
+|---|---|
+| **Daily** | Misi **harian** — tugas kecil yang direset tiap hari |
+| **Weekly** | Misi **mingguan** — tantangan yang berganti tiap minggu |
+| **Monthly** | Misi **bulanan** — perjalanan panjang sebulan |
+| **Spesial** | Misi **spesial/dunia** — event global untuk semua pengguna |
+| Ritual Harian | **Kebiasaan harian** — progres rutinitasmu hari ini |
+| Ascension Phase | **Fase kemajuan** — seberapa dekat kamu ke tingkat berikutnya |
+| Oracle | **Pesan harian** dari AI — kutipan/insight untuk harimu |
+| Chronicle of Identity | **Cerita dirimu** — rangkuman perjalananmu yang ditulis AI |
+| The Arbiter | **Pendamping AI-mu** — teman ngobrol & pembimbing |
+| Soul Guard | **Pendamping emosimu** — ruang aman untuk kesehatan mental |
+| Codex | **Ensiklopedia & panduan** — penjelasan fitur, dimensi, tarot, zodiak |
+| Hall of Fame | **Peringkat** — papan juara antar pengguna |
+| Decay | **Stat menurun** — bila berhari-hari tidak aktif, statmu berkurang |
+| Streak | **Rentetan hari** — berapa hari berturut-turut kamu aktif |
+| Talent | **Bakat** — bonus kemampuan yang kamu pilih |
+| Archetype | **Tipe karakter** — kepribadian hasil analisis onboarding |
+| Dimensi (JIWA, RAGA, HARTA, ILMU, KARMA) | **5 aspek dirimu**: mental, fisik, materi, pengetahuan, kebaikan |
+| XP / Level | **Pengalaman / tingkat** — ukuran kemajuanmu |
+
+---
+
+# 16. Penutup
+
+Dokumen ini adalah **rencana perombakan Arutha menuju versi 2.0** untuk **Traspac Competition 2027** (kategori Web/Mobile Apps). Perubahan intinya:
+
+1. **Backend Go** sebagai otak aplikasi — semua logika & rahasia pindah ke server.
+2. **Frontend Next.js** — cepat (SSR), tanpa skeleton loading, animasi tetap.
+3. **Android via Capacitor** — dari basis kode yang sama.
+4. **Mesin AI multi-provider** (Gemini + OpenRouter + Grok) dengan mode **round-robin + race** — yang tercepat menang, tahan diuji 1–4 QA.
+5. **AI yang fokus ke pengguna** — membantu tanpa penolakan yang tidak perlu, dan selalu menjelaskan alasan.
+6. **Pengalaman pengguna yang ramah orang awam** — tampilan dirapikan, ada tutorial singkat setelah masuk, dan fokus pada manfaat nyata bagi pengguna (Bagian 15).
+7. **Sembilan aspek penilaian lomba** dijadikan kompas setiap keputusan teknis (Bagian 2).
+
+Dokumen ini merujuk pada **PRD as-is v1** (`2026-10-13-prd-arutha.md`) untuk bagian yang tidak berubah, dan akan diperbarui seiring perkembangan; seluruh keputusan utama telah dikunci di Bagian 13.1.
+
+**Riwayat Dokumen**
+
+| Versi | Tanggal | Catatan |
+|---|---|---|
+| 1.0 (v1) | 13 Oktober 2026 | PRD as-is Arutha 1.0.4 "The Awakening" |
+| 2.0 (v2) | 13 Oktober 2026 | PRD perombakan untuk Traspac Competition 2027 (Go + Next.js + Capacitor + multi-AI) |
+| 2.1 (v2) | 13 Oktober 2026 | Keputusan dikunci: Fiber v2 + pgx/sqlc; Supabase (Postgres) + JWT di Go; web SSR & Android static export; race Gemini + OpenRouter → fallback Grok; cache memori (Redis opsional); hosting Vercel + subdomain `aruthtales` (VPS menyusul); onboarding jawaban siap-pakai + isi sendiri; full gratis; web & Android setara + responsif HP–tablet; tur interaktif + tombol Skip; tambah Bagian 15 (UX untuk orang awam); istilah tematik dipertahankan + tooltip (§15.7) |
+
+**Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

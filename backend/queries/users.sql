@@ -1,0 +1,37 @@
+-- name: CreateUser :one
+INSERT INTO arutha_user (username, email, password_hash)
+VALUES ($1, $2, $3)
+RETURNING *;
+
+-- name: GetUserByEmail :one
+SELECT * FROM arutha_user WHERE email = $1;
+
+-- name: GetUserByID :one
+SELECT * FROM arutha_user WHERE id = $1;
+
+-- name: UpdateUsername :one
+UPDATE arutha_user
+SET username = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: AddXP :one
+UPDATE arutha_user
+SET xp = xp + $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: SetLevel :one
+UPDATE arutha_user
+SET level = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: SetStreak :one
+UPDATE arutha_user
+SET streak = $2, last_active = now()::date, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: CountUsers :one
+SELECT count(*) FROM arutha_user;

@@ -1,0 +1,18 @@
+run:
+  timeout: 3m
+
+linters:
+  enable:
+    - gofmt
+    - goimports
+    - govet
+    - errcheck
+    - staticcheck
+    - ineffassign
+    - unused
+    - misspell
+    - revive
+
+linters-settings:
+  goimports:
+    local-prefixes: github.com/aruthtale/arutha

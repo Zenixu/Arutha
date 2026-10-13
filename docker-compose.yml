@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: arutha-db
+    environment:
+      POSTGRES_USER: arutha
+      POSTGRES_PASSWORD: arutha
+      POSTGRES_DB: arutha
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arutha -d arutha"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    container_name: arutha-api
+    environment:
+      PORT: "8080"
+      APP_ENV: "development"
+      DATABASE_URL: "postgres://arutha:arutha@db:5432/arutha?sslmode=disable"
+      JWT_SECRET: "dev-secret-change-me"
+      JWT_ACCESS_TTL: "15m"
+      JWT_REFRESH_TTL: "720h"
+      CORS_ORIGINS: "http://localhost:3000"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
