@@ -70,18 +70,32 @@ Cara memperbaiki:
 2. Pastikan Anda berada di proyek yang **memiliki** Client ID itu — nomor proyeknya
    terlihat di awal Client ID (mis. `963333299098-…`).
 3. Klik OAuth 2.0 Client ID yang dipakai aplikasi.
-4. Pada bagian **Authorized JavaScript origins** → **ADD URI**, tambahkan:
+4. **Perhatikan kotaknya.** Di halaman Client ID ada **dua** kotak yang mirip:
+   - **Authorized JavaScript origins** ← **inilah yang dipakai Arutha** (letaknya di atas)
+   - **Authorized redirect URIs** ← **bukan ini** (dipakai untuk alur pengalihan halaman)
+
+   Menaruh alamat di kotak yang salah adalah penyebab paling sering: daftar
+   JavaScript origins tetap kosong, sehingga Google membalas `no registered origin`.
+5. Pada **Authorized JavaScript origins** → **ADD URI**, tambahkan:
    - `http://localhost:3000` — wajib untuk pengembangan lokal
    - `http://127.0.0.1:3000` — bila halaman dibuka lewat `127.0.0.1`
-   - `http://192.168.x.x:3000` — bila diuji dari HP di jaringan yang sama
-5. **Save**, tunggu sekitar 5 menit, lalu muat ulang halaman dengan **Ctrl+Shift+R**
-   (peramban menyimpan konfigurasi Google Identity Services yang lama).
-6. Bila **OAuth consent screen** masih berstatus **Testing**, tambahkan juga akun Google
+
+   > **Jangan** menaruh alamat IP jaringan di sini (mis. `http://192.168.18.88:3000`).
+   > Google menolak host berupa alamat IP mentah dengan pesan *"must use a domain that
+   > is a valid top private domain"*; hanya `localhost` dan `127.0.0.1` yang dikecualikan.
+   > Karena itu tombol Google memang hanya bisa dipakai dari `localhost`. Untuk menguji
+   > dari HP di jaringan lokal, pakailah aplikasi Android — di sana Arutha masuk dengan
+   > email & kata sandi, tanpa tombol Google (memang begitu rancangannya).
+6. **Save**, tunggu sekitar 5 menit (Google menulis *"it may take 5 minutes to a few
+   hours"*), lalu muat ulang halaman dengan **Ctrl+Shift+R** — peramban menyimpan
+   konfigurasi Google Identity Services yang lama.
+7. Bila **OAuth consent screen** masih berstatus **Testing**, tambahkan juga akun Google
    yang dipakai untuk menguji ke daftar **Test users** — kalau tidak, akan muncul
    "Akses diblokir: Arutha belum diverifikasi".
 
 > Bagian **Authorized redirect URIs** tidak perlu diisi untuk tombol Google Arutha,
-> karena alurnya memakai ID token (tanpa pengalihan halaman).
+> karena alurnya memakai ID token (tanpa pengalihan halaman). Isi bagian itu hanya bila
+> Anda memakai alur pengalihan, mis. callback Supabase Auth.
 
 ### Perkenalan (onboarding)
 Setiap pengguna baru melewati alur **nama → tanggal lahir → 10 pertanyaan → hasil**:
