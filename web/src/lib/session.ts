@@ -29,7 +29,7 @@ export function cookieOptions(maxAge: number) {
 }
 
 /** Halaman yang butuh login. */
-export const PROTECTED_PATHS = ["/dashboard", "/quests", "/profile", "/settings"];
+export const PROTECTED_PATHS = ["/dashboard", "/quests", "/companion", "/profile", "/settings"];
 
 /** Halaman login/daftar — dialihkan ke dashboard bila sudah masuk. */
 export const AUTH_PATHS = ["/login", "/register"];

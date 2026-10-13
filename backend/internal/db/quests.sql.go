@@ -216,3 +216,36 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 	}
 	return items, nil
 }
+
+const setQuestXP = `-- name: SetQuestXP :one
+UPDATE arutha_quest_log
+SET xp_reward = $3
+WHERE id = $1 AND user_id = $2 AND status = 'active'
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at
+`
+
+type SetQuestXPParams struct {
+	ID       pgtype.UUID `json:"id"`
+	UserID   pgtype.UUID `json:"user_id"`
+	XpReward int32       `json:"xp_reward"`
+}
+
+// Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
+// tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.
+func (q *Queries) SetQuestXP(ctx context.Context, arg SetQuestXPParams) (AruthaQuestLog, error) {
+	row := q.db.QueryRow(ctx, setQuestXP, arg.ID, arg.UserID, arg.XpReward)
+	var i AruthaQuestLog
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Description,
+		&i.Type,
+		&i.Dimension,
+		&i.XpReward,
+		&i.Status,
+		&i.CompletedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}

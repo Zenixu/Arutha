@@ -1,6 +1,14 @@
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, API_URL } from "./session";
-import type { CharacterStats, Me, Quest, QuestType, StatHistoryEntry } from "./types";
+import type {
+  AiStatus,
+  CharacterStats,
+  ChatLog,
+  Me,
+  Quest,
+  QuestType,
+  StatHistoryEntry,
+} from "./types";
 
 /** Error dari backend Go saat dipanggil dari sisi server. */
 export class ServerApiError extends Error {
@@ -81,5 +89,28 @@ export async function fetchStatsHistory(limit = 30): Promise<StatHistoryEntry[]>
     return data.history ?? [];
   } catch {
     return [];
+  }
+}
+
+/** Riwayat obrolan dengan pendamping AI (terbaru lebih dulu). */
+export async function fetchAiHistory(limit = 12): Promise<ChatLog[]> {
+  const token = await getAccessToken();
+  if (!token) return [];
+  try {
+    const data = await goGet<{ history: ChatLog[] | null }>(`/ai/history?limit=${limit}`, token);
+    return data.history ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Keadaan mesin AI (penyedia, cache, batas waktu). */
+export async function fetchAiStatus(): Promise<AiStatus | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<AiStatus>("/ai/status", token);
+  } catch {
+    return null;
   }
 }

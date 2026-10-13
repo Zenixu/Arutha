@@ -94,3 +94,94 @@ export const QUEST_STATUS_LABEL: Record<QuestStatus, string> = {
   completed: "Selesai",
   claimed: "Diklaim",
 };
+
+// ── Pendamping AI (Fase 3) ────────────────────────────────────────────────
+
+/** Mode pendamping: The Arbiter (tegas) atau Soul Guard (menenangkan). */
+export type CompanionMode = "arbiter" | "soulguard";
+
+/** Satu giliran percakapan yang dikirim ke server. */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Respons POST /ai/chat. */
+export interface ChatReply {
+  reply: string;
+  mode: CompanionMode;
+  provider: string;
+  model: string;
+  cached: boolean;
+  fallback: boolean;
+}
+
+/** Satu baris riwayat obrolan (GET /ai/history). */
+export interface ChatLog {
+  id: string;
+  user_id: string;
+  mode: string;
+  message: string;
+  response: string | null;
+  created_at: string;
+}
+
+/** Respons POST /ai/mental-check. */
+export interface MentalCheck {
+  reflection: string;
+  suggestion: string;
+  tone: string;
+  provider: string;
+  model: string;
+  fallback: boolean;
+}
+
+/** Keadaan satu penyedia AI (GET /ai/status). */
+export interface AiProviderStatus {
+  name: string;
+  available: boolean;
+  healthy: boolean;
+  keys: number;
+  models: string[];
+  fails: number;
+}
+
+/** Ringkasan mesin AI (GET /ai/status). */
+export interface AiStatus {
+  aktif: boolean;
+  penyedia: AiProviderStatus[];
+  lebar_balapan: number;
+  batas_waktu: string;
+  cache?: { entri: number; tepat: number; luput: number; masa_berlaku: string };
+}
+
+/** Penilaian AI atas bukti misi. */
+export interface QuestVerdict {
+  approved: boolean;
+  feedback: string;
+  provider: string;
+  xp_penuh: boolean;
+}
+
+/** Respons POST /quests/{id}/complete. */
+export interface CompleteQuestResult {
+  quest: Quest;
+  verdict: QuestVerdict;
+}
+
+/** Respons POST /quests/refresh (misi buatan AI). */
+export interface RefreshQuestsResult {
+  quests: Quest[] | null;
+  provider: string;
+  model: string;
+  fallback: boolean;
+}
+
+/** Label mode pendamping untuk tampilan. */
+export const COMPANION_MODES: { value: CompanionMode; label: string; tagline: string }[] = [
+  { value: "arbiter", label: "The Arbiter", tagline: "Penasihat tegas: strategi & tindakan" },
+  { value: "soulguard", label: "Soul Guard", tagline: "Pendamping tenang: hati & pikiran" },
+];
+
+/** Pilihan suasana hati untuk cek kondisi emosi. */
+export const MOODS = ["Tenang", "Bersemangat", "Biasa saja", "Lelah", "Cemas", "Sedih", "Marah"] as const;

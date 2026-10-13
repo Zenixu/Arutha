@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/joho/godotenv"
 
+	"github.com/aruthtale/arutha/backend/internal/ai"
 	"github.com/aruthtale/arutha/backend/internal/config"
 	"github.com/aruthtale/arutha/backend/internal/database"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
@@ -24,7 +26,10 @@ import (
 )
 
 func main() {
-	_ = godotenv.Load() // .env opsional (untuk pengembangan lokal)
+	// .env opsional (pengembangan lokal). Dua lokasi didukung supaya perintah
+	// bisa dijalankan dari akar repo maupun dari dalam folder backend/.
+	_ = godotenv.Load()
+	_ = godotenv.Load("../.env")
 
 	cfg := config.Load()
 
@@ -36,7 +41,8 @@ func main() {
 	defer pool.Close()
 
 	queries := dbgen.New(pool)
-	h := handlers.New(queries, cfg)
+	aiPool := ai.NewFromConfig(cfg.AI, ai.NewDBStore(queries), slog.Default())
+	h := handlers.New(queries, cfg, aiPool)
 
 	app := fiber.New(fiber.Config{
 		AppName:               "Arutha API",
@@ -70,6 +76,11 @@ func main() {
 	api.Post("/streak/claim", h.ClaimStreak)
 	api.Get("/stats", h.GetStats)
 	api.Get("/stats/history", h.GetStatsHistory)
+	api.Post("/quests/refresh", h.RefreshQuests)
+	api.Post("/ai/chat", h.Chat)
+	api.Get("/ai/history", h.ChatHistory)
+	api.Post("/ai/mental-check", h.MentalCheck)
+	api.Get("/ai/status", h.AIStatus)
 
 	// Jalankan server
 	go func() {
@@ -77,6 +88,11 @@ func main() {
 			log.Fatalf("server berhenti: %v", err)
 		}
 	}()
+	if providers := cfg.AI.ProviderRingkas(); len(providers) > 0 {
+		log.Printf("Mesin AI aktif dengan penyedia: %s", strings.Join(providers, ", "))
+	} else {
+		log.Println("Mesin AI berjalan dalam mode cadangan (belum ada kunci AI)")
+	}
 	log.Printf("Arutha API berjalan di :%s (env=%s)", cfg.Port, cfg.Env)
 
 	// Graceful shutdown

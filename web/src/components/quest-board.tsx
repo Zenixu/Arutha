@@ -37,9 +37,9 @@ export function QuestBoard({ initial, limit = 4 }: { initial: Quest[]; limit?: n
           <QuestCard
             key={quest.id}
             quest={quest}
-            onComplete={complete.mutate}
+            onComplete={(id, proof) => complete.mutate({ id, proof })}
             onClaim={claim.mutate}
-            completing={complete.isPending && complete.variables === quest.id}
+            completing={complete.isPending && complete.variables?.id === quest.id}
             claiming={claim.isPending && claim.variables === quest.id}
           />
         ))}

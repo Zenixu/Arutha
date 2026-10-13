@@ -1,10 +1,18 @@
 "use client";
 
 import type {
+  AiStatus,
   CharacterStats,
+  ChatLog,
+  ChatReply,
+  ChatTurn,
+  CompanionMode,
+  CompleteQuestResult,
   Me,
+  MentalCheck,
   Quest,
   QuestType,
+  RefreshQuestsResult,
   StatHistoryEntry,
   User,
 } from "./types";
@@ -61,8 +69,18 @@ export const api = {
   quests: (type?: QuestType) =>
     request<{ quests: Quest[] | null }>(`/quests${type ? `?type=${type}` : ""}`),
 
-  completeQuest: (id: string) =>
-    request<Quest>(`/quests/${id}/complete`, { method: "POST" }),
+  completeQuest: (id: string, proof?: string) =>
+    request<CompleteQuestResult>(`/quests/${id}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ proof: proof ?? "" }),
+    }),
+
+  /** Minta AI menyusun misi baru sesuai kondisi karakter. */
+  refreshQuests: (body: { count?: number; types?: QuestType[] }) =>
+    request<RefreshQuestsResult>("/quests/refresh", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 
   claimQuest: (id: string) =>
     request<{ quest: Quest; user: { xp: number; level: number } }>(
@@ -77,4 +95,16 @@ export const api = {
 
   statsHistory: (limit = 30) =>
     request<{ history: StatHistoryEntry[] | null }>(`/stats/history?limit=${limit}`),
+
+  /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
+  chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>
+    request<ChatReply>("/ai/chat", { method: "POST", body: JSON.stringify(body) }),
+
+  aiHistory: (limit = 20) =>
+    request<{ history: ChatLog[] | null }>(`/ai/history?limit=${limit}`),
+
+  mentalCheck: (body: { mood: string; note: string }) =>
+    request<MentalCheck>("/ai/mental-check", { method: "POST", body: JSON.stringify(body) }),
+
+  aiStatus: () => request<AiStatus>("/ai/status"),
 };

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
+  Sparkles,
   Swords,
   UserRound,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { Term } from "./ui/term";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/quests", label: "Misi", icon: Swords },
+  { href: "/companion", label: "Pendamping", icon: Sparkles },
   { href: "/profile", label: "Karakter", icon: UserRound },
   { href: "/settings", label: "Pengaturan", icon: Settings },
 ];

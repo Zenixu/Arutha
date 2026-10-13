@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, Gift, Swords } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, Gift, Send, Sparkles, Swords } from "lucide-react";
+import { useState } from "react";
 import type { Quest } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { DimensionBadge, QuestTypeBadge, StatusBadge } from "./ui/badge";
@@ -15,11 +16,20 @@ export function QuestCard({
   claiming = false,
 }: {
   quest: Quest;
-  onComplete?: (id: string) => void;
+  onComplete?: (id: string, proof?: string) => void;
   onClaim?: (id: string) => void;
   completing?: boolean;
   claiming?: boolean;
 }) {
+  const [buktiTerbuka, setBuktiTerbuka] = useState(false);
+  const [bukti, setBukti] = useState("");
+
+  function kirim(proof?: string) {
+    onComplete?.(quest.id, proof);
+    setBuktiTerbuka(false);
+    setBukti("");
+  }
+
   return (
     <motion.article
       layout
@@ -49,12 +59,70 @@ export function QuestCard({
         ) : null}
       </div>
 
-      <div className="mt-auto flex items-center justify-end gap-2 pt-1">
+      <AnimatePresence initial={false}>
+        {buktiTerbuka && quest.status === "active" ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22 }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-2 rounded-xl border border-arcana/30 bg-arcana/5 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
+                <Sparkles className="h-3.5 w-3.5" />
+                Ceritakan buktinya (opsional) — AI akan menilainya
+              </p>
+              <textarea
+                value={bukti}
+                onChange={(e) => setBukti(e.target.value)}
+                rows={3}
+                maxLength={1000}
+                autoFocus
+                placeholder="Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
+                className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
+              />
+              <p className="text-[11px] text-mist">
+                Tanpa bukti pun misi tetap bisa diselesaikan — bukti membuat hadiah XP-mu dinilai
+                lebih adil.
+              </p>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-1">
         {quest.status === "active" && onComplete ? (
-          <Button size="sm" variant="outline" loading={completing} onClick={() => onComplete(quest.id)}>
-            <Swords className="h-4 w-4" />
-            Tandai selesai
-          </Button>
+          buktiTerbuka ? (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setBuktiTerbuka(false)}>
+                Batal
+              </Button>
+              <Button size="sm" variant="outline" loading={completing} onClick={() => kirim()}>
+                Tanpa bukti
+              </Button>
+              <Button size="sm" loading={completing} onClick={() => kirim(bukti.trim())}>
+                <Send className="h-4 w-4" />
+                Selesaikan
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setBuktiTerbuka(true)}
+                disabled={completing}
+              >
+                <Sparkles className="h-4 w-4" />
+                Kirim bukti
+              </Button>
+              <Button size="sm" loading={completing} onClick={() => kirim()}>
+                <Swords className="h-4 w-4" />
+                Tandai selesai
+              </Button>
+            </>
+          )
         ) : null}
 
         {quest.status === "completed" && onClaim ? (

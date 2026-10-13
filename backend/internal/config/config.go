@@ -16,7 +16,43 @@ type Config struct {
 	AccessTTL   time.Duration
 	RefreshTTL  time.Duration
 	CORSOrigins []string
+	AI          AIConfig
 }
+
+// AIConfig mengatur mesin AI multi-penyedia (PRD §4).
+//
+// Setiap penyedia boleh punya beberapa kunci API — kunci diputar bergiliran
+// (round-robin) supaya batas laju tiap akun tidak cepat habis.
+type AIConfig struct {
+	GeminiKeys       []string
+	GeminiModels     []string
+	OpenRouterKeys   []string
+	OpenRouterModels []string
+	GrokBaseURL      string
+	GrokKeys         []string
+	GrokModels       []string
+	RaceTimeout      time.Duration
+	CacheTTL         time.Duration
+	RaceWidth        int
+}
+
+// ProviderRingkas mengembalikan nama penyedia yang siap dipakai.
+func (a AIConfig) ProviderRingkas() []string {
+	out := make([]string, 0, 3)
+	if len(a.GeminiKeys) > 0 && len(a.GeminiModels) > 0 {
+		out = append(out, "gemini")
+	}
+	if len(a.OpenRouterKeys) > 0 && len(a.OpenRouterModels) > 0 {
+		out = append(out, "openrouter")
+	}
+	if len(a.GrokKeys) > 0 && len(a.GrokModels) > 0 {
+		out = append(out, "grok")
+	}
+	return out
+}
+
+// Aktif menandai ada minimal satu penyedia AI yang siap dipakai.
+func (a AIConfig) Aktif() bool { return len(a.ProviderRingkas()) > 0 }
 
 // Load membaca environment dan mengisi nilai default yang aman untuk dev.
 func Load() Config {
@@ -28,6 +64,18 @@ func Load() Config {
 		AccessTTL:   getdur("JWT_ACCESS_TTL", 15*time.Minute),
 		RefreshTTL:  getdur("JWT_REFRESH_TTL", 720*time.Hour),
 		CORSOrigins: splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		AI: AIConfig{
+			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
+			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),
+			OpenRouterKeys:   splitCSV(os.Getenv("OPENROUTER_API_KEY")),
+			OpenRouterModels: splitCSV(getenv("OPENROUTER_MODELS", "cohere/north-mini-code:free,dots-studio/dots-3-note-preview:free,nvidia/nemotron-3-super-120b-a12b:free")),
+			GrokBaseURL:      getenv("GROK_BASE_URL", "https://api.x.ai/v1"),
+			GrokKeys:         splitCSV(os.Getenv("GROK_API_KEY")),
+			GrokModels:       splitCSV(getenv("GROK_MODELS", "grok-3-mini,grok-3")),
+			RaceTimeout:      getdur("AI_RACE_TIMEOUT", 25*time.Second),
+			CacheTTL:         getdur("AI_CACHE_TTL", 24*time.Hour),
+			RaceWidth:        2,
+		},
 	}
 }
 

@@ -204,7 +204,7 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 | Statistik | `GET /stats`, `GET /stats/history` | Stat & riwayat |
 | Leaderboard | `GET /leaderboard?category=...` | Papan peringkat |
 | Mood | `GET /mood`, `POST /mood` | Jurnal mood |
-| Chat AI | `POST /ai/chat` (mode: arbiter / soulguard) | Chat dengan AI (streaming) |
+| Chat AI | `POST /ai/chat` (mode: arbiter / soulguard), `GET /ai/history` | Chat dengan AI + riwayat |
 | Mental | `POST /ai/mental-check` | Analisis kondisi mental |
 | Mail | `GET /mail`, `POST /mail/{id}/read` | Kotak surat |
 | Admin | `GET /admin/users`, `POST /admin/reward`, `POST /admin/broadcast`, `GET/POST /admin/quests`, `POST /admin/submissions/{id}/review` | Aksi admin (dicek di server) |
@@ -218,12 +218,18 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 ### Konfigurasi (contoh `.env`)
 ```
 APP_PORT=8080
-DATABASE_URL=[REDACTED]
+DATABASE_URL=[REDACTED]          # Postgres Supabase (lewat pooler IPv4)
 JWT_SECRET=[REDACTED]
-GEMINI_API_KEY=[REDACTED]
-OPENROUTER_API_KEY=[REDACTED]
+GEMINI_API_KEY=[REDACTED]        # 4 kunci, dipisah koma
+GEMINI_MODELS=gemini-3.6-flash,gemini-3.7-flash
+OPENROUTER_API_KEY=[REDACTED]    # 4 kunci, dipisah koma
+OPENROUTER_MODELS=cohere/north-mini-code:free,dots-studio/dots-3-note-preview:free,nvidia/nemotron-3-super-120b-a12b:free,nvidia/nemotron-3-ultra-550b-a55b:free
+GROK_BASE_URL=http://localhost:20128/v1   # gerbang 9router (Grok CLI)
 GROK_API_KEY=[REDACTED]
-REDIS_URL=redis://localhost:6379
+GROK_MODELS=gcli/grok-4.7
+AI_RACE_TIMEOUT=25s
+AI_CACHE_TTL=24h
+REDIS_URL=redis://localhost:6379          # opsional
 ```
 > Semua nilai rahasia di dokumen ini ditulis `[REDACTED]`. Kunci asli hanya ada di `.env` lokal / secret manager, **tidak pernah** di kode maupun di klien.
 
@@ -242,17 +248,20 @@ Karena Android (Capacitor) hanya bisa memuat **berkas statis**, dan web ingin **
 
 > **Diputuskan (§13):** **web memakai SSR** (konten sudah terisi saat layar tampil → tidak perlu skeleton), **Android memakai static export** — keduanya dari **satu basis kode** Next.js.
 
-### Struktur Folder (contoh, App Router)
+### Struktur Folder (sesuai implementasi, App Router)
 ```
-arutha-web/
-├── app/                     # App Router Next.js
-│   ├── (public)/            # Landing, Login, Register
-│   ├── (app)/               # Dashboard, Profil, Codex, dll.
-│   ├── layout.tsx
-│   └── globals.css
-├── components/              # komponen UI & komponen dashboard
-├── lib/                     # klien API ke Go, util, hook
-├── store/                   # state global (Zustand)
+web/
+├── src/
+│   ├── app/
+│   │   ├── (publik)/           # Landing, Login, Register
+│   │   ├── (app)/              # Dashboard, Misi, Pendamping, Karakter, Pengaturan
+│   │   ├── api/                # Proksi ke backend Go (token tetap di server)
+│   │   ├── layout.tsx
+│   │   └── globals.css
+│   ├── components/             # komponen UI, kartu misi, panel pendamping AI
+│   ├── hooks/                  # React Query: misi, statistik, AI
+│   ├── lib/                    # klien API, tipe, util, sesi
+│   └── proxy.ts                # penyegaran token diam-diam (konvensi Next.js 16)
 ├── public/
 ├── next.config.mjs
 ├── .env.example
@@ -327,13 +336,13 @@ Ini adalah salah satu pilar **paling penting** Arutha. Tujuannya: AI **cepat**, 
 
 ## 4.2 Penyedia & Model
 
-| Penyedia | Peran | Contoh model | Catatan |
+| Penyedia | Peran | Model yang dipakai | Catatan |
 |---|---|---|---|
-| **Gemini** (Google) | Penyedia inti (race) | default `gemini-2.5-flash` | Cepat & murah |
-| **OpenRouter** | Penyedia agregator (race) | default `meta-llama/llama-3.3-70b-instruct` | Satu kunci → banyak model; variasi |
-| **Grok** (xAI) | Cadangan (fallback) | default `grok-3-mini`, lalu `grok-3` | Dipakai bila dua penyedia race lambat/gagal |
+| **Gemini** (Google) | Penyedia inti (race) | `gemini-3.6-flash`, `gemini-3.7-flash` | **4 kunci (4 akun)** diputar *round-robin*; mode "berpikir" dimatikan agar jawaban kembali **3–8 detik** |
+| **OpenRouter** | Penyedia agregator (race) | `cohere/north-mini-code:free`, `dots-studio/dots-3-note-preview:free`, `nvidia/nemotron-3-super-120b-a12b:free`, `nvidia/nemotron-3-ultra-550b-a55b:free` | **4 kunci**; dipilih model **gratis** dengan jendela konteks/token besar |
+| **Grok via 9router** | Cadangan (fallback) | `gcli/grok-4.7` (Grok CLI / Grok Build) | Dijalankan lewat **gerbang 9router** milik tim — **tanpa API berbayar** |
 
-> **Diputuskan (§13):** setiap permintaan menembak **2 penyedia secara paralel** — **Gemini** + **OpenRouter** — lalu **fallback berurutan** ke **Grok**. Model default tertera di tabel; semuanya **dapat diganti lewat konfigurasi** (tanpa ubah kode) sehingga penyesuaian harga/kecepatan mudah.
+> **Diputuskan (§13):** setiap permintaan menembak **2 penyedia secara paralel** — **Gemini** + **OpenRouter** — lalu **fallback berurutan** ke **Grok**. Seluruh model di atas **dapat diganti lewat konfigurasi** (tanpa ubah kode) sehingga penyesuaian harga/kecepatan mudah. Model-model gratis bisa berganti ketersediaan; karena itu daftar model disimpan sebagai **pool berurutan** — bila satu model penuh/`503`, model berikutnya langsung dipakai.
 
 ## 4.3 Mode "Round-Robin + Race" (Yang Tercepat Menang)
 
@@ -409,11 +418,39 @@ Seluruh fitur AI dijalankan di backend Go lewat mesin multi-provider di atas —
 | Analisis karakter | `POST /onboarding/analyze` | Pool AI |
 | Membuat misi harian | `POST /quests/refresh` | Pool AI |
 | Verifikasi bukti misi | `POST /quests/{id}/complete` | Pool AI |
-| Ngobrol dengan The Arbiter | `POST /ai/chat` (mode=arbiter) | Pool AI (streaming) |
-| Ngobrol dengan Soul Guard | `POST /ai/chat` (mode=soulguard) | Pool AI (streaming) |
+| Ngobrol dengan The Arbiter | `POST /ai/chat` (mode=arbiter) | Pool AI |
+| Ngobrol dengan Soul Guard | `POST /ai/chat` (mode=soulguard) | Pool AI |
+| Riwayat obrolan | `GET /ai/history?limit=` | — (baca DB) |
 | Cek kondisi emosi | `POST /ai/mental-check` | Pool AI |
+| Kesehatan mesin AI | `GET /ai/status` | — (status penyedia) |
 
 **Kebijakan prompt:** seluruh prompt (system prompt tiap mode) disimpan di server dan mengikuti kebijakan di **Bagian 5**.
+
+### Aturan verifikasi bukti misi (penting)
+
+AI **menilai** bukti yang ditulis pengguna, tetapi **tidak pernah menghalangi penyelesaian misi**:
+
+1. Pengguna mengirim `{"proof": "..."}` (opsional, maksimal **1000 karakter**).
+2. AI memeriksa apakah bukti **sesuai dengan misi** dan cukup meyakinkan.
+3. **Bukti dianggap sesuai** → misi selesai, XP **penuh**, respons memuat pujian singkat dari AI.
+4. **Bukti kurang/tidak sesuai** → misi **tetap selesai**, hanya **XP-nya dikurangi** (lewat `SetQuestXP`) dan AI memberi umpan balik **apa yang sebaiknya ditulis** — pengguna tidak pernah "dihukum" karena AI.
+5. **AI tidak terjangkau** (semua penyedia mati) → misi selesai dengan **XP penuh**. Kegagalan AI tidak boleh merugikan pengguna.
+
+Respons endpoint menyertakan objek `verdict`:
+
+```json
+{
+  "quest": { "...": "..." },
+  "verdict": {
+    "approved": true,
+    "feedback": "Bukti jelas dan sesuai misi. Pertahankan!",
+    "provider": "gemini",
+    "xp_penuh": true
+  }
+}
+```
+
+**Kenapa begini?** Karena AI di sini berperan sebagai **pendamping yang berpihak pada pengguna** (Bagian 5), bukan sebagai wasit yang bisa membatalkan usaha orang. Verifikasi tetap ada agar misi terasa bermakna, tapi keputusan akhirnya selalu: **misi selesai**.
 
 ---
 
@@ -794,15 +831,15 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 
 ## 11.1 Fase
 
-| Fase | Fokus | Hasil (deliverable) |
-|---|---|---|
-| **Fase 0 — Fondasi** | Siapkan repo monorepo, Docker Compose, `.env.example`, README, CI lint | Proyek bisa dijalankan `docker compose up` (masih kosong) |
-| **Fase 1 — Backend Go + DB** | Skema DB, migrasi, auth (JWT), endpoint inti (user, quest, streak, stats) | API Go berjalan dengan seluruh logika inti |
-| **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton |
-| **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; streaming | Fitur AI cepat & resilien |
-| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan |
-| **Fase 5 — Android (Capacitor)** | Static export; build Android; deep link OAuth | APK berjalan |
-| **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap |
+| Fase | Fokus | Hasil (deliverable) | Status |
+|---|---|---|---|
+| **Fase 0 — Fondasi** | Siapkan repo monorepo, Docker Compose, `.env.example`, README, CI lint | Proyek bisa dijalankan `docker compose up` (masih kosong) | ✅ **Selesai** |
+| **Fase 1 — Backend Go + DB** | Skema DB, migrasi, auth (JWT), endpoint inti (user, quest, streak, stats) | API Go berjalan dengan seluruh logika inti | ✅ **Selesai** |
+| **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton | ✅ **Selesai** |
+| **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; circuit breaker | Fitur AI cepat & resilien; terhubung sampai antarmuka web | ✅ **Selesai** |
+| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan | ⏳ Berjalan |
+| **Fase 5 — Android (Capacitor)** | Static export; build Android; deep link OAuth | APK berjalan | ⏳ Berikutnya |
+| **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap | ⏳ Berikutnya |
 
 ## 11.2 Prinsip Urutan
 
@@ -812,8 +849,8 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 
 ## 11.3 Peta Waktu (Usulan)
 
-- **Okt–Nov 2026:** Fase 0–2. *(Fase 0 & 1 sudah selesai.)*
-- **Nov–Des 2026:** Fase 3–4.
+- **Okt–Nov 2026:** Fase 0–2. *(Fase 0, 1, dan 2 sudah selesai.)*
+- **Nov–Des 2026:** Fase 3–4. *(Fase 3 sudah selesai — mesin AI multi-provider aktif dan terhubung ke antarmuka web.)*
 - **Des 2026 (sebelum 30 Des):** Fase 5–6 + pengumpulan karya.
 - **Jan 2027:** penyisihan → semifinal → final (presentasi & demo).
 
@@ -868,7 +905,7 @@ Kerangka yang disarankan:
 | 5 | Arah produk | **Fokus menyempurnakan tampilan & pengalaman (UX), bukan menambah mekanik game baru** | Permintaan pemilik produk |
 | 6 | Bantuan pengguna | **Tutorial singkat setelah masuk + bahasa ramah orang awam** | Fitur banyak; perlu memandu pemula |
 | 7 | Widget | **Opsional, dikerjakan paling akhir** | Nilai tambah, bukan prioritas |
-| 8 | Model AI & urutan | **Race: Gemini (`gemini-2.5-flash`) + OpenRouter (`meta-llama/llama-3.3-70b-instruct`); fallback: Grok (`grok-3-mini` → `grok-3`)** | Cepat, beragam, ada cadangan; model dapat diganti via konfigurasi |
+| 8 | Model AI & urutan | **Race: Gemini (`gemini-3.6-flash` → `gemini-3.7-flash`) + OpenRouter (`cohere/north-mini-code:free` → `dots-studio/dots-3-note-preview:free` → `nvidia/nemotron-3-super-120b-a12b:free` → `nvidia/nemotron-3-ultra-550b-a55b:free`); fallback: Grok lewat 9router (`gcli/grok-4.7`)** | Cepat, beragam, ada cadangan; **4 kunci Gemini + 4 kunci OpenRouter** diputar *round-robin*; seluruh daftar dapat diganti via konfigurasi |
 | 9 | Cache | **Memori (default)**, **Redis opsional** | Demo cukup memori; Redis untuk produksi |
 | 10 | Hosting & domain | **Vercel (sementara)** + **subdomain `aruthtales`**; **VPS menyusul** | Cepat & sesuai kebiasaan; produksi nanti |
 | 11 | Onboarding | **Pertanyaan tetap, tapi diberi jawaban siap-pakai (mis. Ya/Tidak) + opsi "isi sendiri"** | Cepat bagi yang ingin singkat, bebas bagi yang ingin bercerita |
@@ -877,6 +914,9 @@ Kerangka yang disarankan:
 | 14 | Responsif | **Media query mulus untuk HP dan tablet** | Android juga banyak dipakai di tablet |
 | 15 | Tutorial | **Tur interaktif yang mengarahkan langsung (seperti main game pertama kali) + tombol Skip** | Panduan jelas namun tidak memaksa |
 | 16 | Istilah | **Misi jadi "Daily / Weekly / Monthly / Spesial"; istilah lain dipertahankan apa adanya + tooltip/penjelasan (dijelaskan juga di tur)** | Misi langsung jelas; sisanya menjaga rasa "game" |
+| 17 | Verifikasi bukti misi | **AI menilai, tapi tidak pernah menghalangi** — bukti kurang meyakinkan → misi tetap selesai, hanya XP dipotong + umpan balik AI; AI mati → XP penuh | AI berpihak pada pengguna (Bagian 5); verifikasi tetap bermakna tanpa merugikan |
+| 18 | Performa Gemini | **Matikan mode "berpikir"** (`thinkingConfig.thinkingBudget = 0`) | Jawaban turun dari 60+ detik menjadi **3–8 detik** |
+| 19 | Perkakas database | **Supabase CLI** + **golang-migrate** untuk membuat tabel & memeriksa isi DB | Mempermudah pembuatan tabel, pengecekan data, dan migrasi saat demo |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 

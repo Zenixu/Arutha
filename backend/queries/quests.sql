@@ -22,6 +22,14 @@ SET status = 'completed', completed_at = now()
 WHERE id = $1 AND user_id = $2 AND status = 'active'
 RETURNING *;
 
+-- name: SetQuestXP :one
+-- Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
+-- tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.
+UPDATE arutha_quest_log
+SET xp_reward = $3
+WHERE id = $1 AND user_id = $2 AND status = 'active'
+RETURNING *;
+
 -- name: ClaimQuest :one
 UPDATE arutha_quest_log
 SET status = 'claimed'

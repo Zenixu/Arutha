@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api-client";
-import type { Me, Quest } from "@/lib/types";
+import type { Me, Quest, QuestType } from "@/lib/types";
 import { levelForXP } from "@/lib/utils";
 import { meKey } from "./use-me";
 
@@ -22,14 +22,17 @@ export function useQuests(initial: Quest[]) {
   });
 }
 
-/** Tandai misi selesai — UI berubah seketika (optimistis). */
+/** Tandai misi selesai — UI berubah seketika (optimistis).
+ *  Bila pengguna menyertakan bukti, AI menilainya di server dan hasilnya
+ *  ditampilkan sebagai notifikasi (misi tetap selesai — tidak pernah diblokir). */
 export function useCompleteQuest() {
   const queryClient = useQueryClient();
   const push = useToast((s) => s.push);
 
   return useMutation({
-    mutationFn: (id: string) => api.completeQuest(id),
-    onMutate: async (id) => {
+    mutationFn: ({ id, proof }: { id: string; proof?: string }) =>
+      api.completeQuest(id, proof),
+    onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: questKey });
       const previous = queryClient.getQueryData<Quest[]>(questKey);
       queryClient.setQueryData<Quest[]>(questKey, (list) =>
@@ -41,7 +44,7 @@ export function useCompleteQuest() {
       );
       return { previous };
     },
-    onError: (error, _id, context) => {
+    onError: (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(questKey, context.previous);
       push({
         kind: "error",
@@ -49,8 +52,51 @@ export function useCompleteQuest() {
         desc: errorMessage(error, "Coba lagi sebentar lagi."),
       });
     },
-    onSuccess: (quest) => {
-      push({ kind: "info", title: "Misi selesai", desc: `${quest.title} — klaim hadiahnya!` });
+    onSuccess: ({ quest, verdict }) => {
+      if (verdict.feedback) {
+        // Penilaian AI atas bukti misi (beserta alasannya).
+        push({
+          kind: verdict.approved ? "success" : "info",
+          title: verdict.approved ? "Bukti diterima AI" : "Bukti kurang meyakinkan",
+          desc: verdict.feedback,
+        });
+      }
+      push({
+        kind: "info",
+        title: "Misi selesai",
+        desc: `${quest.title} — klaim hadiahnya (+${quest.xp_reward} XP)!`,
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: questKey });
+    },
+  });
+}
+
+/** Minta AI menyusun misi baru (POST /quests/refresh). */
+export function useRefreshQuests() {
+  const queryClient = useQueryClient();
+  const push = useToast((s) => s.push);
+
+  return useMutation({
+    mutationFn: (body: { count?: number; types?: QuestType[] }) => api.refreshQuests(body),
+    onSuccess: (data) => {
+      const jumlah = data.quests?.length ?? 0;
+      push({
+        kind: jumlah > 0 ? "success" : "info",
+        title: jumlah > 0 ? `${jumlah} misi baru dibuat AI` : "Belum ada misi baru",
+        desc:
+          jumlah > 0
+            ? `Disusun oleh ${data.provider}${data.model ? ` · ${data.model}` : ""}.`
+            : "Coba lagi sebentar lagi.",
+      });
+    },
+    onError: (error) => {
+      push({
+        kind: "error",
+        title: "Gagal membuat misi baru",
+        desc: errorMessage(error, "Coba lagi sebentar lagi."),
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: questKey });

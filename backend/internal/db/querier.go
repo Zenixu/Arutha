@@ -14,26 +14,38 @@ type Querier interface {
 	AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error)
 	ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQuestLog, error)
 	CompleteQuest(ctx context.Context, arg CompleteQuestParams) (AruthaQuestLog, error)
+	CountActiveQuests(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateCharacterProfile(ctx context.Context, userID pgtype.UUID) (CharacterProfile, error)
+	CreateChatLog(ctx context.Context, arg CreateChatLogParams) (ChatLog, error)
+	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
 	CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateStatHistory(ctx context.Context, arg CreateStatHistoryParams) (StatHistory, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
+	DeleteExpiredAICache(ctx context.Context) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
 	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
+	// Query untuk mesin AI Arutha: cache jawaban, riwayat obrolan, dan jurnal suasana hati.
+	GetAICache(ctx context.Context, cacheKey string) (string, error)
 	GetCharacterProfile(ctx context.Context, userID pgtype.UUID) (CharacterProfile, error)
 	GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (AruthaQuestLog, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (AruthaUser, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	ListChatLogs(ctx context.Context, arg ListChatLogsParams) ([]ChatLog, error)
+	ListMoodEntries(ctx context.Context, arg ListMoodEntriesParams) ([]AruthaMoodJournal, error)
 	ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]AruthaQuestLog, error)
 	ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByUserAndTypeParams) ([]AruthaQuestLog, error)
 	ListStatHistory(ctx context.Context, arg ListStatHistoryParams) ([]StatHistory, error)
 	SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error)
+	// Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
+	// tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.
+	SetQuestXP(ctx context.Context, arg SetQuestXPParams) (AruthaQuestLog, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	UpdateCharacterStats(ctx context.Context, arg UpdateCharacterStatsParams) (CharacterProfile, error)
 	UpdateUsername(ctx context.Context, arg UpdateUsernameParams) (AruthaUser, error)
+	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
 }
 
 var _ Querier = (*Queries)(nil)

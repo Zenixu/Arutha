@@ -2,6 +2,7 @@
 package handlers
 
 import (
+	"github.com/aruthtale/arutha/backend/internal/ai"
 	"github.com/aruthtale/arutha/backend/internal/config"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
@@ -10,9 +11,10 @@ import (
 type Handler struct {
 	Q   *dbgen.Queries
 	Cfg config.Config
+	AI  *ai.Pool
 }
 
 // New membuat Handler baru.
-func New(q *dbgen.Queries, cfg config.Config) *Handler {
-	return &Handler{Q: q, Cfg: cfg}
+func New(q *dbgen.Queries, cfg config.Config, pool *ai.Pool) *Handler {
+	return &Handler{Q: q, Cfg: cfg, AI: pool}
 }

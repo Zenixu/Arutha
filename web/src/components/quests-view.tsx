@@ -1,12 +1,18 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Compass } from "lucide-react";
+import { Compass, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useClaimQuest, useCompleteQuest, useQuests } from "@/hooks/use-quests";
+import {
+  useClaimQuest,
+  useCompleteQuest,
+  useQuests,
+  useRefreshQuests,
+} from "@/hooks/use-quests";
 import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QuestCard } from "./quest-card";
+import { Button } from "./ui/button";
 
 type Filter = QuestType | "all";
 
@@ -21,6 +27,7 @@ export function QuestsView({ initial }: { initial: Quest[] }) {
   const { data: quests } = useQuests(initial);
   const complete = useCompleteQuest();
   const claim = useClaimQuest();
+  const refresh = useRefreshQuests();
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(() => {
@@ -38,35 +45,47 @@ export function QuestsView({ initial }: { initial: Quest[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring misi">
-        {FILTERS.map((item) => {
-          const active = filter === item.value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(item.value)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition",
-                active
-                  ? "border-arcana/60 bg-arcana/15 text-white"
-                  : "border-line bg-surface2/50 text-mist hover:text-white",
-              )}
-            >
-              {item.label}
-              <span
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring misi">
+          {FILTERS.map((item) => {
+            const active = filter === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(item.value)}
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[11px] font-bold",
-                  active ? "bg-aurum/20 text-aurum" : "bg-white/5 text-mist",
+                  "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition",
+                  active
+                    ? "border-arcana/60 bg-arcana/15 text-white"
+                    : "border-line bg-surface2/50 text-mist hover:text-white",
                 )}
               >
-                {counts[item.value]}
-              </span>
-            </button>
-          );
-        })}
+                {item.label}
+                <span
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 text-[11px] font-bold",
+                    active ? "bg-aurum/20 text-aurum" : "bg-white/5 text-mist",
+                  )}
+                >
+                  {counts[item.value]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          loading={refresh.isPending}
+          onClick={() => refresh.mutate({ count: 3, types: ["daily"] })}
+        >
+          <Sparkles className="h-4 w-4" />
+          Buat misi dengan AI
+        </Button>
       </div>
 
       {pendingClaim > 0 ? (
@@ -90,9 +109,9 @@ export function QuestsView({ initial }: { initial: Quest[] }) {
               <QuestCard
                 key={quest.id}
                 quest={quest}
-                onComplete={complete.mutate}
+                onComplete={(id, proof) => complete.mutate({ id, proof })}
                 onClaim={claim.mutate}
-                completing={complete.isPending && complete.variables === quest.id}
+                completing={complete.isPending && complete.variables?.id === quest.id}
                 claiming={claim.isPending && claim.variables === quest.id}
               />
             ))}
