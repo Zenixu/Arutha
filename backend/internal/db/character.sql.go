@@ -59,6 +59,39 @@ func (q *Queries) GetCharacterProfile(ctx context.Context, userID pgtype.UUID) (
 	return i, err
 }
 
+const setCharacterIdentity = `-- name: SetCharacterIdentity :one
+UPDATE character_profile
+SET archetype = $2, zodiac = $3, updated_at = now()
+WHERE user_id = $1
+RETURNING id, user_id, jiwa, raga, harta, ilmu, karma, archetype, zodiac, created_at, updated_at
+`
+
+type SetCharacterIdentityParams struct {
+	UserID    pgtype.UUID `json:"user_id"`
+	Archetype pgtype.Text `json:"archetype"`
+	Zodiac    pgtype.Text `json:"zodiac"`
+}
+
+// Mengisi arketipe (hasil analisis onboarding) dan rasi bintang (dari tanggal lahir).
+func (q *Queries) SetCharacterIdentity(ctx context.Context, arg SetCharacterIdentityParams) (CharacterProfile, error) {
+	row := q.db.QueryRow(ctx, setCharacterIdentity, arg.UserID, arg.Archetype, arg.Zodiac)
+	var i CharacterProfile
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Jiwa,
+		&i.Raga,
+		&i.Harta,
+		&i.Ilmu,
+		&i.Karma,
+		&i.Archetype,
+		&i.Zodiac,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateCharacterStats = `-- name: UpdateCharacterStats :one
 UPDATE character_profile
 SET jiwa = $2, raga = $3, harta = $4, ilmu = $5, karma = $6, updated_at = now()

@@ -6,11 +6,12 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 	"github.com/aruthtale/arutha/backend/internal/models"
 )
 
-// Me — ambil data pengguna + profil karakter (5 dimensi).
+// Me — ambil data pengguna + profil karakter (5 dimensi, arketipe, rasi bintang).
 func (h *Handler) Me(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -31,15 +32,41 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 	streakClaimedToday := user.LastActive.Valid &&
 		user.LastActive.Time.UTC().Format("2006-01-02") == today
 
+	// Rasi bintang & arketipe dikirim lengkap (ikon, unsur, buff, warna) supaya
+	// klien tidak perlu menyalin data dunia.
+	var zodiac any
+	if profile.Zodiac.Valid {
+		if z, ok := content.ZodiacByID(profile.Zodiac.String); ok {
+			zodiac = z
+		}
+	}
+	var arketipe any
+	if profile.Archetype.Valid {
+		if a, ok := content.ArchetypeByID(profile.Archetype.String); ok {
+			arketipe = a
+		}
+	}
+
+	birthDate := ""
+	if user.BirthDate.Valid {
+		birthDate = user.BirthDate.Time.Format("2006-01-02")
+	}
+
 	return c.JSON(fiber.Map{
 		"id":                   uuidString(user.ID),
 		"username":             user.Username,
 		"email":                user.Email,
+		"name":                 user.Name.String,
+		"avatar_url":           user.AvatarUrl.String,
+		"birth_date":           birthDate,
 		"role":                 user.Role,
 		"level":                user.Level,
 		"xp":                   user.Xp,
 		"streak":               user.Streak,
 		"streak_claimed_today": streakClaimedToday,
+		"onboarded":            user.OnboardedAt.Valid,
+		"zodiac":               zodiac,
+		"archetype":            arketipe,
 		"character": fiber.Map{
 			"jiwa":  profile.Jiwa,
 			"raga":  profile.Raga,

@@ -1,0 +1,142 @@
+package handlers
+
+import (
+	"testing"
+
+	"github.com/aruthtale/arutha/backend/internal/content"
+)
+
+func zodiakLeo(t *testing.T) content.Zodiac {
+	t.Helper()
+	z, ok := content.ZodiacByID("leo") // Leo → dimensi KARMA, buff +10%
+	if !ok {
+		t.Fatal("zodiak leo tidak ditemukan")
+	}
+	return z
+}
+
+func TestSkorOnboardingMenentukanArketipe(t *testing.T) {
+	leo := zodiakLeo(t)
+	kasus := []struct {
+		nama     string
+		jawaban  map[string]string
+		arketipe string
+	}{
+		{
+			nama: "semua huruf pertama (E, S, T, J)",
+			jawaban: map[string]string{
+				"q1": "e", "q2": "e", "q3": "s", "q4": "s",
+				"q5": "t", "q6": "t", "q7": "j", "q8": "j",
+			},
+			arketipe: "ESTJ",
+		},
+		{
+			nama: "semua huruf kedua (I, N, F, P)",
+			jawaban: map[string]string{
+				"q1": "i", "q2": "i", "q3": "n", "q4": "n",
+				"q5": "f", "q6": "f", "q7": "p", "q8": "p",
+			},
+			arketipe: "INFP",
+		},
+		{
+			nama: "campuran I, N, F, J",
+			jawaban: map[string]string{
+				"q1": "i", "q2": "i", "q3": "n", "q4": "n",
+				"q5": "f", "q6": "f", "q7": "j", "q8": "j",
+			},
+			arketipe: "INFJ",
+		},
+		{
+			nama: "seri diputuskan ke huruf pertama (E, S, T, J)",
+			jawaban: map[string]string{
+				"q1": "e", "q2": "i", "q3": "s", "q4": "n",
+				"q5": "t", "q6": "f", "q7": "j", "q8": "p",
+			},
+			arketipe: "ESTJ",
+		},
+	}
+	for _, k := range kasus {
+		didapat, _ := skorOnboarding(leo, k.jawaban)
+		if didapat != k.arketipe {
+			t.Errorf("%s: dapat %q, seharusnya %q", k.nama, didapat, k.arketipe)
+		}
+	}
+}
+
+func TestSkorOnboardingMenyesuaikanDimensi(t *testing.T) {
+	leo := zodiakLeo(t)
+
+	// Jawaban netral: q9 memilih ILMU, rasi Leo menambahkan KARMA.
+	jawaban := map[string]string{"q9": "ilmu"}
+	_, dimensi := skorOnboarding(leo, jawaban)
+
+	if dimensi["ilmu"] != 58 {
+		t.Errorf("ilmu seharusnya 58 (50 + 8), dapat %d", dimensi["ilmu"])
+	}
+	if dimensi["karma"] != 53 {
+		t.Errorf("karma seharusnya 53 (50 + 3 dari rasi Leo), dapat %d", dimensi["karma"])
+	}
+	if dimensi["raga"] != 50 || dimensi["harta"] != 50 || dimensi["jiwa"] != 50 {
+		t.Errorf("dimensi lain seharusnya tetap 50, dapat %v", dimensi)
+	}
+
+	// Tujuan 90 hari yang ditulis sendiri ikut menggeser dimensi terkait.
+	jawaban = map[string]string{"q9": "ilmu", "q10": "Ingin rajin membaca buku teknis"}
+	_, dimensi = skorOnboarding(leo, jawaban)
+	if dimensi["ilmu"] != 62 {
+		t.Errorf("ilmu seharusnya 62 (50 + 8 + 4 dari kata 'membaca'), dapat %d", dimensi["ilmu"])
+	}
+}
+
+func TestSkorOnboardingSelaluDalamBatas(t *testing.T) {
+	leo := zodiakLeo(t)
+	// Jawaban paling ekstrem sekaligus: pilih dimensi yang sama di q9 dan q10.
+	jawaban := map[string]string{"q9": "karma", "q10": "karma"}
+	_, dimensi := skorOnboarding(leo, jawaban)
+	for dim, v := range dimensi {
+		if v < 5 || v > 95 {
+			t.Errorf("dimensi %s = %d di luar batas 5–95", dim, v)
+		}
+	}
+}
+
+func TestCariJSONTerakhir(t *testing.T) {
+	kasus := []struct {
+		nama string
+		teks string
+		want string
+	}{
+		{
+			nama: "JSON polos",
+			teks: `{"archetype":"INTJ"}`,
+			want: `{"archetype":"INTJ"}`,
+		},
+		{
+			nama: "penalaran dulu lalu JSON",
+			teks: "Mari kita timbang jawabannya.\nJawaban pengguna condong ke N.\n" + `{"archetype":"INFJ","dimensions":{"jiwa":55}}`,
+			want: `{"archetype":"INFJ","dimensions":{"jiwa":55}}`,
+		},
+		{
+			nama: "kurung kurawal di dalam teks",
+			teks: `{"summary":"Dia menulis {ini} di jurnal","archetype":"ISTJ"}`,
+			want: `{"summary":"Dia menulis {ini} di jurnal","archetype":"ISTJ"}`,
+		},
+		{
+			nama: "pagar kode markdown",
+			teks: "```json\n{\"archetype\":\"ENFP\"}\n```",
+			want: `{"archetype":"ENFP"}`,
+		},
+	}
+	for _, k := range kasus {
+		didapat := cariJSONTerakhir(k.teks)
+		if didapat != k.want {
+			t.Errorf("%s:\n  dapat  %s\n  harap  %s", k.nama, didapat, k.want)
+		}
+	}
+}
+
+func TestCariJSONTerakhirTanpaJSON(t *testing.T) {
+	if got := cariJSONTerakhir("Tidak ada JSON sama sekali di sini."); got != "" {
+		t.Errorf("seharusnya kosong, dapat %q", got)
+	}
+}

@@ -1,0 +1,571 @@
+package handlers
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/aruthtale/arutha/backend/internal/ai"
+	"github.com/aruthtale/arutha/backend/internal/content"
+	dbgen "github.com/aruthtale/arutha/backend/internal/db"
+	"github.com/aruthtale/arutha/backend/internal/models"
+)
+
+// ── 10 pertanyaan onboarding ────────────────────────────────────────────────
+//
+// Delapan pertanyaan pertama memetakan kecenderungan pribadi (empat pasangan
+// sifat), lalu satu pertanyaan tentang dimensi hidup, dan satu pertanyaan
+// terbuka tentang tujuan 90 hari ke depan. Semuanya punya jawaban siap pakai
+// supaya pengisian cepat, dan tetap menerima jawaban tulisan sendiri.
+
+type pilihanJawaban struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+type pertanyaan struct {
+	ID        string           `json:"id"`
+	Text      string           `json:"text"`
+	Hint      string           `json:"hint,omitempty"`
+	Dimension string           `json:"dimension,omitempty"`
+	Bebas     bool             `json:"bebas"`
+	Options   []pilihanJawaban `json:"options"`
+}
+
+// pertanyaanOnboarding adalah daftar baku 10 pertanyaan.
+var pertanyaanOnboarding = []pertanyaan{
+	{
+		ID:   "q1",
+		Text: "Akhir pekan yang benar-benar mengisi ulang energimu adalah…",
+		Options: []pilihanJawaban{
+			{Value: "e", Label: "Berkumpul dan mengobrol dengan banyak orang"},
+			{Value: "i", Label: "Menikmati waktu tenang untuk diri sendiri"},
+		},
+	},
+	{
+		ID:   "q2",
+		Text: "Saat ada masalah besar, hal pertama yang kamu lakukan…",
+		Options: []pilihanJawaban{
+			{Value: "e", Label: "Menceritakannya kepada orang yang kamu percaya"},
+			{Value: "i", Label: "Merenung dulu dan menyusun jalan keluarnya sendiri"},
+		},
+	},
+	{
+		ID:   "q3",
+		Text: "Kamu lebih mudah percaya pada…",
+		Options: []pilihanJawaban{
+			{Value: "s", Label: "Fakta, angka, dan pengalaman nyata"},
+			{Value: "n", Label: "Intuisi dan kemungkinan yang belum terjadi"},
+		},
+	},
+	{
+		ID:   "q4",
+		Text: "Cara belajarmu paling cepat lewat…",
+		Options: []pilihanJawaban{
+			{Value: "s", Label: "Langkah praktis yang jelas dan berurutan"},
+			{Value: "n", Label: "Gambaran besar dulu, detailnya menyusul"},
+		},
+	},
+	{
+		ID:   "q5",
+		Text: "Temanmu curhat soal masalahnya. Reaksimu…",
+		Options: []pilihanJawaban{
+			{Value: "t", Label: "Membantu mencari jalan keluar yang paling masuk akal"},
+			{Value: "f", Label: "Menemani perasaannya dulu, solusi belakangan"},
+		},
+	},
+	{
+		ID:   "q6",
+		Text: "Keputusan penting bagimu lebih sering ditentukan oleh…",
+		Options: []pilihanJawaban{
+			{Value: "t", Label: "Logika dan bukti yang bisa diukur"},
+			{Value: "f", Label: "Nilai pribadi dan dampaknya bagi orang lain"},
+		},
+	},
+	{
+		ID:   "q7",
+		Text: "Rencana harianmu biasanya…",
+		Options: []pilihanJawaban{
+			{Value: "j", Label: "Sudah tersusun rapi sebelum hari dimulai"},
+			{Value: "p", Label: "Mengalir mengikuti situasi yang ada"},
+		},
+	},
+	{
+		ID:   "q8",
+		Text: "Menjelang tenggat waktu, kamu…",
+		Options: []pilihanJawaban{
+			{Value: "j", Label: "Sudah selesai jauh sebelum waktunya"},
+			{Value: "p", Label: "Justru paling fokus saat waktu hampir habis"},
+		},
+	},
+	{
+		ID:        "q9",
+		Text:      "Bagian hidup mana yang paling ingin kamu rapikan tahun ini?",
+		Hint:      "Pilih satu yang paling terasa mendesak.",
+		Dimension: "pilih-dimensi",
+		Options: []pilihanJawaban{
+			{Value: "jiwa", Label: "Ketenangan batin & kejernihan pikiran"},
+			{Value: "raga", Label: "Kesehatan & kebugaran tubuh"},
+			{Value: "harta", Label: "Keuangan & kemandirian"},
+			{Value: "ilmu", Label: "Pengetahuan & keterampilan"},
+			{Value: "karma", Label: "Hubungan baik & manfaat untuk orang lain"},
+		},
+	},
+	{
+		ID:        "q10",
+		Text:      "Dalam 90 hari ke depan, satu hal apa yang paling ingin kamu capai?",
+		Hint:      "Pilih salah satu, atau tulis dengan kata-katamu sendiri.",
+		Dimension: "tujuan",
+		Bebas:     true,
+		Options: []pilihanJawaban{
+			{Value: "raga", Label: "Tubuh terasa lebih sehat dan bertenaga"},
+			{Value: "harta", Label: "Keuangan lebih tertata dan aman"},
+			{Value: "ilmu", Label: "Menguasai keterampilan baru yang berguna"},
+			{Value: "jiwa", Label: "Pikiran lebih tenang dan fokus"},
+			{Value: "karma", Label: "Hubungan dengan orang sekitar lebih hangat"},
+		},
+	},
+}
+
+// OnboardingQuestions — kirim 10 pertanyaan onboarding, disesuaikan dengan
+// rasi bintang pengguna.
+func (h *Handler) OnboardingQuestions(c *fiber.Ctx) error {
+	if _, err := currentUserID(c); err != nil {
+		return err
+	}
+	var req models.OnboardingQuestionsRequest
+	_ = c.BodyParser(&req)
+
+	tgl, err := parseTanggalLahir(req.BirthDate)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	zodiac, _ := content.ZodiacForDate(tgl)
+
+	// Penyesuaian nyata dari rasi bintang: pilihan yang paling sejalan dengan
+	// zodiakmu diletakkan lebih dulu supaya lebih cepat dikenali.
+	daftar := susunPertanyaan(zodiac)
+
+	return c.JSON(fiber.Map{
+		"zodiac":    zodiac,
+		"questions": daftar,
+	})
+}
+
+// susunPertanyaan menyalin daftar baku lalu mengurutkan ulang pilihan q9/q10
+// agar dimensi rasi bintang muncul lebih dulu.
+func susunPertanyaan(zodiac content.Zodiac) []pertanyaan {
+	out := make([]pertanyaan, len(pertanyaanOnboarding))
+	copy(out, pertanyaanOnboarding)
+	for i := range out {
+		if out[i].Dimension != "pilih-dimensi" && out[i].Dimension != "tujuan" {
+			continue
+		}
+		opts := make([]pilihanJawaban, len(out[i].Options))
+		copy(opts, out[i].Options)
+		sort.SliceStable(opts, func(a, b int) bool {
+			return opts[a].Value == zodiac.Dimension && opts[b].Value != zodiac.Dimension
+		})
+		out[i].Options = opts
+	}
+	return out
+}
+
+// parseTanggalLahir memeriksa format dan kewajaran tanggal lahir.
+func parseTanggalLahir(s string) (time.Time, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Time{}, fmt.Errorf("tanggal lahir wajib diisi")
+	}
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("format tanggal lahir harus YYYY-MM-DD")
+	}
+	umur := time.Now().Year() - t.Year()
+	if time.Now().YearDay() < t.YearDay() {
+		umur--
+	}
+	if umur < 5 || umur > 120 {
+		return time.Time{}, fmt.Errorf("tanggal lahir tidak wajar")
+	}
+	return t, nil
+}
+
+// ── Analisis onboarding ─────────────────────────────────────────────────────
+
+// hasilOnboarding adalah jawaban akhir yang dikirim ke klien.
+type hasilOnboarding struct {
+	Zodiac    content.Zodiac    `json:"zodiac"`
+	Archetype content.Archetype `json:"archetype"`
+	Character map[string]int32  `json:"character"`
+	Summary   string            `json:"summary"`
+	Provider  string            `json:"provider"`
+	Fallback  bool              `json:"fallback"`
+}
+
+// OnboardingAnalyze — selesaikan onboarding: simpan nama & tanggal lahir,
+// tentukan arketipe + dimensi awal lewat AI (dengan cadangan yang pasti jalan),
+// lalu kembalikan hasilnya.
+func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	var req models.OnboardingAnalyzeRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "data tidak valid")
+	}
+
+	// 1) Nama.
+	nama := strings.TrimSpace(req.Name)
+	if len([]rune(nama)) < 2 || len([]rune(nama)) > 60 {
+		return fiber.NewError(fiber.StatusBadRequest, "nama harus 2–60 huruf")
+	}
+
+	// 2) Tanggal lahir → rasi bintang.
+	tgl, err := parseTanggalLahir(req.BirthDate)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	zodiac, _ := content.ZodiacForDate(tgl)
+
+	// 3) Jawaban 10 pertanyaan.
+	jawaban := map[string]string{}
+	for _, a := range req.Answers {
+		kunci := strings.TrimSpace(a.QuestionID)
+		nilai := strings.TrimSpace(a.Answer)
+		if kunci == "" || nilai == "" {
+			continue
+		}
+		if len([]rune(nilai)) > 300 {
+			nilai = string([]rune(nilai)[:300])
+		}
+		jawaban[kunci] = nilai
+	}
+	for _, q := range pertanyaanOnboarding {
+		if q.ID == "q10" {
+			continue // pertanyaan terbuka, boleh dikosongkan
+		}
+		if jawaban[q.ID] == "" {
+			return fiber.NewError(fiber.StatusBadRequest, "masih ada pertanyaan yang belum dijawab")
+		}
+	}
+
+	// 4) Cadangan pasti jalan (dipakai bila AI tidak tersedia).
+	arketipeCadangan, dimensiCadangan := skorOnboarding(zodiac, jawaban)
+
+	// 5) AI menganalisis (tidak pernah menghalangi: bila gagal, pakai cadangan).
+	hasil := h.analisisOnboarding(c, nama, zodiac, jawaban, arketipeCadangan, dimensiCadangan)
+
+	// 6) Simpan semuanya.
+	user, err := h.Q.CompleteOnboarding(c.Context(), dbgen.CompleteOnboardingParams{
+		ID:        id,
+		Name:      pgtype.Text{String: nama, Valid: true},
+		BirthDate: pgtype.Date{Time: tgl, Valid: true},
+	})
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan data dirimu")
+	}
+
+	if _, err := h.Q.SetCharacterIdentity(c.Context(), dbgen.SetCharacterIdentityParams{
+		UserID:    id,
+		Archetype: pgtype.Text{String: hasil.Archetype.ID, Valid: true},
+		Zodiac:    pgtype.Text{String: zodiac.ID, Valid: true},
+	}); err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan arketipe")
+	}
+
+	if _, err := h.Q.UpdateCharacterStats(c.Context(), dbgen.UpdateCharacterStatsParams{
+		UserID: id,
+		Jiwa:   hasil.Character["jiwa"],
+		Raga:   hasil.Character["raga"],
+		Harta:  hasil.Character["harta"],
+		Ilmu:   hasil.Character["ilmu"],
+		Karma:  hasil.Character["karma"],
+	}); err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan dimensi awal")
+	}
+
+	// Simpan jawaban supaya bisa ditelusuri dan ditampilkan ulang.
+	_ = h.Q.DeleteOnboardingAnswers(c.Context(), id)
+	for _, q := range pertanyaanOnboarding {
+		nilai := jawaban[q.ID]
+		if nilai == "" {
+			continue
+		}
+		_, _ = h.Q.CreateOnboardingAnswer(c.Context(), dbgen.CreateOnboardingAnswerParams{
+			UserID:     id,
+			QuestionID: q.ID,
+			Answer:     nilai,
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"user":      userJSON(user),
+		"zodiac":    hasil.Zodiac,
+		"archetype": hasil.Archetype,
+		"character": hasil.Character,
+		"summary":   hasil.Summary,
+		"provider":  hasil.Provider,
+		"fallback":  hasil.Fallback,
+	})
+}
+
+// analisisOnboarding meminta AI menimbang jawaban pengguna, lalu memeriksa
+// hasilnya dengan ketat. Nilai yang tidak masuk akal diganti cadangan.
+//
+// Alurnya: cache → percobaan pertama → percobaan kedua yang lebih tegas →
+// cadangan yang dihitung sendiri. Jadi pengguna SELALU mendapat hasil, bahkan
+// ketika seluruh penyedia AI sedang bermasalah.
+func (h *Handler) analisisOnboarding(
+	c *fiber.Ctx,
+	nama string,
+	zodiac content.Zodiac,
+	jawaban map[string]string,
+	arketipeCadangan string,
+	dimensiCadangan map[string]int32,
+) hasilOnboarding {
+	hasil := hasilOnboarding{
+		Zodiac:    zodiac,
+		Archetype: pilihArketipe(arketipeCadangan),
+		Character: dimensiCadangan,
+		Summary:   ringkasanBawaan(nama, zodiac, arketipeCadangan),
+		Provider:  "bawaan",
+		Fallback:  true,
+	}
+	kunci := "onboarding:" + kunciJawaban(nama, zodiac.ID, jawaban)
+	pertanyaan := daftarJawaban(jawaban)
+
+	// Cache hanya menyimpan jawaban yang bentuknya sudah terbukti benar,
+	// supaya penalaran mentah dari model tidak pernah tersaji ulang.
+	cache := h.AI.Cache()
+	if cache != nil {
+		if teks, ok := cache.Get(c.Context(), kunci); ok {
+			if terapkanAnalisis(teks, &hasil) {
+				hasil.Provider = "cache"
+				return hasil
+			}
+		}
+	}
+
+	pesan := []ai.Message{{Role: ai.RoleUser, Content: ai.OnboardingPrompt(nama, zodiac, pertanyaan)}}
+	sistem := ai.PromptOnboarding
+
+	for percobaan := 1; percobaan <= 2; percobaan++ {
+		resp, _ := h.AI.Generate(c.Context(), ai.Request{
+			System:      sistem,
+			Messages:    pesan,
+			MaxTokens:   1200,
+			Temperature: 0.3,
+			JSON:        true,
+			Fallback:    "{}",
+		})
+		hasil.Provider = resp.Provider
+		if resp.Fallback {
+			return hasil // AI tidak tersedia → cadangan tetap dipakai
+		}
+		if terapkanAnalisis(resp.Text, &hasil) {
+			hasil.Fallback = false
+			if cache != nil {
+				cache.Put(c.Context(), kunci, resp.Text)
+			}
+			return hasil
+		}
+
+		// Percobaan kedua: perintah dipersingkat dan jawaban yang melenceng
+		// ikut disertakan supaya model berhenti menulis penalaran.
+		sistem = ai.PromptOnboardingRingkas
+		pesan = []ai.Message{
+			{Role: ai.RoleUser, Content: ai.OnboardingPromptRingkas(nama, zodiac, pertanyaan)},
+			{Role: ai.RoleAssistant, Content: truncateRunes(resp.Text, 800)},
+			{Role: ai.RoleUser, Content: "Terlalu panjang. Balas sekarang dengan satu objek JSON saja."},
+		}
+	}
+	return hasil
+}
+
+// terapkanAnalisis membaca keluaran AI dan mengisi `hasil` bila bentuknya benar.
+// Mengembalikan false bila tidak ada JSON yang bisa diurai atau isinya kosong.
+func terapkanAnalisis(teks string, hasil *hasilOnboarding) bool {
+	mentah := cariJSONTerakhir(teks)
+	if mentah == "" {
+		mentah = extractJSON(teks)
+	}
+	if mentah == "" {
+		return false
+	}
+
+	parsed := struct {
+		Archetype  string         `json:"archetype"`
+		Dimensions map[string]int `json:"dimensions"`
+		Summary    string         `json:"summary"`
+	}{}
+	if err := json.Unmarshal([]byte(mentah), &parsed); err != nil {
+		return false
+	}
+
+	adaIsi := false
+	// Arketipe harus salah satu dari 16 tipe yang ada.
+	if a, ok := content.ArchetypeByID(strings.ToUpper(strings.TrimSpace(parsed.Archetype))); ok {
+		hasil.Archetype = a
+		adaIsi = true
+	}
+	// Dimensi: pakai angka AI bila wajar (1–100).
+	for _, dim := range []string{"jiwa", "raga", "harta", "ilmu", "karma"} {
+		if v, ada := parsed.Dimensions[dim]; ada && v >= 1 && v <= 100 {
+			hasil.Character[dim] = int32(v)
+			adaIsi = true
+		}
+	}
+	if s := truncateRunes(strings.TrimSpace(parsed.Summary), 400); s != "" {
+		hasil.Summary = s
+		adaIsi = true
+	}
+	return adaIsi
+}
+
+// skorOnboarding menghitung arketipe & dimensi awal tanpa AI — cadangan yang
+// selalu bisa diandalkan. Aturan seri diselesaikan ke huruf pertama
+// (E, S, T, J) supaya hasilnya tetap sama untuk jawaban yang sama.
+func skorOnboarding(zodiac content.Zodiac, jawaban map[string]string) (string, map[string]int32) {
+	hitung := func(ids []string, opsi string) int {
+		n := 0
+		for _, id := range ids {
+			if jawaban[id] == opsi {
+				n++
+			}
+		}
+		return n
+	}
+	pilih := func(ids []string, a, b string) string {
+		na, nb := hitung(ids, a), hitung(ids, b)
+		if na >= nb {
+			return a
+		}
+		return b
+	}
+
+	ei := pilih([]string{"q1", "q2"}, "e", "i")
+	sn := pilih([]string{"q3", "q4"}, "s", "n")
+	tf := pilih([]string{"q5", "q6"}, "t", "f")
+	jp := pilih([]string{"q7", "q8"}, "j", "p")
+	arketipe := strings.ToUpper(ei + sn + tf + jp)
+
+	dimensi := map[string]int32{"jiwa": 50, "raga": 50, "harta": 50, "ilmu": 50, "karma": 50}
+
+	// Dimensi yang paling ingin dirapikan (q9).
+	if d, ok := dimensiSah[jawaban["q9"]]; ok {
+		dimensi[d] += 8
+	}
+	// Dimensi bawaan rasi bintang.
+	if d, ok := dimensiSah[zodiac.Dimension]; ok {
+		dimensi[d] += 3
+	}
+	// Tujuan 90 hari (q10) — pilihan siap pakai atau tulisan sendiri.
+	if d, ok := dimensiSah[jawaban["q10"]]; ok {
+		dimensi[d] += 4
+	} else if d := dimensiDariTeks(jawaban["q10"]); d != "" {
+		dimensi[d] += 4
+	}
+
+	for k, v := range dimensi {
+		dimensi[k] = clampDimensi(v)
+	}
+	return arketipe, dimensi
+}
+
+var dimensiSah = map[string]string{
+	"jiwa": "jiwa", "raga": "raga", "harta": "harta", "ilmu": "ilmu", "karma": "karma",
+}
+
+// kataKunciDimensi dipakai untuk menebak dimensi dari jawaban tulisan sendiri.
+var kataKunciDimensi = map[string][]string{
+	"raga":  {"sehat", "olahraga", "lari", "gym", "tidur", "berat", "badan", "jalan", "makan", "diet", "stamina"},
+	"harta": {"uang", "tabung", "nabung", "investasi", "gaji", "hemat", "utang", "bisnis", "usaha", "keuangan", "jualan"},
+	"ilmu":  {"belajar", "baca", "kursus", "bahasa", "skill", "keterampilan", "coding", "koding", "sekolah", "kuliah", "sertifikat"},
+	"jiwa":  {"tenang", "cemas", "overthink", "meditasi", "journaling", "jurnal", "stres", "fokus", "bahagia", "sabar", "pikiran"},
+	"karma": {"bantu", "orang", "keluarga", "teman", "relawan", "sedekah", "berbagi", "sosial", "komunitas", "orang tua"},
+}
+
+func dimensiDariTeks(teks string) string {
+	t := strings.ToLower(teks)
+	if t == "" {
+		return ""
+	}
+	for _, dim := range []string{"raga", "harta", "ilmu", "jiwa", "karma"} {
+		for _, kata := range kataKunciDimensi[dim] {
+			if strings.Contains(t, kata) {
+				return dim
+			}
+		}
+	}
+	return ""
+}
+
+func clampDimensi(v int32) int32 {
+	switch {
+	case v < 5:
+		return 5
+	case v > 95:
+		return 95
+	default:
+		return v
+	}
+}
+
+func pilihArketipe(id string) content.Archetype {
+	if a, ok := content.ArchetypeByID(id); ok {
+		return a
+	}
+	daftar := content.All().Archetypes
+	if len(daftar) > 0 {
+		return daftar[0]
+	}
+	return content.Archetype{ID: "INTJ", Title: "INTJ (The Architect)"}
+}
+
+// daftarJawaban menyusun jawaban menjadi teks bernomor untuk prompt AI.
+func daftarJawaban(jawaban map[string]string) string {
+	var b strings.Builder
+	for i, q := range pertanyaanOnboarding {
+		nilai := jawaban[q.ID]
+		if nilai == "" {
+			nilai = "(tidak dijawab)"
+		}
+		label := nilai
+		for _, o := range q.Options {
+			if o.Value == nilai {
+				label = o.Label
+				break
+			}
+		}
+		fmt.Fprintf(&b, "%d. %s\n   Jawaban: %s\n", i+1, q.Text, label)
+	}
+	return b.String()
+}
+
+func kunciJawaban(nama, zodiacID string, jawaban map[string]string) string {
+	h := sha256.New()
+	h.Write([]byte(nama))
+	h.Write([]byte{zodiacID[0]})
+	for _, q := range pertanyaanOnboarding {
+		h.Write([]byte(q.ID))
+		h.Write([]byte(jawaban[q.ID]))
+	}
+	return hex.EncodeToString(h.Sum(nil))[:24]
+}
+
+func ringkasanBawaan(nama string, zodiac content.Zodiac, arketipe string) string {
+	a := pilihArketipe(arketipe)
+	return fmt.Sprintf(
+		"%s, kamu berjalan sebagai %s dengan rasi %s %s. %s",
+		nama, a.Title, zodiac.Icon, zodiac.Name, a.Desc,
+	)
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api-client";
+import { GoogleButton } from "./google-button";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -28,6 +29,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  /**
+   * Antar pengguna ke tempat yang tepat setelah masuk.
+   *
+   * Pengguna yang belum melewati alur perkenalan (belum mengisi nama, tanggal
+   * lahir, dan 10 pertanyaan) selalu diantar ke `/onboarding` lebih dulu.
+   */
+  function arahkanSetelahMasuk(user: { onboarded?: boolean }) {
+    if (user.onboarded === false) {
+      router.replace("/onboarding");
+    } else {
+      router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard");
+    }
+    router.refresh();
+  }
 
   function validate(): boolean {
     const errors: FieldErrors = {};
@@ -51,18 +68,31 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
     setLoading(true);
     try {
-      if (mode === "register") {
-        await api.register({ username: username.trim(), email: email.trim(), password });
-      } else {
-        await api.login({ email: email.trim(), password });
-      }
-      router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard");
-      router.refresh();
+      const hasil =
+        mode === "register"
+          ? await api.register({ username: username.trim(), email: email.trim(), password })
+          : await api.login({ email: email.trim(), password });
+      arahkanSetelahMasuk(hasil.user);
     } catch (error) {
       setFormError(
         error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi sebentar lagi.",
       );
       setLoading(false);
+    }
+  }
+
+  /** Dipanggil Google Identity Services setelah pengguna memilih akunnya. */
+  async function handleGoogle(credential: string) {
+    setFormError(null);
+    setGoogleLoading(true);
+    try {
+      const hasil = await api.googleLogin(credential);
+      arahkanSetelahMasuk(hasil.user);
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError ? error.message : "Gagal masuk dengan Google. Coba lagi.",
+      );
+      setGoogleLoading(false);
     }
   }
 
@@ -135,6 +165,23 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {mode === "login" ? "Masuk" : "Daftar & mulai"}
         </Button>
       </form>
+
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-line" aria-hidden />
+        <span className="text-xs uppercase tracking-wider text-mist">atau</span>
+        <span className="h-px flex-1 bg-line" aria-hidden />
+      </div>
+
+      <GoogleButton
+        onCredential={handleGoogle}
+        teks={mode === "register" ? "signup_with" : "continue_with"}
+      />
+      {googleLoading ? (
+        <p className="mt-2 text-center text-xs text-mist">Menghubungkan ke Google…</p>
+      ) : null}
+      <p className="mt-3 text-center text-xs text-mist/70">
+        Masuk dengan Google tidak memerlukan kata sandi — Arutha hanya menerima nama dan emailmu.
+      </p>
 
       <p className="mt-6 text-center text-sm text-mist">
         {mode === "login" ? (

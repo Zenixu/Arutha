@@ -61,8 +61,10 @@ func main() {
 
 	// Rute publik
 	app.Get("/healthz", h.Health)
+	app.Get("/codex", h.Codex)
 	app.Post("/auth/register", h.Register)
 	app.Post("/auth/login", h.Login)
+	app.Post("/auth/google", h.GoogleLogin)
 	app.Post("/auth/refresh", h.Refresh)
 
 	// Rute perlu login
@@ -70,6 +72,8 @@ func main() {
 	api.Get("/me", h.Me)
 	api.Patch("/me", h.UpdateMe)
 	api.Post("/auth/logout", h.Logout)
+	api.Post("/onboarding/questions", h.OnboardingQuestions)
+	api.Post("/onboarding/analyze", h.OnboardingAnalyze)
 	api.Get("/quests", h.ListQuests)
 	api.Post("/quests/:id/complete", h.CompleteQuest)
 	api.Post("/quests/:id/claim", h.ClaimQuest)

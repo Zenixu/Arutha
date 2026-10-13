@@ -68,7 +68,7 @@ type AruthaUser struct {
 	ID           pgtype.UUID        `json:"id"`
 	Username     string             `json:"username"`
 	Email        string             `json:"email"`
-	PasswordHash string             `json:"password_hash"`
+	PasswordHash pgtype.Text        `json:"password_hash"`
 	Role         string             `json:"role"`
 	Level        int32              `json:"level"`
 	Xp           int32              `json:"xp"`
@@ -76,6 +76,11 @@ type AruthaUser struct {
 	LastActive   pgtype.Date        `json:"last_active"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	Name         pgtype.Text        `json:"name"`
+	BirthDate    pgtype.Date        `json:"birth_date"`
+	GoogleID     pgtype.Text        `json:"google_id"`
+	AvatarUrl    pgtype.Text        `json:"avatar_url"`
+	OnboardedAt  pgtype.Timestamptz `json:"onboarded_at"`
 }
 
 type CharacterProfile struct {
@@ -106,6 +111,14 @@ type DimensionReflection struct {
 	UserID     pgtype.UUID        `json:"user_id"`
 	Dimension  string             `json:"dimension"`
 	Reflection string             `json:"reflection"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type OnboardingAnswer struct {
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	QuestionID string             `json:"question_id"`
+	Answer     string             `json:"answer"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 

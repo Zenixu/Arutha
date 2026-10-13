@@ -204,8 +204,9 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 | Statistik | `GET /stats`, `GET /stats/history` | Stat & riwayat |
 | Leaderboard | `GET /leaderboard?category=...` | Papan peringkat |
 | Mood | `GET /mood`, `POST /mood` | Jurnal mood |
-| Chat AI | `POST /ai/chat` (mode: arbiter / soulguard), `GET /ai/history` | Chat dengan AI + riwayat |
+| Chat AI | `POST /ai/chat` (mode: arbiter / soulguard), `GET /ai/history`, `GET /ai/status` | Chat dengan AI + riwayat + status penyedia |
 | Mental | `POST /ai/mental-check` | Analisis kondisi mental |
+| Codex | `GET /codex` (publik) | Data dunia Arutha: 12 rasi bintang, 16 arketipe, bakat, tarot, dimensi, aturan, item mistik, pencapaian |
 | Mail | `GET /mail`, `POST /mail/{id}/read` | Kotak surat |
 | Admin | `GET /admin/users`, `POST /admin/reward`, `POST /admin/broadcast`, `GET/POST /admin/quests`, `POST /admin/submissions/{id}/review` | Aksi admin (dicek di server) |
 
@@ -255,17 +256,21 @@ web/
 │   ├── app/
 │   │   ├── page.tsx            # Landing (perkenalan)
 │   │   ├── login/, register/   # Halaman masuk & daftar
+│   │   ├── onboarding/         # Perkenalan: nama → lahir → 10 pertanyaan → hasil
 │   │   ├── (app)/              # Dashboard, Misi, Pendamping, Karakter, Pengaturan
 │   │   ├── api/                # Proksi ke backend Go (token tetap di server)
 │   │   ├── layout.tsx
 │   │   └── globals.css
 │   ├── components/             # komponen UI, kartu misi, panel pendamping AI
+│   │   ├── onboarding-flow.tsx # 5 langkah perkenalan + animasi
+│   │   ├── google-button.tsx   # tombol Google resmi (hanya web)
 │   │   ├── native-gate.tsx     # gerbang sesi khusus Android
 │   │   └── ui/memuat.tsx       # penanda "sedang memuat" (animasi, bukan skeleton)
 │   ├── hooks/                  # React Query: misi, statistik, AI
 │   ├── lib/
 │   │   ├── api-client.ts       # klien dua mode: web (/api/*) & Android (langsung ke Go)
 │   │   ├── api-server.ts       # pengambilan data di server (khusus web)
+│   │   ├── archetype-style.ts  # warna arketipe per golongan (kelas Tailwind ditulis di web)
 │   │   ├── platform.ts         # penanda target build + alamat API Android
 │   │   ├── token-store.ts      # penyimpanan token di perangkat (Android)
 │   │   └── session.ts          # daftar halaman terlindungi
@@ -633,7 +638,8 @@ Aspek ini bernilai **10**. Di Arutha, keamanan berada **sepenuhnya di server** �
 | Daftar/Masuk | Lewat Go; password di-hash (bcrypt/argon2) |
 | Token | **JWT access token** (pendek) + **refresh token** (panjang) |
 | Penyimpanan token di klien | Aman (httpOnly cookie untuk web bila memungkinkan; secure storage untuk Android) |
-| Google OAuth | Ditangani di server; klien hanya menerima hasil |
+| Google OAuth | **Verifikasi di server**: klien (web) hanya menerima **ID token** dari Google Identity Services, lalu Go memeriksa token itu ke `https://oauth2.googleapis.com/tokeninfo` dan memastikan `aud` = Client ID Arutha serta `email_verified = true`. **Client secret tidak dipakai** dan tidak pernah ada di klien. Akun Google tanpa kata sandi (`password_hash` NULL); percobaan masuk dengan kata sandi ke akun Google ditolak `401` |
+| Penautan akun | Email Google yang sudah terdaftar akan **ditautkan** ke akun itu (bukan membuat akun kedua); `google_id` bersifat **unik** di database |
 | Logout | Refresh token dicabut di server |
 
 ## 7.3 Rahasia (Secrets)
@@ -689,7 +695,7 @@ Tabel utama Arutha:
 
 | Tabel | Fungsi | Catatan |
 |---|---|---|
-| `arutha_user` | Data pengguna & progres | Menyimpan `role` (user/admin) dan `password_hash` (auth dikelola Go) |
+| `arutha_user` | Data pengguna & progres | `role` (user/admin); `password_hash` (auth dikelola Go, **NULLABLE** untuk akun Google); `name`, `birth_date`, `google_id` (unik), `avatar_url`, `onboarded_at` |
 | `character_profile` | Profil karakter (5 stat, tipe kepribadian) | Satu baris per pengguna |
 | `arutha_quest_log` | Log misi | Daily / Weekly / Monthly / Spesial |
 | `arutha_global_quests` | Misi dunia (Spesial) | Dibuat admin |
@@ -701,6 +707,7 @@ Tabel utama Arutha:
 | `dimension_reflections` | Refleksi dimensi | Catatan reflektif pengguna |
 | `ai_cache` | Cache jawaban AI | Default memori; Redis opsional untuk multi-instance |
 | `refresh_tokens` | Simpan refresh token | Hash SHA-256, mendukung rotasi |
+| `onboarding_answer` | Jawaban 10 pertanyaan perkenalan | Satu baris per pertanyaan per pengguna; dasar personalisasi AI & penentuan arketipe |
 
 > **Aturan tipe data:** seluruh id memakai tipe **`UUID` asli PostgreSQL**, nilai terbatas (mis. `role`) divalidasi dengan **`CHECK`**, dan semua waktu memakai **`TIMESTAMPTZ`** — agar tidak ada bug data akibat tipe yang tidak konsisten.
 
@@ -881,6 +888,7 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 | **Fase 1 — Backend Go + DB** | Skema DB, migrasi, auth (JWT), endpoint inti (user, quest, streak, stats) | API Go berjalan dengan seluruh logika inti | ✅ **Selesai** |
 | **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton | ✅ **Selesai** |
 | **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; circuit breaker | Fitur AI cepat & resilien; terhubung sampai antarmuka web | ✅ **Selesai** |
+| **Fase 3+ — Masuk dengan Google & Perkenalan** | Tombol Google resmi (hanya web); verifikasi ID token di server; alur **nama → tanggal lahir → 10 pertanyaan → rasi bintang + arketipe**; `GET /codex` sebagai sumber data dunia | Pengguna baru langsung mengenal aplikasi dan mendapat identitas; data dunia terisi sejak awal | ✅ **Selesai** |
 | **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan | ⏳ Berjalan |
 | **Fase 5 — Android (Capacitor)** | Static export; jalur data native (token di perangkat); build APK | APK berjalan di perangkat/emulator | ✅ Selesai |
 | **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap | ⏳ Berikutnya |
@@ -963,6 +971,11 @@ Kerangka yang disarankan:
 | 19 | Perkakas database | **Supabase CLI** + **golang-migrate** untuk membuat tabel & memeriksa isi DB | Mempermudah pembuatan tabel, pengecekan data, dan migrasi saat demo |
 | 20 | Jalur data Android | **Static export + panggilan langsung ke API Go** dengan token di penyimpanan privat aplikasi (`@capacitor/preferences`); penanda target `NEXT_PUBLIC_BUILD_TARGET=native`; gerbang sesi `NativeGate` di perangkat | Android berjalan tanpa server di dalam APK, tetap dari **satu basis kode** yang sama dengan web |
 | 21 | Prasyarat build Android | **JDK 21** (Gradle 8.11 belum mendukung JDK 25) + Android SDK platform 35; alamat API ditentukan saat build (`NEXT_PUBLIC_API_URL`) | Build APK bisa diulang siapa pun dengan hasil yang sama |
+| 22 | Masuk dengan Google | **Verifikasi ID token di server** memakai endpoint resmi Google (`https://oauth2.googleapis.com/tokeninfo`) + cek `aud` = Client ID & `email_verified`; **tanpa pustaka OAuth tambahan**. Tiga cabang: akun Google sudah ada → langsung masuk; email sudah terdaftar → **akun ditautkan** (`google_id`); benar-benar baru → akun + profil + misi bawaan dibuat. `password_hash` menjadi **NULLABLE** (akun Google tidak punya kata sandi tiruan); login kata sandi untuk akun Google ditolak `401` | Client secret tidak pernah dibutuhkan di klien; akun ganda dicegah; tetap satu jalur sesi (JWT + cookie httpOnly) |
+| 23 | Alur perkenalan wajib | **Nama → tanggal lahir → 10 pertanyaan → hasil**; `onboarded` ikut di setiap respons auth sehingga klien tahu harus ke `/onboarding` atau `/dashboard`; rasi bintang **dihitung server** dari tanggal lahir; jawaban disimpan di tabel `onboarding_answer` (bisa ditampilkan ulang, tidak ditanya dua kali) | Pengguna baru langsung mengenal aplikasi; data dunia terisi sejak awal, bukan kosong |
+| 24 | Data dunia Arutha | **Sumber kebenaran tunggal di server**: 5 berkas JSON (`zodiacs`, `archetypes`, `talents`, `tarot`, `codex`) ditanam ke biner Go lewat `//go:embed` dan dibuka dengan **`GET /codex`**; klien **tidak** menggandakan data | Web dan Android memakai data yang sama persis; tidak ada salinan yang bisa berbeda |
+| 25 | Analisis perkenalan tahan gagal | Prompt **memaksa JSON murni**; bila model menulis penalaran panjang, ada **percobaan kedua** dengan perintah lebih tegas + **pengambil objek JSON terakhir** yang tahan teks pembungkus; cache **hanya** menyimpan jawaban yang bentuknya sudah benar; selalu tersedia **cadangan hasil hitungan sendiri** sehingga pengguna tidak pernah gagal di layar akhir | Model gratis kadang menulis penalaran sampai jatah token habis — pengguna tetap mendapat hasil, apa pun keadaan penyedia AI |
+| 26 | Warna arketipe di web | Kelas warna ditulis di `web/src/lib/archetype-style.ts` (dipetakan per golongan), bukan dibaca dari berkas data di paket backend | Tailwind hanya memindai berkas di dalam proyek web; berkas data di luar proyek tidak akan menghasilkan kelasnya saat build |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1033,11 +1046,33 @@ Arahan penting dari pemilik produk: **tidak perlu menambah mekanik game baru.** 
 | Kreativitas Ide (10) | Pengalaman yang matang, bukan sekadar tumpukan fitur |
 | UI/UX — User Friendly | Panduan & bahasa sederhana untuk orang awam |
 
-## 15.6 Onboarding yang Ramah Pemula
+## 15.6 Perkenalan (Onboarding) yang Ramah Pemula
 
-- **Pertanyaan tetap** (10 pertanyaan inti + 5 tambahan), tetapi setiap pertanyaan diberi **jawaban siap-pakai** (mis. **Ya / Tidak**, atau pilihan yang cocok dengan pertanyaan itu) agar pengguna bisa menjawab **cepat**.
-- **Plus opsi "isi sendiri"** bagi yang ingin benar-benar bercerita tentang dirinya di tiap pertanyaan.
-- Hasil onboarding tetap menjadi dasar personalisasi AI (Bagian 5), jadi kualitas personalisasi tidak berkurang walau pengguna menjawab singkat.
+Perkenalan Arutha dibuat **seperti pembukaan game**: singkat, beranimasi, dan setiap langkah punya jalan keluar yang jelas.
+
+**Urutan langkahnya:**
+
+1. **Nama panggilan** — satu kolom, langsung lanjut.
+2. **Tanggal lahir** — dipakai untuk menentukan **rasi bintang** (dihitung di server, jadi tidak bisa diakali dari sisi klien).
+3. **10 pertanyaan** — 8 pertanyaan sifat (4 pasangan), 1 pertanyaan dimensi hidup, dan 1 pertanyaan tujuan 90 hari. **Setiap pertanyaan punya jawaban siap-pakai**, jadi bisa dijawab cepat; tetap ada **opsi "isi sendiri"** bagi yang ingin bercerita.
+4. **Layar hasil** — rasi bintang, arketipe (dari 16 tipe), lima dimensi karakter, dan **bonus XP** dari rasi bintang. Lalu tombol **"Mulai perjalanan"** menuju dasbor.
+
+**Hal-hal yang membuatnya tidak menyusahkan:**
+
+- **Progres terlihat** — penanda "Pertanyaan 3 dari 10" dan bilah kemajuan, sehingga pengguna tahu sisa langkahnya.
+- **Bisa mundur** — ada tombol kembali ke pertanyaan sebelumnya untuk mengganti jawaban.
+- **Jawaban disimpan di server** (`onboarding_answer`), jadi tidak akan ditanyakan dua kali.
+- **Tidak pernah gagal di layar akhir** — bila seluruh penyedia AI sedang sibuk, Arutha memakai **hasil hitungan sendiri** dari pola jawaban; pengguna tetap mendapat rasi bintang, arketipe, dan dimensi (dengan catatan kecil bahwa hasilnya dibaca dengan perhitungan bawaan).
+- **Rasi bintang langsung berguna**, bukan sekadar hiasan: ia menambah **bonus XP** ketika dimensi misi cocok, dan menjadi bahan konteks untuk AI (Bagian 5).
+- **Kaitannya dengan halaman Karakter** — hasil perkenalan tampil kembali di panel **Identitas** pada halaman Karakter, lengkap dengan tanggal lahir, rasi bintang, arketipe, dan bonus XP-nya.
+
+**Pintu masuknya:**
+
+- **Daftar dengan email & kata sandi** → langsung diarahkan ke perkenalan.
+- **Masuk dengan Google** → satu ketukan; bila akunnya baru, langsung masuk perkenalan; bila sudah pernah, langsung ke dasbor.
+- **Bila pengguna melewati/menutup perkenalan** → setiap halaman terlindungi akan mengarahkannya kembali ke `/onboarding` sampai selesai, sehingga data dunia selalu terisi.
+
+> Catatan produk: tombol **Masuk dengan Google hanya tampil di web**. Google menolak alur masuk di dalam WebView, jadi di aplikasi Android pengguna masuk dengan **email dan kata sandi** — hasil akhirnya sama, tetap satu akun yang sama.
 
 ## 15.7 Glosarium & Tooltip Istilah
 
@@ -1091,5 +1126,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 | Versi | Tanggal | Catatan |
 |---|---|---|
 | 1.0 | 13 Oktober 2026 | PRD Arutha untuk Traspac Competition 2027 (Go + Next.js + Capacitor + multi-AI); 16 keputusan dikunci di §13.1 |
+| 1.1 | 14 Oktober 2026 | Tambah **Masuk dengan Google** (§13.1 #22), **alur perkenalan wajib** nama → tanggal lahir → 10 pertanyaan → rasi bintang & arketipe (#23), **data dunia di server** lewat `GET /codex` (#24), **analisis perkenalan tahan gagal** (#25), dan catatan warna arketipe di web (#26). Tabel `onboarding_answer` + kolom baru `arutha_user` masuk §8.2; §15.6 ditulis ulang sesuai hasil pembangunan; total **26 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

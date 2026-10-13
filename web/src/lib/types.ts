@@ -19,6 +19,84 @@ export interface User {
   level: number;
   xp: number;
   streak: number;
+  /** Nama panggilan dari alur perkenalan (boleh kosong bila belum diisi). */
+  name?: string;
+  /** Foto profil dari Google, bila masuk lewat Google. */
+  avatar_url?: string;
+  /** `false` = masih harus melewati alur perkenalan. */
+  onboarded?: boolean;
+}
+
+/** Satu rasi bintang (12 tanda) — dikirim server, tidak digandakan di klien. */
+export interface Zodiac {
+  id: string;
+  name: string;
+  element: string;
+  icon: string;
+  startMonth: number;
+  startDay: number;
+  endMonth: number;
+  endDay: number;
+  description: string;
+  buff: string;
+  rpgEffect: string;
+  /** Dimensi yang mendapat tambahan XP saat bermisi. */
+  dimension: Dimension;
+  /** Besar tambahan XP, mis. 0.1 = +10%. */
+  xpBoost: number;
+}
+
+/** Satu arketipe kepribadian (16 tipe). */
+export interface Archetype {
+  id: string;
+  title: string;
+  group: string;
+  color: string;
+  bg: string;
+  border: string;
+  desc: string;
+}
+
+/** Satu pilihan jawaban siap pakai pada pertanyaan perkenalan. */
+export interface OnboardingOption {
+  value: string;
+  label: string;
+}
+
+/** Satu pertanyaan perkenalan. */
+export interface OnboardingQuestion {
+  id: string;
+  text: string;
+  hint?: string;
+  dimension?: string;
+  /** `true` = boleh dijawab dengan tulisan sendiri. */
+  bebas: boolean;
+  options: OnboardingOption[];
+}
+
+/** Jawaban pengguna atas satu pertanyaan. */
+export interface OnboardingAnswer {
+  question_id: string;
+  answer: string;
+}
+
+/** Hasil langkah pertama: 10 pertanyaan + rasi bintang dari tanggal lahir. */
+export interface OnboardingQuestions {
+  zodiac: Zodiac;
+  questions: OnboardingQuestion[];
+}
+
+/** Hasil akhir perkenalan: arketipe, rasi bintang, dan lima dimensi awal. */
+export interface OnboardingResult {
+  user: User;
+  zodiac: Zodiac;
+  archetype: Archetype;
+  character: CharacterStats;
+  summary: string;
+  /** Penyedia AI yang menjawab, atau `bawaan`/`cache`. */
+  provider: string;
+  /** `true` = analisis AI tidak tersedia dan dipakai perhitungan bawaan. */
+  fallback: boolean;
 }
 
 /** Nilai lima dimensi karakter (0–100). */
@@ -35,6 +113,12 @@ export interface Me extends User {
   character: CharacterStats;
   /** Apakah streak hari ini sudah diklaim (dihitung server, zona waktu UTC). */
   streak_claimed_today: boolean;
+  /** Tanggal lahir (YYYY-MM-DD) — dipakai alur perkenalan. */
+  birth_date?: string;
+  /** Rasi bintang lengkap, `null` bila perkenalan belum dijalankan. */
+  zodiac?: Zodiac | null;
+  /** Arketipe lengkap, `null` bila perkenalan belum dijalankan. */
+  archetype?: Archetype | null;
 }
 
 export interface Quest {

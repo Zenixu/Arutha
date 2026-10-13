@@ -1,0 +1,74 @@
+{
+  "dimensions": [
+    { 
+      "id": "JIWA", 
+      "name": "DIMENSI JIWA", 
+      "desc": "Pusat kesadaran dan ketenangan batin. Jiwa yang kuat memungkinkanmu tetap tenang di bawah tekanan dan memiliki intuisi yang tajam.", 
+      "examples": "Deep work tanpa gangguan, journaling harian, meditasi 10 menit, atau melakukan hobi yang menenangkan pikiran.", 
+      "iconKey": "Brain", 
+      "color": "text-jiwa", 
+      "bg": "bg-jiwa/10", 
+      "border": "border-jiwa/20" 
+    },
+    { 
+      "id": "RAGA", 
+      "name": "DIMENSI RAGA", 
+      "desc": "Kendaraan fisikmu di dunia fana. Raga yang prima memberikan energi untuk menaklukkan hari dan ketahanan terhadap penyakit.", 
+      "examples": "Latihan beban, jalan kaki 10rb langkah, tidur sebelum jam 11 malam, dan membatasi konsumsi gula.", 
+      "iconKey": "Dumbbell", 
+      "color": "text-raga", 
+      "bg": "bg-raga/10", 
+      "border": "border-raga/20" 
+    },
+    { 
+      "id": "HARTA", 
+      "name": "DIMENSI HARTA", 
+      "desc": "Simbol kemandirian dan manajemen sumber daya. Harta bukan hanya tentang angka, tapi tentang kebebasan memilih jalan hidup.", 
+      "examples": "Mencatat setiap pengeluaran, menabung 20% penghasilan, riset investasi, atau mencari side hustle yang produktif.", 
+      "iconKey": "Coins", 
+      "color": "text-harta", 
+      "bg": "bg-harta/10", 
+      "border": "border-harta/20" 
+    },
+    { 
+      "id": "ILMU", 
+      "name": "DIMENSI ILMU", 
+      "desc": "Senjata intelektual untuk memahami semesta. Ilmu memperluas cakrawala dan memberikan solusi atas masalah yang rumit.", 
+      "examples": "Membaca 10 halaman buku, mengikuti kursus online, mempraktikkan skill baru, atau mendalami literasi finansial.", 
+      "iconKey": "BookOpen", 
+      "color": "text-ilmu", 
+      "bg": "bg-ilmu/10", 
+      "border": "border-ilmu/20" 
+    },
+    { 
+      "id": "KARMA", 
+      "name": "DIMENSI KARMA", 
+      "desc": "Jejak kebaikanmu di hati orang lain. Karma yang tinggi membuka pintu peluang dari tempat-tempat yang tidak terduga.", 
+      "examples": "Menyapa orang asing, membantu teman tanpa diminta, berdonasi, atau sekadar memberikan apresiasi tulus pada orang lain.", 
+      "iconKey": "Users", 
+      "color": "text-karma", 
+      "bg": "bg-karma/10", 
+      "border": "border-karma/20" 
+    }
+  ],
+  "rules": [
+    { "title": "Hukum Semesta & Fitur Utama", "desc": "Prinsip-prinsip dasar dan fitur utama yang mengatur perjalananmu di dunia Arutha.", "iconKey": "Shield" },
+    { "title": "Daily Refresh (1x Sehari)", "desc": "Setiap hari, kamu mendapatkan satu kali kesempatan untuk me-refresh daftar misimu. Kuota ini di-reset otomatis setiap tengah malam.", "iconKey": "Zap" },
+    { "title": "Misi Mingguan (Weekly Quests)", "desc": "Tantangan skala besar yang berfokus pada perubahan jangka panjang. Memberikan XP lebih besar dan peluang tinggi mendapatkan Bakat Rare.", "iconKey": "TrendingUp" },
+    { "title": "Sistem Progresi (XP)", "desc": "Setiap misi yang berhasil diverifikasi akan memberikan Experience Points (XP). Kumpulkan XP untuk naik level dan membuka Arketipe baru.", "iconKey": "Star" },
+    { "title": "Hukum Decay (Kelelahan)", "desc": "Jika kamu absen lebih dari 3 hari, statistik dimensimu akan menurun drastis. Arutha akan memberikan peringatan 'Decay' di Dashboard.", "iconKey": "AlertTriangle" },
+    { "title": "Misi Pemulihan (Recovery)", "desc": "Misi khusus yang muncul saat kamu mengalami Decay. Menyelesaikan misi ini akan menghentikan penurunan statistik dan mengembalikan momentummu.", "iconKey": "RefreshCcw" },
+    { "title": "Bimbingan AI Arutha", "desc": "Gunakan fitur chat untuk konsultasi mengenai progres, tips harian, atau sekadar motivasi saat kamu merasa jenuh.", "iconKey": "Brain" }
+  ],
+  "mysticItems": [
+    { "title": "The Mood Altar (Jurnal Suasana Hati)", "desc": "Tempat sakral untuk mencatat getaran emosimu setiap hari. Melacak mood membantu Arutha memberikan tantangan yang lebih akurat sesuai kondisi mentalmu.", "iconKey": "BookOpen", "bg": "bg-amber-500/10", "border": "border-amber-500/20", "color": "text-amber-400" },
+    { "title": "Soul Guard (Guardian of the Mind)", "desc": "Entitas AI yang mendampingimu dalam menjaga kesehatan mental. Soul Guard bekerja dalam 3 fase: Context Scope, Brainstorming, dan Supportive Companion.", "iconKey": "Brain", "bg": "bg-jiwa/10", "border": "border-jiwa/20", "color": "text-jiwa" },
+    { "title": "Tarot of the Soul", "desc": "22 kartu Major Arcana yang digunakan sebagai cermin psikologis. Memberikan perspektif baru dan interpretasi mistis berdasarkan statistik dimensimu saat ini.", "iconKey": "Sparkles", "bg": "bg-purple-500/10", "border": "border-purple-500/20", "color": "text-purple-400" }
+  ],
+  "achievements": [
+    { "title": "Langkah Pertama", "desc": "Selesaikan misi harian pertamamu. Simbol dimulainya perjalanan menuju versi terbaik dirimu.", "iconKey": "Zap", "rarity": "COMMON" },
+    { "title": "Integritas Tinggi", "desc": "Lulus verifikasi AI 5 kali berturut-turut tanpa penolakan. Membuktikan kejujuranmu pada semesta.", "iconKey": "Shield", "rarity": "RARE" },
+    { "title": "Pelajar Tekun", "desc": "Mencapai level 70 di dimensi ILMU. Menandakan penguasaan intelektual yang mendalam.", "iconKey": "BookOpen", "rarity": "EPIC" },
+    { "title": "Dominasi Mingguan", "desc": "Selesaikan 3 misi mingguan dalam satu periode. Dedikasi tingkat tinggi.", "iconKey": "TrendingUp", "rarity": "LEGENDARY" }
+  ]
+}

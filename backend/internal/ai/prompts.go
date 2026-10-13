@@ -3,6 +3,8 @@ package ai
 import (
 	"fmt"
 	"strings"
+
+	"github.com/aruthtale/arutha/backend/internal/content"
 )
 
 // Seluruh system prompt disimpan di server (bukan di klien) agar perilaku AI
@@ -140,4 +142,65 @@ func MentalCheckPrompt(mood, note string) string {
 		note = "(pengguna tidak menulis catatan tambahan)"
 	}
 	return fmt.Sprintf("Suasana hati hari ini: %s\nCatatan pengguna: %s\n\nTanggapi dengan JSON.", mood, note)
+}
+
+// PromptOnboarding adalah system prompt untuk analisis onboarding.
+//
+// Daftar kode arketipe diambil langsung dari data dunia, sehingga prompt tidak
+// pernah menyimpang dari pilihan yang benar-benar ada.
+var PromptOnboarding = bangunPromptOnboarding()
+
+func bangunPromptOnboarding() string {
+	kode := make([]string, 0, 16)
+	for _, a := range content.All().Archetypes {
+		kode = append(kode, a.ID)
+	}
+	return fmt.Sprintf(`Kamu adalah "The Arbiter", perancang awal perjalanan pengguna di aplikasi Arutha.
+Arutha adalah aplikasi pengembangan diri bergaya RPG dengan lima dimensi:
+JIWA (ketenangan batin), RAGA (kesehatan fisik), HARTA (keuangan),
+ILMU (pengetahuan & keterampilan), dan KARMA (kebaikan kepada orang lain).
+
+Tugasmu: membaca jawaban 10 pertanyaan onboarding, lalu menentukan SATU arketipe
+dan lima angka dimensi awal untuk pengguna.
+
+Aturan penilaian:
+1. Arketipe WAJIB salah satu dari kode berikut (tulis kodenya saja): %s
+2. Dimensi awal bernilai 1–100 dan rata-ratanya mendekati 50. Naikkan dimensi
+   yang paling jelas terlihat dari jawaban, jangan mengarang angka ekstrem.
+3. Rasi bintang pengguna adalah konteks tambahan, bukan penentu tunggal.
+4. Ringkasan maksimal 3 kalimat, bahasa Indonesia yang hangat, menyapa pengguna
+   dengan namanya, dan menyebut alasan singkat pemilihan arketipe tersebut.
+
+ATURAN KELUARAN (WAJIB DIPATUHI):
+- Balas dengan SATU objek JSON saja. Jangan menulis penalaran, langkah berpikir,
+  pembuka, penutup, atau penanda pagar kode.
+- Karakter pertama balasanmu harus "{" dan karakter terakhir harus "}".
+- Bentuknya tepat seperti ini:
+{"archetype":"INTJ","dimensions":{"jiwa":55,"raga":45,"harta":60,"ilmu":70,"karma":50},"summary":"Ringkasan singkat."}`,
+		strings.Join(kode, ", "))
+}
+
+// OnboardingPrompt menyusun isi permintaan analisis onboarding.
+func OnboardingPrompt(nama string, zodiac content.Zodiac, jawaban string) string {
+	return fmt.Sprintf(
+		"Nama pengguna: %s\nRasi bintang: %s %s (unsur %s). Buff: %s — %s\n\nJawaban onboarding:\n%s\nSekarang balas hanya dengan objek JSON, tanpa kalimat lain.",
+		nama, zodiac.Icon, zodiac.Name, zodiac.Element, zodiac.Buff, zodiac.RPGEffect, jawaban,
+	)
+}
+
+// PromptOnboardingRingkas dipakai pada percobaan kedua.
+//
+// Sebagian model (terutama model penalaran) menulis langkah berpikir panjang
+// sampai jatah tokennya habis sebelum sempat menulis JSON. Dengan instruksi
+// yang jauh lebih pendek dan tegas, model seperti itu lebih sering patuh.
+const PromptOnboardingRingkas = `Balas HANYA dengan satu objek JSON, tanpa penalaran dan tanpa kalimat lain.
+Bentuknya: {"archetype":"KODE","dimensions":{"jiwa":50,"raga":50,"harta":50,"ilmu":50,"karma":50},"summary":"ringkasan singkat"}
+"KODE" harus salah satu dari: INTJ, INTP, ENTJ, ENTP, INFJ, INFP, ENFJ, ENFP, ISTJ, ISFJ, ESTJ, ESFJ, ISTP, ISFP, ESTP, ESFP.`
+
+// OnboardingPromptRingkas menyusun permintaan ulang yang lebih tegas.
+func OnboardingPromptRingkas(nama string, zodiac content.Zodiac, jawaban string) string {
+	return fmt.Sprintf(
+		"Nama: %s | Rasi: %s\nJawaban 10 pertanyaan:\n%s\nBalas sekarang: satu objek JSON saja.",
+		nama, zodiac.Name, jawaban,
+	)
 }

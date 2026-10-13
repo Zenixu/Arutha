@@ -32,7 +32,7 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 	user, err := h.Q.CreateUser(c.Context(), dbgen.CreateUserParams{
 		Username:     req.Username,
 		Email:        req.Email,
-		PasswordHash: hash,
+		PasswordHash: pgtype.Text{String: hash, Valid: true},
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusConflict, "email sudah terdaftar")
@@ -58,10 +58,104 @@ func (h *Handler) Login(c *fiber.Ctx) error {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 
 	user, err := h.Q.GetUserByEmail(c.Context(), email)
-	if err != nil || !auth.CheckPassword(user.PasswordHash, req.Password) {
+	// Akun yang hanya punya jalur Google tidak memiliki kata sandi sama sekali,
+	// jadi masuk dengan kata sandi harus ditolak untuk akun seperti itu.
+	if err != nil || !user.PasswordHash.Valid || !auth.CheckPassword(user.PasswordHash.String, req.Password) {
 		return fiber.NewError(fiber.StatusUnauthorized, "email atau password salah")
 	}
 	return h.issueTokens(c, fiber.StatusOK, user)
+}
+
+// GoogleLogin — masuk (atau daftar) memakai akun Google.
+//
+// Browser mengirim ID token dari Google Identity Services. Server memeriksa
+// token itu ke Google, lalu:
+//   - bila akun Google sudah pernah masuk  → langsung terbitkan token Arutha;
+//   - bila emailnya sudah terdaftar        → sambungkan akun Google ke akun itu;
+//   - bila benar-benar baru               → buat akun + profil + misi bawaan.
+//
+// Pengguna baru tetap melewati onboarding (nama → tanggal lahir → 10 pertanyaan).
+func (h *Handler) GoogleLogin(c *fiber.Ctx) error {
+	if h.Cfg.GoogleClientID == "" {
+		return fiber.NewError(fiber.StatusServiceUnavailable, "masuk dengan Google belum diaktifkan")
+	}
+	var req models.GoogleLoginRequest
+	if err := c.BodyParser(&req); err != nil || strings.TrimSpace(req.Credential) == "" {
+		return fiber.NewError(fiber.StatusBadRequest, "kredensial Google wajib diisi")
+	}
+
+	claims, err := auth.VerifyGoogleIDToken(c.Context(), req.Credential, h.Cfg.GoogleClientID)
+	if err != nil {
+		return fiber.NewError(fiber.StatusUnauthorized, "kredensial Google tidak valid atau sudah kedaluwarsa")
+	}
+	email := strings.ToLower(strings.TrimSpace(claims.Email))
+	avatar := pgtype.Text{String: claims.Picture, Valid: claims.Picture != ""}
+	nama := pgtype.Text{String: strings.TrimSpace(claims.Name), Valid: strings.TrimSpace(claims.Name) != ""}
+
+	// 1) Sudah pernah masuk dengan Google.
+	if user, err := h.Q.GetUserByGoogleID(c.Context(), pgtype.Text{String: claims.Sub, Valid: true}); err == nil {
+		return h.issueTokens(c, fiber.StatusOK, user)
+	}
+
+	// 2) Email sudah terdaftar lewat jalur biasa → sambungkan.
+	if existing, err := h.Q.GetUserByEmail(c.Context(), email); err == nil {
+		user, err := h.Q.LinkGoogleAccount(c.Context(), dbgen.LinkGoogleAccountParams{
+			ID:        existing.ID,
+			GoogleID:  pgtype.Text{String: claims.Sub, Valid: true},
+			AvatarUrl: avatar,
+			Name:      nama,
+		})
+		if err != nil {
+			return fiber.NewError(fiber.StatusInternalServerError, "gagal menyambungkan akun Google")
+		}
+		return h.issueTokens(c, fiber.StatusOK, user)
+	}
+
+	// 3) Pengguna benar-benar baru.
+	user, err := h.Q.CreateGoogleUser(c.Context(), dbgen.CreateGoogleUserParams{
+		Username:  usernameDariEmail(email),
+		Email:     email,
+		GoogleID:  pgtype.Text{String: claims.Sub, Valid: true},
+		AvatarUrl: avatar,
+		Name:      nama,
+	})
+	if err != nil {
+		// Bisa terjadi bila dua permintaan datang hampir bersamaan.
+		if ulang, err2 := h.Q.GetUserByGoogleID(c.Context(), pgtype.Text{String: claims.Sub, Valid: true}); err2 == nil {
+			return h.issueTokens(c, fiber.StatusOK, ulang)
+		}
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat akun")
+	}
+	if _, err := h.Q.CreateCharacterProfile(c.Context(), user.ID); err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat profil karakter")
+	}
+	h.seedStarterQuests(c.Context(), user.ID)
+
+	return h.issueTokens(c, fiber.StatusCreated, user)
+}
+
+// usernameDariEmail menyusun nama pengguna awal dari bagian depan email,
+// misalnya "budi.santoso@gmail.com" → "budi.santoso".
+func usernameDariEmail(email string) string {
+	base := email
+	if i := strings.Index(email, "@"); i > 0 {
+		base = email[:i]
+	}
+	var b strings.Builder
+	for _, r := range strings.ToLower(base) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '.', r == '_', r == '-':
+			b.WriteRune(r)
+		}
+	}
+	hasil := b.String()
+	if len(hasil) < 3 {
+		hasil = "penjelajah" + hasil
+	}
+	if len(hasil) > 30 {
+		hasil = hasil[:30]
+	}
+	return hasil
 }
 
 // Refresh — tukar refresh token dengan pasangan token baru (rotasi).
@@ -114,14 +208,24 @@ func (h *Handler) issueTokens(c *fiber.Ctx, status int, user dbgen.AruthaUser) e
 	return c.Status(status).JSON(fiber.Map{
 		"access_token":  access,
 		"refresh_token": raw,
-		"user": fiber.Map{
-			"id":       uuidString(user.ID),
-			"username": user.Username,
-			"email":    user.Email,
-			"role":     user.Role,
-			"level":    user.Level,
-			"xp":       user.Xp,
-			"streak":   user.Streak,
-		},
+		"user":          userJSON(user),
 	})
+}
+
+// userJSON menyusun data pengguna yang dikirim ke klien setelah masuk.
+// `onboarded` dipakai klien untuk memutuskan: langsung ke dashboard, atau
+// masuk dulu ke alur onboarding (nama → tanggal lahir → 10 pertanyaan).
+func userJSON(user dbgen.AruthaUser) fiber.Map {
+	return fiber.Map{
+		"id":         uuidString(user.ID),
+		"username":   user.Username,
+		"email":      user.Email,
+		"role":       user.Role,
+		"level":      user.Level,
+		"xp":         user.Xp,
+		"streak":     user.Streak,
+		"name":       user.Name.String,
+		"avatar_url": user.AvatarUrl.String,
+		"onboarded":  user.OnboardedAt.Valid,
+	}
 }

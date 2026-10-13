@@ -432,6 +432,56 @@ func extractJSON(raw string) string {
 	return strings.TrimSpace(s[start : end+1])
 }
 
+// cariJSONTerakhir mengambil objek JSON lengkap dari keluaran AI, dengan
+// mengutamakan objek yang paling akhir.
+//
+// Sebagian model kadang menulis penalaran lebih dulu lalu menutupnya dengan
+// JSON. Pemindaian kurung kurawal yang berimbang (tanda kutip di dalam teks
+// tidak dihitung) membuat jawaban seperti itu tetap terbaca, dan objek terakhir
+// yang benar-benar bisa diurai akan dipilih.
+func cariJSONTerakhir(raw string) string {
+	var tumpukan []int
+	var kandidat []string
+	dalamTeks, escape := false, false
+
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if dalamTeks {
+			switch {
+			case escape:
+				escape = false
+			case ch == '\\':
+				escape = true
+			case ch == '"':
+				dalamTeks = false
+			}
+			continue
+		}
+		switch ch {
+		case '"':
+			dalamTeks = true
+		case '{':
+			tumpukan = append(tumpukan, i)
+		case '}':
+			if n := len(tumpukan); n > 0 {
+				awal := tumpukan[n-1]
+				tumpukan = tumpukan[:n-1]
+				if len(tumpukan) == 0 {
+					kandidat = append(kandidat, raw[awal:i+1])
+				}
+			}
+		}
+	}
+
+	for i := len(kandidat) - 1; i >= 0; i-- {
+		var uji map[string]any
+		if err := json.Unmarshal([]byte(kandidat[i]), &uji); err == nil && len(uji) > 0 {
+			return kandidat[i]
+		}
+	}
+	return ""
+}
+
 // truncateRunes memotong teks berdasarkan jumlah huruf (aman untuk UTF-8).
 func truncateRunes(s string, n int) string {
 	r := []rune(s)

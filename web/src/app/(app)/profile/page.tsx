@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CharacterPanel } from "@/components/character-panel";
 import { LevelCard } from "@/components/level-card";
-import { ProfileSummary } from "@/components/profile-summary";
+import { IdentityPanel, ProfileSummary } from "@/components/profile-summary";
 import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
@@ -21,6 +21,8 @@ export default async function ProfilePage() {
           Perkembanganmu sebagai sebuah karakter: level, pengalaman, dan lima dimensi kehidupan.
         </p>
       </header>
+
+      <IdentityPanel />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <LevelCard />

@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const me = await fetchMe();
   if (!me) redirect("/login");
+  if (me.onboarded === false) redirect("/onboarding");
 
   return (
     <MeProvider me={me}>

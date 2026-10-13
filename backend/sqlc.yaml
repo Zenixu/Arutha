@@ -1,7 +1,9 @@
 version: "2"
 sql:
   - engine: "postgresql"
-    schema: "migrations/000001_init.up.sql"
+    schema:
+      - "migrations/000001_init.up.sql"
+      - "migrations/000003_onboarding_google.up.sql"
     queries: "queries"
     gen:
       go:

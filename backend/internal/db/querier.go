@@ -13,17 +13,24 @@ import (
 type Querier interface {
 	AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error)
 	ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQuestLog, error)
+	CompleteOnboarding(ctx context.Context, arg CompleteOnboardingParams) (AruthaUser, error)
 	CompleteQuest(ctx context.Context, arg CompleteQuestParams) (AruthaQuestLog, error)
 	CountActiveQuests(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateCharacterProfile(ctx context.Context, userID pgtype.UUID) (CharacterProfile, error)
 	CreateChatLog(ctx context.Context, arg CreateChatLogParams) (ChatLog, error)
+	// Pengguna yang masuk lewat Google tidak punya kata sandi (password_hash NULL).
+	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (AruthaUser, error)
 	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
+	// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
+	// ditampilkan ulang di halaman profil.
+	CreateOnboardingAnswer(ctx context.Context, arg CreateOnboardingAnswerParams) (OnboardingAnswer, error)
 	CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateStatHistory(ctx context.Context, arg CreateStatHistoryParams) (StatHistory, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
 	DeleteExpiredAICache(ctx context.Context) error
+	DeleteOnboardingAnswers(ctx context.Context, userID pgtype.UUID) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
 	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
 	// Query untuk mesin AI Arutha: cache jawaban, riwayat obrolan, dan jurnal suasana hati.
@@ -32,12 +39,18 @@ type Querier interface {
 	GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (AruthaQuestLog, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (AruthaUser, error)
+	GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	// Menyambungkan akun Google ke akun yang sudah ada (email sama).
+	LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) (AruthaUser, error)
 	ListChatLogs(ctx context.Context, arg ListChatLogsParams) ([]ChatLog, error)
 	ListMoodEntries(ctx context.Context, arg ListMoodEntriesParams) ([]AruthaMoodJournal, error)
+	ListOnboardingAnswers(ctx context.Context, userID pgtype.UUID) ([]OnboardingAnswer, error)
 	ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]AruthaQuestLog, error)
 	ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByUserAndTypeParams) ([]AruthaQuestLog, error)
 	ListStatHistory(ctx context.Context, arg ListStatHistoryParams) ([]StatHistory, error)
+	// Mengisi arketipe (hasil analisis onboarding) dan rasi bintang (dari tanggal lahir).
+	SetCharacterIdentity(ctx context.Context, arg SetCharacterIdentityParams) (CharacterProfile, error)
 	SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error)
 	// Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
 	// tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.

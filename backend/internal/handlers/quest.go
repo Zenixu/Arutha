@@ -1,12 +1,16 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
+	"math"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/ai"
+	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
 
@@ -152,8 +156,11 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "misi belum selesai atau sudah diklaim")
 	}
 
+	// Buff rasi bintang: misi yang sejalan dengan zodiakmu memberi XP tambahan.
+	bonusXP, namaBuff := h.buffZodiak(c.Context(), id, q.Dimension.String, q.XpReward)
+
 	// Tambah XP & hitung ulang level.
-	user, err := h.Q.AddXP(c.Context(), dbgen.AddXPParams{ID: id, Xp: q.XpReward})
+	user, err := h.Q.AddXP(c.Context(), dbgen.AddXPParams{ID: id, Xp: q.XpReward + bonusXP})
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menambah XP")
 	}
@@ -188,5 +195,32 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"quest": q,
 		"user":  fiber.Map{"xp": user.Xp, "level": user.Level},
+		"zodiac_bonus": fiber.Map{
+			"xp":   bonusXP,
+			"buff": namaBuff,
+		},
 	})
+}
+
+// buffZodiak menghitung XP tambahan dari rasi bintang pengguna.
+//
+// Buff berlaku hanya bila dimensi misi sama dengan dimensi rasi bintang
+// (mis. Leo → KARMA, Cancer → JIWA). Tanpa rasi bintang, tidak ada tambahan.
+func (h *Handler) buffZodiak(ctx context.Context, userID pgtype.UUID, dimension string, xpDasar int32) (int32, string) {
+	if dimension == "" || xpDasar <= 0 {
+		return 0, ""
+	}
+	profile, err := h.Q.GetCharacterProfile(ctx, userID)
+	if err != nil || !profile.Zodiac.Valid {
+		return 0, ""
+	}
+	z, ok := content.ZodiacByID(profile.Zodiac.String)
+	if !ok || z.Dimension != dimension || z.XPBoost <= 0 {
+		return 0, ""
+	}
+	bonus := int32(math.Round(float64(xpDasar) * z.XPBoost))
+	if bonus < 1 {
+		bonus = 1 // buff yang dijanjikan jangan sampai terlihat seperti tidak ada
+	}
+	return bonus, z.Buff
 }

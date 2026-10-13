@@ -12,6 +12,9 @@ import type {
   CompleteQuestResult,
   Me,
   MentalCheck,
+  OnboardingAnswer,
+  OnboardingQuestions,
+  OnboardingResult,
   Quest,
   QuestType,
   RefreshQuestsResult,
@@ -137,6 +140,39 @@ export const api = {
     simpanBilaNative(
       await request<AuthResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
     ),
+
+  /**
+   * Masuk/daftar dengan Google.
+   *
+   * `credential` adalah ID token dari Google Identity Services. Server Go yang
+   * memverifikasinya ke Google, jadi token itu tidak pernah dipercaya begitu
+   * saja oleh aplikasi ini.
+   */
+  googleLogin: async (credential: string) =>
+    simpanBilaNative(
+      await request<AuthResult>("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ credential }),
+      }),
+    ),
+
+  /** Ambil 10 pertanyaan perkenalan + rasi bintang dari tanggal lahir. */
+  onboardingQuestions: (birthDate: string) =>
+    request<OnboardingQuestions>("/onboarding/questions", {
+      method: "POST",
+      body: JSON.stringify({ birth_date: birthDate }),
+    }),
+
+  /** Selesaikan perkenalan: server menentukan arketipe & dimensi awal lewat AI. */
+  analyzeOnboarding: (body: {
+    name: string;
+    birth_date: string;
+    answers: OnboardingAnswer[];
+  }) =>
+    request<OnboardingResult>("/onboarding/analyze", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 
   logout: async () => {
     try {

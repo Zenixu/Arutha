@@ -16,7 +16,10 @@ type Config struct {
 	AccessTTL   time.Duration
 	RefreshTTL  time.Duration
 	CORSOrigins []string
-	AI          AIConfig
+	// GoogleClientID adalah OAuth Client ID dari Google Cloud Console.
+	// Nilainya publik (memang tampil di browser) — bukan rahasia.
+	GoogleClientID string
+	AI             AIConfig
 }
 
 // AIConfig mengatur mesin AI multi-penyedia (PRD §4).
@@ -57,13 +60,14 @@ func (a AIConfig) Aktif() bool { return len(a.ProviderRingkas()) > 0 }
 // Load membaca environment dan mengisi nilai default yang aman untuk dev.
 func Load() Config {
 	return Config{
-		Port:        getenv("PORT", "8080"),
-		Env:         getenv("APP_ENV", "development"),
-		DatabaseURL: getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable"),
-		JWTSecret:   getenv("JWT_SECRET", "dev-secret-change-me"),
-		AccessTTL:   getdur("JWT_ACCESS_TTL", 15*time.Minute),
-		RefreshTTL:  getdur("JWT_REFRESH_TTL", 720*time.Hour),
-		CORSOrigins: splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		Port:           getenv("PORT", "8080"),
+		Env:            getenv("APP_ENV", "development"),
+		DatabaseURL:    getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable"),
+		JWTSecret:      getenv("JWT_SECRET", "dev-secret-change-me"),
+		AccessTTL:      getdur("JWT_ACCESS_TTL", 15*time.Minute),
+		RefreshTTL:     getdur("JWT_REFRESH_TTL", 720*time.Hour),
+		CORSOrigins:    splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		GoogleClientID: getenv("GOOGLE_CLIENT_ID", ""),
 		AI: AIConfig{
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),

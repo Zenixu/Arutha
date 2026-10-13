@@ -44,6 +44,29 @@ pnpm dev                       # http://localhost:3000
 pnpm build && pnpm start       # versi produksi
 ```
 
+### Masuk dengan Google (web)
+1. Buat **OAuth Client ID** (tipe *Web application*) di Google Cloud Console.
+2. Daftarkan origin `http://localhost:3000` (dan domain produksi) pada **Authorized JavaScript origins**.
+3. Isi **dua tempat** dengan Client ID yang sama:
+   - `.env` (root, untuk API Go): `GOOGLE_CLIENT_ID=...apps.googleusercontent.com`
+   - `web/.env.local` (untuk halaman web): `NEXT_PUBLIC_GOOGLE_CLIENT_ID=...apps.googleusercontent.com`
+
+Client ID memang **publik** (memang tampil di peramban). **Client secret tidak dipakai**
+dan tidak perlu diisi: Arutha memverifikasi **ID token** hasil masuk ke
+`https://oauth2.googleapis.com/tokeninfo` di server, lalu mencocokkan `aud` dengan Client ID.
+Bila `GOOGLE_CLIENT_ID` kosong, endpoint `/auth/google` menjawab `503` dan tombolnya tidak
+ditampilkan. Di **Android** tombol Google sengaja **tidak** ditampilkan (Google menolak alur
+masuk di dalam WebView) — pengguna Android masuk dengan email & kata sandi.
+
+### Perkenalan (onboarding)
+Setiap pengguna baru melewati alur **nama → tanggal lahir → 10 pertanyaan → hasil**:
+
+- **Tanggal lahir** → rasi bintang dihitung **di server** (12 rasi dipetakan ke 5 dimensi, bonus XP 10%).
+- **10 pertanyaan** (8 sifat + 1 dimensi hidup + 1 tujuan 90 hari) → dinilai AI menjadi **arketipe** (16 tipe) + skor lima dimensi.
+- Jawaban disimpan di tabel **`onboarding_answer`**; hasilnya tampil kembali di panel **Identitas** pada `/profile`.
+- Bila seluruh penyedia AI sedang sibuk, Arutha memakai **perhitungan bawaannya sendiri** agar pengguna tetap mendapat hasil.
+- Selama `onboarded` masih `false`, halaman terlindungi otomatis mengarahkan ke **`/onboarding`**.
+
 ### Aplikasi Android
 Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
 dibungkus Capacitor menjadi APK. Karena di dalam APK tidak ada server, aplikasi
@@ -103,6 +126,14 @@ ada di server — aplikasi tidak pernah memegangnya.
       misi oleh AI**, serta **verifikasi bukti misi** (AI menilai, tapi misi tetap selesai —
       hanya XP yang disesuaikan). Sudah terhubung sampai antarmuka web di halaman
       **`/companion`**. Lolos `gofmt`, `go vet`, `go test`, dan uji end-to-end (HTTP + peramban).
+- [x] **Fase 3+ — Masuk dengan Google & Perkenalan**: tombol **Google Identity Services**
+      resmi di halaman masuk/daftar (hanya web; Android memakai email & kata sandi), ID token
+      diverifikasi **di server**, akun Google lama/email terdaftar/akun baru ditangani terpisah,
+      dan `password_hash` menjadi NULLABLE untuk akun Google. Pengguna baru langsung masuk alur
+      **nama → tanggal lahir → 10 pertanyaan → rasi bintang + arketipe**; data dunia Arutha
+      (12 rasi, 16 arketipe, bakat, tarot, codex) kini **satu sumber di server** lewat
+      `GET /codex`. Lolos `gofmt`, `go vet`, `go test`, `pnpm lint`, `pnpm build`, dan
+      uji alur penuh lewat peramban.
 - [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
 - [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
       diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
@@ -116,7 +147,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 | Path | Isi |
 |---|---|
 | `/` | Beranda: penjelasan lima dimensi, fitur, cara kerja |
-| `/login`, `/register` | Masuk & daftar akun |
+| `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja) |
+| `/onboarding` | Perkenalan: nama → tanggal lahir → 10 pertanyaan → rasi bintang & arketipe |
 | `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
 | `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI" |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi, keadaan mesin AI |
@@ -131,6 +163,10 @@ ada di server — aplikasi tidak pernah memegangnya.
 | POST | `/auth/login` | — |
 | POST | `/auth/refresh` | — |
 | POST | `/auth/logout` | Bearer |
+| POST | `/auth/google` | — (ID token Google) |
+| POST | `/onboarding/questions` | Bearer |
+| POST | `/onboarding/analyze` | Bearer |
+| GET | `/codex` | — |
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
 | GET | `/quests?type=daily\|weekly\|monthly\|special` | Bearer |

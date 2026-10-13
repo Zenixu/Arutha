@@ -93,6 +93,7 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/onboarding/:path*",
     "/dashboard/:path*",
     "/quests/:path*",
     "/profile/:path*",
