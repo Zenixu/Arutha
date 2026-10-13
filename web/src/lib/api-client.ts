@@ -131,7 +131,12 @@ async function simpanBilaNative(data: AuthResult): Promise<{ user: User }> {
 }
 
 export const api = {
-  register: async (body: { username: string; email: string; password: string }) =>
+  register: async (body: {
+    name: string;
+    email: string;
+    password: string;
+    birth_date: string;
+  }) =>
     simpanBilaNative(
       await request<AuthResult>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
     ),
@@ -191,8 +196,8 @@ export const api = {
 
   me: () => request<Me>("/me"),
 
-  updateMe: (body: { username: string }) =>
-    request<{ id: string; username: string }>("/me", {
+  updateMe: (body: { name: string; username: string }) =>
+    request<{ id: string; name: string; username: string }>("/me", {
       method: "PATCH",
       body: JSON.stringify(body),
     }),

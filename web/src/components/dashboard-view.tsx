@@ -9,6 +9,7 @@ import { StreakCard } from "@/components/streak-card";
 import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
+import { namaTampil } from "@/lib/identity";
 import type { CharacterStats, Quest } from "@/lib/types";
 
 function greeting() {
@@ -55,7 +56,7 @@ export function DashboardView({
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">
-          {greeting()}, <span className="gold-text">{me.username}</span>
+          {greeting()}, <span className="gold-text">{namaTampil(me)}</span>
         </h1>
         <p className="mt-1 text-sm text-mist">
           Ini ringkasan perjalananmu hari ini. Kerjakan satu misi kecil saja — itu sudah cukup.

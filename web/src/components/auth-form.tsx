@@ -12,19 +12,32 @@ import { Input } from "./ui/input";
 type Mode = "login" | "register";
 
 interface FieldErrors {
-  username?: string;
+  name?: string;
   email?: string;
+  birthDate?: string;
   password?: string;
 }
 
-/** Formulir masuk & daftar. Token disimpan di cookie httpOnly oleh server. */
+/** Batas tanggal pada pemilih tanggal lahir: hari ini. */
+function hariIni() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Formulir masuk & daftar. Token disimpan di cookie httpOnly oleh server.
+ *
+ * Saat mendaftar, nama panggilan dan tanggal lahir diminta sekaligus supaya
+ * pengguna yang tidak memakai Google bisa langsung dibawa ke 10 pertanyaan
+ * perkenalan tanpa menanyakan dua data itu lagi.
+ */
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
 
-  const [username, setUsername] = useState("");
+  const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -48,8 +61,18 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   function validate(): boolean {
     const errors: FieldErrors = {};
-    if (mode === "register" && username.trim().length < 3) {
-      errors.username = "Username minimal 3 karakter.";
+    if (mode === "register") {
+      const bersih = nama.trim();
+      if (bersih.length < 2) {
+        errors.name = "Nama minimal 2 karakter.";
+      } else if (bersih.length > 60) {
+        errors.name = "Nama maksimal 60 karakter.";
+      }
+      if (!birthDate) {
+        errors.birthDate = "Tanggal lahir wajib diisi untuk membaca rasi bintangmu.";
+      } else if (birthDate > hariIni()) {
+        errors.birthDate = "Tanggal lahir tidak boleh melewati hari ini.";
+      }
     }
     if (!email.includes("@") || email.trim().length < 5) {
       errors.email = "Masukkan alamat email yang valid.";
@@ -70,7 +93,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       const hasil =
         mode === "register"
-          ? await api.register({ username: username.trim(), email: email.trim(), password })
+          ? await api.register({
+              name: nama.trim(),
+              email: email.trim(),
+              password,
+              birth_date: birthDate,
+            })
           : await api.login({ email: email.trim(), password });
       arahkanSetelahMasuk(hasil.user);
     } catch (error) {
@@ -113,21 +141,33 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <p className="mt-1 text-sm text-mist">
           {mode === "login"
             ? "Lanjutkan perjalanan pengembangan dirimu."
-            : "Mulai perjalananmu sebagai sebuah permainan."}
+            : "Isi datamu, lalu langsung jawab 10 pertanyaan perkenalan."}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {mode === "register" ? (
-          <Input
-            label="Username"
-            name="username"
-            autoComplete="username"
-            placeholder="mis. aruthtale"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            error={fieldErrors.username}
-          />
+          <>
+            <Input
+              label="Nama panggilan"
+              name="name"
+              autoComplete="name"
+              placeholder="mis. Rangga"
+              maxLength={60}
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              error={fieldErrors.name}
+            />
+            <Input
+              type="date"
+              label="Tanggal lahir"
+              name="birth_date"
+              max={hariIni()}
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+              error={fieldErrors.birthDate}
+            />
+          </>
         ) : null}
 
         <Input
@@ -164,6 +204,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <Button type="submit" size="lg" loading={loading} className="w-full">
           {mode === "login" ? "Masuk" : "Daftar & mulai"}
         </Button>
+
+        {mode === "register" ? (
+          <p className="text-center text-xs text-mist/80">
+            Setelah mendaftar, kamu langsung masuk ke 10 pertanyaan perkenalan untuk membaca
+            rasi bintangmu.
+          </p>
+        ) : null}
       </form>
 
       <div className="my-5 flex items-center gap-3">

@@ -1,11 +1,16 @@
 // Package models berisi struktur data untuk request/response API.
 package models
 
-// RegisterRequest — payload pendaftaran.
+// RegisterRequest — payload pendaftaran lewat email & kata sandi.
+//
+// Nama panggilan dan tanggal lahir diminta sejak awal supaya pengguna yang
+// mendaftar tanpa Google bisa langsung masuk ke 10 pertanyaan perkenalan
+// (dua langkah awal tidak perlu ditanyakan lagi).
 type RegisterRequest struct {
-	Username string `json:"username"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Password  string `json:"password"`
+	BirthDate string `json:"birth_date"` // format 2006-01-02
 }
 
 // LoginRequest — payload masuk.
@@ -29,7 +34,11 @@ type RefreshRequest struct {
 }
 
 // UpdateMeRequest — payload ubah profil.
+//
+// `Name` adalah nama panggilan yang tampil di seluruh halaman Arutha;
+// `Username` adalah pegangan unik yang dipakai untuk masuk/rujukan.
 type UpdateMeRequest struct {
+	Name     string `json:"name"`
 	Username string `json:"username"`
 }
 

@@ -12,16 +12,27 @@ import (
 	"github.com/aruthtale/arutha/backend/internal/models"
 )
 
-// Register — daftar akun baru.
+// Register — daftar akun baru lewat email & kata sandi.
+//
+// Nama panggilan dan tanggal lahir diminta sejak awal: rasi bintang langsung
+// bisa dibaca, dan pengguna tinggal melewati 10 pertanyaan perkenalan tanpa
+// mengulang dua langkah pertama.
 func (h *Handler) Register(c *fiber.Ctx) error {
 	var req models.RegisterRequest
 	if err := c.BodyParser(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "data tidak valid")
 	}
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
-	req.Username = strings.TrimSpace(req.Username)
-	if len(req.Username) < 3 || !strings.Contains(req.Email, "@") || len(req.Password) < 6 {
-		return fiber.NewError(fiber.StatusBadRequest, "username (min 3), email valid, dan password (min 6) wajib diisi")
+	nama := strings.TrimSpace(req.Name)
+	if len([]rune(nama)) < 2 || len([]rune(nama)) > 60 {
+		return fiber.NewError(fiber.StatusBadRequest, "nama harus 2–60 huruf")
+	}
+	if !strings.Contains(req.Email, "@") || len(req.Password) < 6 {
+		return fiber.NewError(fiber.StatusBadRequest, "email valid dan password (min 6) wajib diisi")
+	}
+	tgl, err := parseTanggalLahir(req.BirthDate)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
 	hash, err := auth.HashPassword(req.Password)
@@ -30,9 +41,11 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 	}
 
 	user, err := h.Q.CreateUser(c.Context(), dbgen.CreateUserParams{
-		Username:     req.Username,
+		Username:     usernameDariEmail(req.Email),
 		Email:        req.Email,
 		PasswordHash: pgtype.Text{String: hash, Valid: true},
+		Name:         pgtype.Text{String: nama, Valid: true},
+		BirthDate:    pgtype.Date{Time: tgl, Valid: true},
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusConflict, "email sudah terdaftar")
@@ -214,8 +227,14 @@ func (h *Handler) issueTokens(c *fiber.Ctx, status int, user dbgen.AruthaUser) e
 
 // userJSON menyusun data pengguna yang dikirim ke klien setelah masuk.
 // `onboarded` dipakai klien untuk memutuskan: langsung ke dashboard, atau
-// masuk dulu ke alur onboarding (nama → tanggal lahir → 10 pertanyaan).
+// masuk dulu ke alur perkenalan (nama → tanggal lahir → 10 pertanyaan).
+// `name` dan `birth_date` ikut dikirim supaya langkah yang datanya sudah ada
+// tidak ditanyakan dua kali.
 func userJSON(user dbgen.AruthaUser) fiber.Map {
+	tgl := ""
+	if user.BirthDate.Valid {
+		tgl = user.BirthDate.Time.Format("2006-01-02")
+	}
 	return fiber.Map{
 		"id":         uuidString(user.ID),
 		"username":   user.Username,
@@ -225,6 +244,7 @@ func userJSON(user dbgen.AruthaUser) fiber.Map {
 		"xp":         user.Xp,
 		"streak":     user.Streak,
 		"name":       user.Name.String,
+		"birth_date": tgl,
 		"avatar_url": user.AvatarUrl.String,
 		"onboarded":  user.OnboardedAt.Valid,
 	}

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
@@ -77,7 +78,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateMe — ubah username.
+// UpdateMe — ubah nama panggilan dan username.
 func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -88,12 +89,24 @@ func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "data tidak valid")
 	}
 	req.Username = strings.TrimSpace(req.Username)
+	req.Name = strings.TrimSpace(req.Name)
 	if len(req.Username) < 3 {
 		return fiber.NewError(fiber.StatusBadRequest, "username minimal 3 karakter")
 	}
-	user, err := h.Q.UpdateUsername(c.Context(), dbgen.UpdateUsernameParams{ID: id, Username: req.Username})
+	if len([]rune(req.Name)) < 2 || len([]rune(req.Name)) > 60 {
+		return fiber.NewError(fiber.StatusBadRequest, "nama harus 2–60 huruf")
+	}
+	user, err := h.Q.UpdateProfile(c.Context(), dbgen.UpdateProfileParams{
+		ID:       id,
+		Username: req.Username,
+		Name:     pgtype.Text{String: req.Name, Valid: true},
+	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui profil")
 	}
-	return c.JSON(fiber.Map{"id": uuidString(user.ID), "username": user.Username})
+	return c.JSON(fiber.Map{
+		"id":       uuidString(user.ID),
+		"name":     user.Name.String,
+		"username": user.Username,
+	})
 }

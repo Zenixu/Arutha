@@ -144,8 +144,8 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO arutha_user (username, email, password_hash)
-VALUES ($1, $2, $3)
+INSERT INTO arutha_user (username, email, password_hash, name, birth_date)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
 `
 
@@ -153,10 +153,18 @@ type CreateUserParams struct {
 	Username     string      `json:"username"`
 	Email        string      `json:"email"`
 	PasswordHash pgtype.Text `json:"password_hash"`
+	Name         pgtype.Text `json:"name"`
+	BirthDate    pgtype.Date `json:"birth_date"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Username, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createUser,
+		arg.Username,
+		arg.Email,
+		arg.PasswordHash,
+		arg.Name,
+		arg.BirthDate,
+	)
 	var i AruthaUser
 	err := row.Scan(
 		&i.ID,
@@ -382,20 +390,21 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 	return i, err
 }
 
-const updateUsername = `-- name: UpdateUsername :one
+const updateProfile = `-- name: UpdateProfile :one
 UPDATE arutha_user
-SET username = $2, updated_at = now()
+SET username = $2, name = $3, updated_at = now()
 WHERE id = $1
 RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
 `
 
-type UpdateUsernameParams struct {
+type UpdateProfileParams struct {
 	ID       pgtype.UUID `json:"id"`
 	Username string      `json:"username"`
+	Name     pgtype.Text `json:"name"`
 }
 
-func (q *Queries) UpdateUsername(ctx context.Context, arg UpdateUsernameParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, updateUsername, arg.ID, arg.Username)
+func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error) {
+	row := q.db.QueryRow(ctx, updateProfile, arg.ID, arg.Username, arg.Name)
 	var i AruthaUser
 	err := row.Scan(
 		&i.ID,

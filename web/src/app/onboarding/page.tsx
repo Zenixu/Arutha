@@ -9,10 +9,12 @@ import { NATIVE } from "@/lib/platform";
 export const metadata: Metadata = { title: "Perkenalan" };
 
 /**
- * Halaman perkenalan: nama → tanggal lahir → 10 pertanyaan → hasil.
+ * Halaman perkenalan: tentang dirimu → 10 pertanyaan → analisis AI → hasil.
  *
  * - **Web**: data pengguna diambil di server; pengguna yang sudah kenalan
- *   langsung diantar ke dasbor supaya tidak mengulang.
+ *   langsung diantar ke dasbor supaya tidak mengulang. Nama & tanggal lahir
+ *   yang sudah terisi (dari pendaftaran email atau Google) ikut dikirim supaya
+ *   langkah pertama dilewati dan pengguna langsung masuk ke pertanyaan.
  * - **Android**: sesi diperiksa di perangkat (tidak ada server Next).
  */
 export default async function OnboardingPage() {
@@ -28,5 +30,5 @@ export default async function OnboardingPage() {
   if (!me) redirect("/login");
   if (me.onboarded) redirect("/dashboard");
 
-  return <OnboardingFlow namaAwal={me.name ?? ""} />;
+  return <OnboardingFlow namaAwal={me.name ?? ""} lahirAwal={me.birth_date ?? ""} />;
 }

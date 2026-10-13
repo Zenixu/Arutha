@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
 import { api, ApiError } from "@/lib/api-client";
 import { gayaArketipe } from "@/lib/archetype-style";
@@ -15,35 +15,48 @@ import {
   type Zodiac,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LayarMenungguAI } from "./onboarding-waiting";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 /**
- * Alur perkenalan: nama → tanggal lahir → 10 pertanyaan → hasil.
+ * Alur perkenalan: tentang dirimu → 10 pertanyaan → analisis AI → hasil.
  *
- * Tiga langkah pertama mengumpulkan bahan; langkah terakhir menampilkan rasi
- * bintang, arketipe, dan lima dimensi awal yang ditentukan AI di server.
+ * Langkah pertama mengumpulkan nama dan tanggal lahir sekaligus (satu panel).
+ * Bila keduanya sudah diketahui — misalnya baru mendaftar lewat email di mana
+ * nama dan tanggal lahir sudah diisi — langkah itu dilewati dan pengguna
+ * langsung dibawa ke pertanyaan.
+ *
  * Alur ini sengaja tidak memakai kerangka aplikasi (tanpa bilah navigasi)
  * supaya terasa seperti pembukaan sebuah permainan.
  */
 
-type Langkah = "nama" | "lahir" | "tanya" | "analisis" | "hasil";
+type Langkah = "diri" | "tanya" | "analisis" | "hasil";
 
 const TRANSISI = { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const };
 const MASUK = { opacity: 0, y: 16 };
 const KELUAR = { opacity: 0, y: -16 };
 
-/** Batas tanggal lahir pada pemilih tanggal: hari ini (umur minimal 0). */
+/** Batas tanggal lahir pada pemilih tanggal: hari ini. */
 function hariIni() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
+export function OnboardingFlow({
+  namaAwal = "",
+  lahirAwal = "",
+}: {
+  namaAwal?: string;
+  lahirAwal?: string;
+}) {
   const router = useRouter();
 
-  const [langkah, setLangkah] = useState<Langkah>("nama");
+  /** Nama + tanggal lahir sudah lengkap → langsung ke pertanyaan. */
+  const langsungTanya = namaAwal.trim().length >= 2 && Boolean(lahirAwal);
+
+  const [langkah, setLangkah] = useState<Langkah>(langsungTanya ? "tanya" : "diri");
   const [nama, setNama] = useState(namaAwal);
-  const [lahir, setLahir] = useState("");
+  const [lahir, setLahir] = useState(lahirAwal);
   const [zodiac, setZodiac] = useState<Zodiac | null>(null);
   const [pertanyaan, setPertanyaan] = useState<OnboardingQuestion[]>([]);
   const [jawaban, setJawaban] = useState<Record<string, string>>({});
@@ -58,10 +71,8 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
 
   const kemajuan = useMemo(() => {
     switch (langkah) {
-      case "nama":
-        return 0.06;
-      case "lahir":
-        return 0.12;
+      case "diri":
+        return 0.08;
       case "tanya":
         return 0.15 + (index / total) * 0.7;
       case "analisis":
@@ -73,20 +84,47 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
 
   const keterangan = useMemo(() => {
     switch (langkah) {
-      case "nama":
-        return "Langkah 1 dari 3 · Nama panggilan";
-      case "lahir":
-        return "Langkah 2 dari 3 · Tanggal lahir";
+      case "diri":
+        return "Langkah 1 dari 2 · Tentang dirimu";
       case "tanya":
-        return `Langkah 3 dari 3 · Pertanyaan ${index + 1} dari ${total}`;
+        return `Langkah 2 dari 2 · Pertanyaan ${index + 1} dari ${total}`;
       case "analisis":
-        return "AI sedang membaca jawabanmu";
+        return "The Arbiter sedang menganalisis";
       default:
         return "Perkenalan selesai";
     }
   }, [langkah, index, total]);
 
-  function lanjutNama() {
+  /** Ambil 10 pertanyaan + rasi bintang dari server. */
+  const muatPertanyaan = useCallback(async (tanggal: string) => {
+    setSibuk(true);
+    setGalat(null);
+    try {
+      const data = await api.onboardingQuestions(tanggal);
+      setZodiac(data.zodiac);
+      setPertanyaan(data.questions ?? []);
+      setJawaban({});
+      setIndex(0);
+      setTeksBebas("");
+      setLangkah("tanya");
+    } catch (error) {
+      setGalat(error instanceof ApiError ? error.message : "Gagal memuat pertanyaan. Coba lagi ya.");
+    } finally {
+      setSibuk(false);
+    }
+  }, []);
+
+  // Pengguna yang datanya sudah lengkap langsung memuat pertanyaan saat dibuka.
+  // Pemuatan ditunda satu putaran supaya efek ini tidak mengubah state langsung
+  // di dalam badan efek (menghindari render berantai).
+  useEffect(() => {
+    if (!langsungTanya) return;
+    const timer = window.setTimeout(() => void muatPertanyaan(lahirAwal), 0);
+    return () => window.clearTimeout(timer);
+  }, [langsungTanya, lahirAwal, muatPertanyaan]);
+
+  /** Validasi nama + tanggal lahir, lalu buka pertanyaan. */
+  function lanjutDiri() {
     const bersih = nama.trim();
     if (bersih.length < 2) {
       setGalat("Nama minimal 2 huruf, ya.");
@@ -96,33 +134,13 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
       setGalat("Nama maksimal 60 huruf.");
       return;
     }
-    setGalat(null);
-    setNama(bersih);
-    setLangkah("lahir");
-  }
-
-  async function lanjutLahir() {
     if (!lahir) {
       setGalat("Tanggal lahir wajib diisi supaya rasi bintangmu bisa dibaca.");
       return;
     }
     setGalat(null);
-    setSibuk(true);
-    try {
-      const data = await api.onboardingQuestions(lahir);
-      setZodiac(data.zodiac);
-      setPertanyaan(data.questions ?? []);
-      setJawaban({});
-      setIndex(0);
-      setTeksBebas("");
-      setLangkah("tanya");
-    } catch (error) {
-      setGalat(
-        error instanceof ApiError ? error.message : "Gagal memuat pertanyaan. Coba lagi ya.",
-      );
-    } finally {
-      setSibuk(false);
-    }
+    setNama(bersih);
+    void muatPertanyaan(lahir);
   }
 
   function pindah(ke: number) {
@@ -151,7 +169,9 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
       const data = await api.analyzeOnboarding({
         name: nama,
         birth_date: lahir,
-        answers: Object.entries(semua).map(([question_id, answer]) => ({ question_id, answer })),
+        answers: Object.entries(semua)
+          .filter(([, answer]) => answer.length > 0)
+          .map(([question_id, answer]) => ({ question_id, answer })),
       });
       setHasil(data);
       setLangkah("hasil");
@@ -193,22 +213,23 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
 
         <div className="flex flex-1 items-center py-8">
           <AnimatePresence mode="wait">
-            {langkah === "nama" ? (
+            {/* ── Langkah 1: nama + tanggal lahir (satu panel) ───────────── */}
+            {langkah === "diri" ? (
               <motion.section
-                key="nama"
+                key="diri"
                 initial={MASUK}
                 animate={{ opacity: 1, y: 0 }}
                 exit={KELUAR}
                 transition={TRANSISI}
                 className="panel w-full p-6 sm:p-8"
               >
-                <h1 className="text-2xl font-bold text-white">
-                  Siapa nama yang ingin kamu pakai?
-                </h1>
+                <h1 className="text-2xl font-bold text-white">Kenalan dulu, yuk</h1>
                 <p className="mt-2 text-sm text-mist">
-                  Nama ini yang dipakai The Arbiter untuk menyapamu di sepanjang perjalanan.
+                  Nama dipakai The Arbiter untuk menyapamu. Dari tanggal lahir, Arutha membaca
+                  rasi bintangmu dan menyesuaikan pertanyaan serta buff XP-mu.
                 </p>
-                <div className="mt-6">
+
+                <div className="mt-6 space-y-4">
                   <Input
                     label="Nama panggilan"
                     value={nama}
@@ -219,33 +240,10 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        lanjutNama();
+                        lanjutDiri();
                       }
                     }}
                   />
-                </div>
-                <PesanGalat pesan={galat} />
-                <Button size="lg" className="mt-6 w-full" onClick={lanjutNama}>
-                  Lanjut
-                </Button>
-              </motion.section>
-            ) : null}
-
-            {langkah === "lahir" ? (
-              <motion.section
-                key="lahir"
-                initial={MASUK}
-                animate={{ opacity: 1, y: 0 }}
-                exit={KELUAR}
-                transition={TRANSISI}
-                className="panel w-full p-6 sm:p-8"
-              >
-                <h1 className="text-2xl font-bold text-white">Kapan kamu lahir?</h1>
-                <p className="mt-2 text-sm text-mist">
-                  Dari tanggal lahir, Arutha membaca rasi bintangmu dan menyesuaikan
-                  pertanyaan serta buff XP-mu.
-                </p>
-                <div className="mt-6">
                   <Input
                     type="date"
                     label="Tanggal lahir"
@@ -254,31 +252,20 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
                     onChange={(e) => setLahir(e.target.value)}
                   />
                 </div>
+
                 <PesanGalat pesan={galat} />
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="sm:w-40"
-                    onClick={() => {
-                      setGalat(null);
-                      setLangkah("nama");
-                    }}
-                  >
-                    Kembali
-                  </Button>
-                  <Button
-                    size="lg"
-                    className="flex-1"
-                    loading={sibuk}
-                    onClick={() => void lanjutLahir()}
-                  >
-                    Lanjut ke pertanyaan
-                  </Button>
-                </div>
+                <Button
+                  size="lg"
+                  className="mt-6 w-full"
+                  loading={sibuk}
+                  onClick={lanjutDiri}
+                >
+                  Lanjut ke pertanyaan
+                </Button>
               </motion.section>
             ) : null}
 
+            {/* ── Langkah 2: 10 pertanyaan ────────────────────────────────── */}
             {langkah === "tanya" ? (
               <motion.section
                 key="tanya"
@@ -312,21 +299,32 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
                         ) : null}
 
                         <div className="mt-6 space-y-3">
-                          {soal.options.map((opsi) => {
+                          {soal.options.map((opsi, i) => {
                             const terpilih = jawaban[soal.id] === opsi.value;
                             return (
                               <button
-                                key={opsi.value}
+                                key={`${opsi.value}-${i}`}
                                 type="button"
                                 onClick={() => jawab(opsi.value)}
                                 className={cn(
-                                  "w-full rounded-xl border px-4 py-3 text-left text-sm transition",
+                                  "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition",
                                   terpilih
                                     ? "border-aurum bg-aurum/10 text-white"
                                     : "border-line bg-surface2/60 text-mist hover:border-arcana/60 hover:bg-surface2 hover:text-white",
                                 )}
                               >
-                                {opsi.label}
+                                <span
+                                  className={cn(
+                                    "grid h-6 w-6 shrink-0 place-items-center rounded-lg border text-xs font-bold",
+                                    terpilih
+                                      ? "border-aurum bg-aurum text-void"
+                                      : "border-line bg-surface2 text-mist",
+                                  )}
+                                  aria-hidden
+                                >
+                                  {i + 1}
+                                </span>
+                                <span>{opsi.label}</span>
                               </button>
                             );
                           })}
@@ -334,8 +332,19 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
 
                         {soal.bebas ? (
                           <div className="mt-5 space-y-3 border-t border-line pt-5">
+                            <div className="flex items-center gap-3">
+                              <span
+                                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-line bg-surface2 text-xs text-mist"
+                                aria-hidden
+                              >
+                                ✎
+                              </span>
+                              <p className="text-xs font-semibold uppercase tracking-wider text-mist">
+                                Atau jawabanmu sendiri
+                              </p>
+                            </div>
                             <Input
-                              label="Atau tulis dengan kata-katamu sendiri"
+                              label="Tulis dengan kata-katamu sendiri"
                               value={teksBebas}
                               maxLength={200}
                               placeholder="mis. ingin lebih konsisten berolahraga"
@@ -356,13 +365,15 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
                               >
                                 Pakai jawaban ini
                               </Button>
-                              <Button
-                                variant="ghost"
-                                className="flex-1"
-                                onClick={() => jawab("")}
-                              >
-                                Lewati
-                              </Button>
+                              {soal.optional ? (
+                                <Button
+                                  variant="ghost"
+                                  className="flex-1"
+                                  onClick={() => jawab("")}
+                                >
+                                  Lewati
+                                </Button>
+                              ) : null}
                             </div>
                           </div>
                         ) : null}
@@ -387,54 +398,21 @@ export function OnboardingFlow({ namaAwal = "" }: { namaAwal?: string }) {
               </motion.section>
             ) : null}
 
+            {/* ── Analisis AI ────────────────────────────────────────────── */}
             {langkah === "analisis" ? (
-              <motion.section
+              <motion.div
                 key="analisis"
                 initial={MASUK}
                 animate={{ opacity: 1, y: 0 }}
                 exit={KELUAR}
                 transition={TRANSISI}
-                className="flex w-full flex-col items-center gap-5 text-center"
+                className="w-full"
               >
-                {galat ? (
-                  <>
-                    <p className="text-sm text-raga">{galat}</p>
-                    <Button size="lg" onClick={() => void selesaikan(jawaban)}>
-                      Coba lagi
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <motion.span
-                      className="grid h-20 w-20 place-items-center rounded-3xl border border-arcana/40 bg-surface2/70 text-3xl text-aurum"
-                      animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.05, 1] }}
-                      transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                      aria-hidden
-                    >
-                      ✦
-                    </motion.span>
-                    <h1 className="text-xl font-bold text-white sm:text-2xl">
-                      The Arbiter sedang membaca jawabanmu…
-                    </h1>
-                    <p className="max-w-sm text-sm text-mist">
-                      Ia menimbang sifat, dimensi hidup, dan rasi bintangmu untuk menentukan
-                      arketipe dan titik awal perjalananmu.
-                    </p>
-                    <span className="flex gap-1.5" aria-hidden>
-                      {[0, 1, 2].map((i) => (
-                        <motion.span
-                          key={i}
-                          className="h-1.5 w-1.5 rounded-full bg-aurum"
-                          animate={{ opacity: [0.25, 1, 0.25], y: [0, -4, 0] }}
-                          transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
-                        />
-                      ))}
-                    </span>
-                  </>
-                )}
-              </motion.section>
+                <LayarMenungguAI galat={galat} onCoba={() => void selesaikan(jawaban)} />
+              </motion.div>
             ) : null}
 
+            {/* ── Hasil ──────────────────────────────────────────────────── */}
             {langkah === "hasil" && hasil ? (
               <motion.section
                 key="hasil"

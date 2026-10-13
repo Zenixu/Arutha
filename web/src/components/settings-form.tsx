@@ -20,15 +20,22 @@ export function SettingsForm() {
   const queryClient = useQueryClient();
   const push = useToast((s) => s.push);
 
+  const [nama, setNama] = useState(me.data.name ?? "");
   const [username, setUsername] = useState(me.data.username);
   const [saving, setSaving] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const dirty = username.trim() !== me.data.username;
+  const dirty =
+    nama.trim() !== (me.data.name ?? "") || username.trim() !== me.data.username;
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
+    const namaBaru = nama.trim();
     const next = username.trim();
+    if (namaBaru.length < 2) {
+      push({ kind: "error", title: "Nama terlalu pendek", desc: "Minimal 2 karakter." });
+      return;
+    }
     if (next.length < 3) {
       push({ kind: "error", title: "Username terlalu pendek", desc: "Minimal 3 karakter." });
       return;
@@ -36,7 +43,7 @@ export function SettingsForm() {
 
     setSaving(true);
     try {
-      await api.updateMe({ username: next });
+      await api.updateMe({ name: namaBaru, username: next });
       queryClient.invalidateQueries({ queryKey: meKey });
       push({ kind: "success", title: "Profil tersimpan", desc: "Nama karaktermu berhasil diperbarui." });
     } catch (error) {
@@ -68,15 +75,20 @@ export function SettingsForm() {
         <h2 className="text-sm font-semibold text-white">Profil Karakter</h2>
         <p className="mt-1 text-xs text-mist">Nama ini tampil di seluruh halaman Arutha.</p>
 
-        <form onSubmit={handleSave} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Input
-              label="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              hint="Minimal 3 karakter."
-            />
-          </div>
+        <form onSubmit={handleSave} className="mt-4 space-y-3">
+          <Input
+            label="Nama panggilan"
+            value={nama}
+            maxLength={60}
+            onChange={(e) => setNama(e.target.value)}
+            hint="Nama ini yang tampil di seluruh halaman Arutha."
+          />
+          <Input
+            label="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            hint="Pegangan unik akunmu, minimal 3 karakter."
+          />
           <Button type="submit" loading={saving} disabled={!dirty}>
             <Check className="h-4 w-4" />
             Simpan

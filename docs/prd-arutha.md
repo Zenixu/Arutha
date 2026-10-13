@@ -976,6 +976,10 @@ Kerangka yang disarankan:
 | 24 | Data dunia Arutha | **Sumber kebenaran tunggal di server**: 5 berkas JSON (`zodiacs`, `archetypes`, `talents`, `tarot`, `codex`) ditanam ke biner Go lewat `//go:embed` dan dibuka dengan **`GET /codex`**; klien **tidak** menggandakan data | Web dan Android memakai data yang sama persis; tidak ada salinan yang bisa berbeda |
 | 25 | Analisis perkenalan tahan gagal | Prompt **memaksa JSON murni**; bila model menulis penalaran panjang, ada **percobaan kedua** dengan perintah lebih tegas + **pengambil objek JSON terakhir** yang tahan teks pembungkus; cache **hanya** menyimpan jawaban yang bentuknya sudah benar; selalu tersedia **cadangan hasil hitungan sendiri** sehingga pengguna tidak pernah gagal di layar akhir | Model gratis kadang menulis penalaran sampai jatah token habis — pengguna tetap mendapat hasil, apa pun keadaan penyedia AI |
 | 26 | Warna arketipe di web | Kelas warna ditulis di `web/src/lib/archetype-style.ts` (dipetakan per golongan), bukan dibaca dari berkas data di paket backend | Tailwind hanya memindai berkas di dalam proyek web; berkas data di luar proyek tidak akan menghasilkan kelasnya saat build |
+| 27 | Tiga pilihan + satu jawaban sendiri | Setiap dari 10 pertanyaan perkenalan punya **tiga pilihan siap-pakai bernomor (1, 2, 3)** plus **satu kolom menulis jawaban sendiri**; pertanyaan terakhir bersifat opsional (boleh dilewati) | Pengisian tetap cepat untuk yang ingin langsung, tapi tidak memaksa pengguna memilih jawaban yang tidak mewakilinya |
+| 28 | Nama + tanggal lahir satu langkah | Nama panggilan dan tanggal lahir diisi **dalam satu panel**; keduanya **juga diminta di formulir daftar email & kata sandi**, sehingga pengguna manual dan pengguna Google **langsung masuk ke 10 pertanyaan** tanpa mengulang | Menghilangkan satu layar yang tidak perlu; `birth_date` & `name` ikut dikirim di respons autentikasi supaya klien tahu langkah mana yang sudah terisi |
+| 29 | Layar tunggu analisis yang menghibur | Saat AI bekerja, tampil **tahap pemrosesan yang sesuai alur nyata di server** (membaca jawaban → sifat → dimensi → rasi bintang → arketipe) dengan centang, **penghitung detik**, penjelasan bahwa prosesnya di server (bukan masalah sinyal), dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) | Analisis 5–20 detik mudah disalahartikan sebagai aplikasi menggantung atau sinyal buruk; tahap terakhir ditahan sampai server benar-benar menjawab |
+| 30 | Nama tampil = nama panggilan | Seluruh halaman menampilkan **`name`** (lewat `web/src/lib/identity.ts`), bukan `username`; `username` dibuat otomatis dari email saat mendaftar manual dan tetap bisa diubah bersama nama di halaman Pengaturan | `username` hasil bentukan email tidak enak dibaca; nama panggilan yang dipilih pengguna jauh lebih ramah |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1052,14 +1056,23 @@ Perkenalan Arutha dibuat **seperti pembukaan game**: singkat, beranimasi, dan se
 
 **Urutan langkahnya:**
 
-1. **Nama panggilan** — satu kolom, langsung lanjut.
-2. **Tanggal lahir** — dipakai untuk menentukan **rasi bintang** (dihitung di server, jadi tidak bisa diakali dari sisi klien).
-3. **10 pertanyaan** — 8 pertanyaan sifat (4 pasangan), 1 pertanyaan dimensi hidup, dan 1 pertanyaan tujuan 90 hari. **Setiap pertanyaan punya jawaban siap-pakai**, jadi bisa dijawab cepat; tetap ada **opsi "isi sendiri"** bagi yang ingin bercerita.
+1. **Tentang dirimu** — **nama panggilan dan tanggal lahir diisi dalam satu panel**, jadi tidak ada dua layar terpisah. Tanggal lahir dipakai untuk menentukan **rasi bintang** (dihitung di server, jadi tidak bisa diakali dari sisi klien). Pengguna yang **sudah mengisi keduanya saat mendaftar** (email & kata sandi) atau yang masuk dengan **Google** langsung **melewati langkah ini** dan masuk ke pertanyaan.
+2. **10 pertanyaan** — 8 pertanyaan sifat (4 pasangan), 1 pertanyaan dimensi hidup, dan 1 pertanyaan tujuan 90 hari. **Setiap pertanyaan punya tiga pilihan siap-pakai (1, 2, 3) plus satu pilihan menulis jawaban sendiri** — jadi bisa dijawab cepat tanpa kehilangan ruang untuk bercerita.
+3. **Layar tunggu analisis** — bukan sekadar lingkaran berputar: ditampilkan **tahap pemrosesan yang sesuai dengan yang benar-benar dikerjakan AI** di server, penghitung detik, dan **slide FAQ** yang bergantian (lihat di bawah).
 4. **Layar hasil** — rasi bintang, arketipe (dari 16 tipe), lima dimensi karakter, dan **bonus XP** dari rasi bintang. Lalu tombol **"Mulai perjalanan"** menuju dasbor.
+
+**Layar tunggu yang menghibur (bukan terasa menggantung):**
+
+Analisis AI bisa memakan 5–20 detik. Supaya pengguna tidak menyangka aplikasinya bermasalah atau sinyalnya jelek, layar tunggu menampilkan:
+
+- **Tahap pemrosesan bercentang** — *membaca jawaban → menimbang empat pasangan sifat → menghitung dimensi hidup & tujuan → menyelaraskan rasi bintang → menyusun arketipe & pesan pembuka*. Tahap terakhir **ditahan sampai server benar-benar menjawab**, jadi tidak pernah "selesai" sebelum hasilnya ada.
+- **Penghitung detik + penjelasan** — "sudah berjalan N detik; proses ini dikerjakan di server Arutha, bukan masalah sinyal di perangkatmu".
+- **Slide FAQ ringan** yang bergantian tiap beberapa detik — misalnya *"Pilih bakat yang kamu butuhkan sebelum menjalankan misi"*, *"Jaga streak-mu tetap hidup"*, *"Manfaatkan buff rasi bintangmu"*, *"Raih peringkat 1"*, dan *"The Arbiter selalu siap"*.
+- **Bila analisis gagal** — muncul penjelasan + tombol *Coba analisis lagi*; jawaban sudah tersimpan sehingga pengguna tidak mengulang dari awal.
 
 **Hal-hal yang membuatnya tidak menyusahkan:**
 
-- **Progres terlihat** — penanda "Pertanyaan 3 dari 10" dan bilah kemajuan, sehingga pengguna tahu sisa langkahnya.
+- **Progres terlihat** — penanda "Langkah 2 dari 2 · Pertanyaan 3 dari 10" dan bilah kemajuan, sehingga pengguna tahu sisa langkahnya.
 - **Bisa mundur** — ada tombol kembali ke pertanyaan sebelumnya untuk mengganti jawaban.
 - **Jawaban disimpan di server** (`onboarding_answer`), jadi tidak akan ditanyakan dua kali.
 - **Tidak pernah gagal di layar akhir** — bila seluruh penyedia AI sedang sibuk, Arutha memakai **hasil hitungan sendiri** dari pola jawaban; pengguna tetap mendapat rasi bintang, arketipe, dan dimensi (dengan catatan kecil bahwa hasilnya dibaca dengan perhitungan bawaan).
@@ -1068,9 +1081,10 @@ Perkenalan Arutha dibuat **seperti pembukaan game**: singkat, beranimasi, dan se
 
 **Pintu masuknya:**
 
-- **Daftar dengan email & kata sandi** → langsung diarahkan ke perkenalan.
-- **Masuk dengan Google** → satu ketukan; bila akunnya baru, langsung masuk perkenalan; bila sudah pernah, langsung ke dasbor.
+- **Daftar dengan email & kata sandi** → kolom **nama panggilan** dan **tanggal lahir** diminta sejak awal di formulir daftar; setelah menekan *Daftar*, pengguna **langsung diarahkan ke 10 pertanyaan** (langkah "tentang dirimu" dilewati karena datanya sudah ada).
+- **Masuk dengan Google** → satu ketukan; bila akunnya baru, langsung masuk perkenalan (nama & foto diambil dari akun Google); bila sudah pernah, langsung ke dasbor.
 - **Bila pengguna melewati/menutup perkenalan** → setiap halaman terlindungi akan mengarahkannya kembali ke `/onboarding` sampai selesai, sehingga data dunia selalu terisi.
+- **Nama tampil konsisten** — yang dipakai di seluruh halaman adalah **nama panggilan**; *username* hanya pegangan akun (dibuat otomatis dari email saat mendaftar dengan email & kata sandi). Keduanya bisa diubah di halaman Pengaturan.
 
 > Catatan produk: tombol **Masuk dengan Google hanya tampil di web**. Google menolak alur masuk di dalam WebView, jadi di aplikasi Android pengguna masuk dengan **email dan kata sandi** — hasil akhirnya sama, tetap satu akun yang sama.
 
@@ -1127,5 +1141,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 |---|---|---|
 | 1.0 | 13 Oktober 2026 | PRD Arutha untuk Traspac Competition 2027 (Go + Next.js + Capacitor + multi-AI); 16 keputusan dikunci di §13.1 |
 | 1.1 | 14 Oktober 2026 | Tambah **Masuk dengan Google** (§13.1 #22), **alur perkenalan wajib** nama → tanggal lahir → 10 pertanyaan → rasi bintang & arketipe (#23), **data dunia di server** lewat `GET /codex` (#24), **analisis perkenalan tahan gagal** (#25), dan catatan warna arketipe di web (#26). Tabel `onboarding_answer` + kolom baru `arutha_user` masuk §8.2; §15.6 ditulis ulang sesuai hasil pembangunan; total **26 keputusan** terkunci |
+| 1.2 | 14 Oktober 2026 | **Tiga pilihan (1, 2, 3) + satu jawaban sendiri** di setiap pertanyaan perkenalan (#27); **nama panggilan & tanggal lahir jadi satu langkah** dan diminta juga di formulir daftar email & kata sandi sehingga pengguna manual **langsung ke pertanyaan** (#28); **layar tunggu analisis AI** dengan tahap pemrosesan bercentang, penghitung detik, dan slide FAQ (#29); **nama tampil = nama panggilan** di seluruh halaman (#30). `CreateUser` menyimpan nama & tanggal lahir, `UpdateProfile` mengubah nama + username, §15.6 diperbarui; total **30 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

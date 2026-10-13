@@ -1,6 +1,6 @@
 -- name: CreateUser :one
-INSERT INTO arutha_user (username, email, password_hash)
-VALUES ($1, $2, $3)
+INSERT INTO arutha_user (username, email, password_hash, name, birth_date)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetUserByEmail :one
@@ -9,9 +9,9 @@ SELECT * FROM arutha_user WHERE email = $1;
 -- name: GetUserByID :one
 SELECT * FROM arutha_user WHERE id = $1;
 
--- name: UpdateUsername :one
+-- name: UpdateProfile :one
 UPDATE arutha_user
-SET username = $2, updated_at = now()
+SET username = $2, name = $3, updated_at = now()
 WHERE id = $1
 RETURNING *;
 

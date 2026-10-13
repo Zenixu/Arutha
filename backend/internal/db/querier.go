@@ -57,7 +57,7 @@ type Querier interface {
 	SetQuestXP(ctx context.Context, arg SetQuestXPParams) (AruthaQuestLog, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	UpdateCharacterStats(ctx context.Context, arg UpdateCharacterStatsParams) (CharacterProfile, error)
-	UpdateUsername(ctx context.Context, arg UpdateUsernameParams) (AruthaUser, error)
+	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
 }
 

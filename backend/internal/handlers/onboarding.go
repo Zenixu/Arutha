@@ -20,10 +20,11 @@ import (
 
 // ── 10 pertanyaan onboarding ────────────────────────────────────────────────
 //
+// Semua pertanyaan memakai pola yang sama supaya seragam dan cepat dijawab:
+// TIGA pilihan siap pakai (1, 2, 3) plus SATU pilihan menulis jawaban sendiri.
 // Delapan pertanyaan pertama memetakan kecenderungan pribadi (empat pasangan
 // sifat), lalu satu pertanyaan tentang dimensi hidup, dan satu pertanyaan
-// terbuka tentang tujuan 90 hari ke depan. Semuanya punya jawaban siap pakai
-// supaya pengisian cepat, dan tetap menerima jawaban tulisan sendiri.
+// tentang tujuan 90 hari ke depan.
 
 type pilihanJawaban struct {
 	Value string `json:"value"`
@@ -36,86 +37,106 @@ type pertanyaan struct {
 	Hint      string           `json:"hint,omitempty"`
 	Dimension string           `json:"dimension,omitempty"`
 	Bebas     bool             `json:"bebas"`
+	Optional  bool             `json:"optional,omitempty"`
 	Options   []pilihanJawaban `json:"options"`
 }
 
 // pertanyaanOnboarding adalah daftar baku 10 pertanyaan.
+//
+// Pada pertanyaan sifat (q1–q8), dua pilihan condong ke satu kutub dan satu
+// pilihan ke kutub pasangannya; pasangan pertanyaan ganjil–genap dibalik supaya
+// kedua kutub mendapat jumlah pilihan yang seimbang.
 var pertanyaanOnboarding = []pertanyaan{
 	{
-		ID:   "q1",
-		Text: "Akhir pekan yang benar-benar mengisi ulang energimu adalah…",
+		ID:    "q1",
+		Text:  "Akhir pekan yang benar-benar mengisi ulang energimu adalah…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "e", Label: "Berkumpul dan mengobrol dengan banyak orang"},
+			{Value: "e", Label: "Ikut acara atau kegiatan bersama teman"},
 			{Value: "i", Label: "Menikmati waktu tenang untuk diri sendiri"},
 		},
 	},
 	{
-		ID:   "q2",
-		Text: "Saat ada masalah besar, hal pertama yang kamu lakukan…",
+		ID:    "q2",
+		Text:  "Saat ada masalah besar, hal pertama yang kamu lakukan…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "e", Label: "Menceritakannya kepada orang yang kamu percaya"},
 			{Value: "i", Label: "Merenung dulu dan menyusun jalan keluarnya sendiri"},
+			{Value: "i", Label: "Menuliskannya untuk merapikan pikiran sendiri"},
 		},
 	},
 	{
-		ID:   "q3",
-		Text: "Kamu lebih mudah percaya pada…",
+		ID:    "q3",
+		Text:  "Kamu lebih mudah percaya pada…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "s", Label: "Fakta, angka, dan pengalaman nyata"},
+			{Value: "s", Label: "Bukti yang bisa kamu lihat dan uji sendiri"},
 			{Value: "n", Label: "Intuisi dan kemungkinan yang belum terjadi"},
 		},
 	},
 	{
-		ID:   "q4",
-		Text: "Cara belajarmu paling cepat lewat…",
+		ID:    "q4",
+		Text:  "Cara belajarmu paling cepat lewat…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "s", Label: "Langkah praktis yang jelas dan berurutan"},
 			{Value: "n", Label: "Gambaran besar dulu, detailnya menyusul"},
+			{Value: "n", Label: "Membandingkan banyak contoh lalu menyimpulkan polanya"},
 		},
 	},
 	{
-		ID:   "q5",
-		Text: "Temanmu curhat soal masalahnya. Reaksimu…",
+		ID:    "q5",
+		Text:  "Temanmu curhat soal masalahnya. Reaksimu…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "t", Label: "Membantu mencari jalan keluar yang paling masuk akal"},
+			{Value: "t", Label: "Membedah masalahnya sampai akar penyebabnya jelas"},
 			{Value: "f", Label: "Menemani perasaannya dulu, solusi belakangan"},
 		},
 	},
 	{
-		ID:   "q6",
-		Text: "Keputusan penting bagimu lebih sering ditentukan oleh…",
+		ID:    "q6",
+		Text:  "Keputusan penting bagimu lebih sering ditentukan oleh…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "t", Label: "Logika dan bukti yang bisa diukur"},
 			{Value: "f", Label: "Nilai pribadi dan dampaknya bagi orang lain"},
+			{Value: "f", Label: "Perasaan hati setelah membayangkan akibatnya bagi semua orang"},
 		},
 	},
 	{
-		ID:   "q7",
-		Text: "Rencana harianmu biasanya…",
+		ID:    "q7",
+		Text:  "Rencana harianmu biasanya…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "j", Label: "Sudah tersusun rapi sebelum hari dimulai"},
+			{Value: "j", Label: "Ada daftar prioritas yang kamu pegang sepanjang hari"},
 			{Value: "p", Label: "Mengalir mengikuti situasi yang ada"},
 		},
 	},
 	{
-		ID:   "q8",
-		Text: "Menjelang tenggat waktu, kamu…",
+		ID:    "q8",
+		Text:  "Menjelang tenggat waktu, kamu…",
+		Bebas: true,
 		Options: []pilihanJawaban{
 			{Value: "j", Label: "Sudah selesai jauh sebelum waktunya"},
 			{Value: "p", Label: "Justru paling fokus saat waktu hampir habis"},
+			{Value: "p", Label: "Mengerjakan bagian yang paling menarik dulu, sisanya menyesuaikan"},
 		},
 	},
 	{
 		ID:        "q9",
 		Text:      "Bagian hidup mana yang paling ingin kamu rapikan tahun ini?",
-		Hint:      "Pilih satu yang paling terasa mendesak.",
+		Hint:      "Pilih satu yang paling terasa mendesak, atau tulis sendiri.",
 		Dimension: "pilih-dimensi",
+		Bebas:     true,
 		Options: []pilihanJawaban{
 			{Value: "jiwa", Label: "Ketenangan batin & kejernihan pikiran"},
 			{Value: "raga", Label: "Kesehatan & kebugaran tubuh"},
 			{Value: "harta", Label: "Keuangan & kemandirian"},
-			{Value: "ilmu", Label: "Pengetahuan & keterampilan"},
-			{Value: "karma", Label: "Hubungan baik & manfaat untuk orang lain"},
 		},
 	},
 	{
@@ -124,11 +145,10 @@ var pertanyaanOnboarding = []pertanyaan{
 		Hint:      "Pilih salah satu, atau tulis dengan kata-katamu sendiri.",
 		Dimension: "tujuan",
 		Bebas:     true,
+		Optional:  true,
 		Options: []pilihanJawaban{
-			{Value: "raga", Label: "Tubuh terasa lebih sehat dan bertenaga"},
-			{Value: "harta", Label: "Keuangan lebih tertata dan aman"},
 			{Value: "ilmu", Label: "Menguasai keterampilan baru yang berguna"},
-			{Value: "jiwa", Label: "Pikiran lebih tenang dan fokus"},
+			{Value: "harta", Label: "Keuangan lebih tertata dan aman"},
 			{Value: "karma", Label: "Hubungan dengan orang sekitar lebih hangat"},
 		},
 	},
@@ -250,7 +270,7 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 		jawaban[kunci] = nilai
 	}
 	for _, q := range pertanyaanOnboarding {
-		if q.ID == "q10" {
+		if q.Optional {
 			continue // pertanyaan terbuka, boleh dikosongkan
 		}
 		if jawaban[q.ID] == "" {

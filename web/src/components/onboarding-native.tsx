@@ -24,5 +24,5 @@ export function OnboardingNative() {
 
   if (!me || sudahKenalan) return null;
 
-  return <OnboardingFlow namaAwal={me.name ?? ""} />;
+  return <OnboardingFlow namaAwal={me.name ?? ""} lahirAwal={me.birth_date ?? ""} />;
 }

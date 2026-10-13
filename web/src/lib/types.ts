@@ -71,6 +71,8 @@ export interface OnboardingQuestion {
   dimension?: string;
   /** `true` = boleh dijawab dengan tulisan sendiri. */
   bebas: boolean;
+  /** `true` = boleh dilewati (dikosongkan). */
+  optional?: boolean;
   options: OnboardingOption[];
 }
 

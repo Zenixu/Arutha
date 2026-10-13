@@ -14,6 +14,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { namaTampil } from "@/lib/identity";
 import { cn, levelProgress } from "@/lib/utils";
 import { useToast } from "./toast";
 import { Progress } from "./ui/progress";
@@ -101,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <LevelRing level={me.data.level} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-white">{me.data.username}</p>
+              <p className="truncate text-sm font-semibold text-white">{namaTampil(me.data)}</p>
               <p className="text-[11px] text-mist">
                 <Term name="level" /> {me.data.level}
               </p>
@@ -136,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
               <span className="text-sm text-mist">
-                Selamat kembali, <span className="font-semibold text-white">{me.data.username}</span>
+                Selamat kembali, <span className="font-semibold text-white">{namaTampil(me.data)}</span>
               </span>
             </div>
 

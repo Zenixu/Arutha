@@ -97,14 +97,40 @@ Cara memperbaiki:
 > karena alurnya memakai ID token (tanpa pengalihan halaman). Isi bagian itu hanya bila
 > Anda memakai alur pengalihan, mis. callback Supabase Auth.
 
-### Perkenalan (onboarding)
-Setiap pengguna baru melewati alur **nama → tanggal lahir → 10 pertanyaan → hasil**:
+#### Bila muncul "Cross-Origin-Opener-Policy policy would block the window.postMessage call. cv @ client:395"
 
-- **Tanggal lahir** → rasi bintang dihitung **di server** (12 rasi dipetakan ke 5 dimensi, bonus XP 10%).
-- **10 pertanyaan** (8 sifat + 1 dimensi hidup + 1 tujuan 90 hari) → dinilai AI menjadi **arketipe** (16 tipe) + skor lima dimensi.
+Ini **peringatan (warning), bukan error** — dan **bukan berasal dari kode Arutha**.
+
+Penjelasannya:
+
+- Label `client:395` menunjuk ke berkas `client` milik **Google Identity Services**
+  (`https://accounts.google.com/gsi/client`), tepatnya baris 395. Jadi pesannya datang
+  dari skrip Google, bukan dari berkas Arutha.
+- Tombol Google Arutha memakai **GIS resmi**, yang merender tombolnya di dalam
+  **iframe** `accounts.google.com/gsi/button`. GIS berkomunikasi dengan iframe itu lewat
+  `window.postMessage`; ketika peramban menilai komunikasi lintas-origin itu bisa
+  terhalang kebijakan **COOP**, Chrome menuliskan peringatan tersebut.
+- **Arutha sendiri tidak mengirim header COOP/COEP sama sekali.** `web/next.config.ts`
+  tidak menyetel header apa pun; `curl -D - http://localhost:3000/register` tidak
+  memuat satu pun header `cross-origin-*`, dan `window.crossOriginIsolated` bernilai
+  `false`. Yang punya kebijakan COOP adalah halaman Google, bukan halaman Arutha.
+- **Tidak menghalangi masuk.** Masuk dengan Google tetap berjalan; yang benar-benar
+  menggagalkan proses adalah origin yang belum terdaftar (bagian di atas).
+- **Jangan "memperbaiki" dengan menambahkan header COOP ke Arutha.** Justru itu yang
+  bisa memutus hubungan jendela dan membuat tombol Google gagal bekerja. Peringatan ini
+  aman diabaikan dan biasanya hilang sendiri setelah origin terdaftar dengan benar.
+
+### Perkenalan (onboarding)
+Setiap pengguna baru melewati alur **tentang dirimu → 10 pertanyaan → analisis AI → hasil**:
+
+- **Tentang dirimu** — **nama panggilan & tanggal lahir dalam satu panel**. Tanggal lahir → rasi bintang dihitung **di server** (12 rasi dipetakan ke 5 dimensi, bonus XP 10%). Kalau keduanya sudah diisi saat mendaftar (atau masuk lewat Google), langkah ini **dilewati** dan pengguna langsung masuk ke pertanyaan.
+- **10 pertanyaan** (8 sifat + 1 dimensi hidup + 1 tujuan 90 hari) → dinilai AI menjadi **arketipe** (16 tipe) + skor lima dimensi. Setiap pertanyaan punya **tiga pilihan siap-pakai (1, 2, 3) plus satu kolom jawaban sendiri**; pertanyaan terakhir boleh dilewati.
+- **Layar tunggu analisis** menampilkan **tahap pemrosesan AI yang bercentang**, penghitung detik, dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) supaya waktu tunggu tidak terasa seperti aplikasi menggantung.
 - Jawaban disimpan di tabel **`onboarding_answer`**; hasilnya tampil kembali di panel **Identitas** pada `/profile`.
 - Bila seluruh penyedia AI sedang sibuk, Arutha memakai **perhitungan bawaannya sendiri** agar pengguna tetap mendapat hasil.
 - Selama `onboarded` masih `false`, halaman terlindungi otomatis mengarahkan ke **`/onboarding`**.
+
+> **Nama tampil:** yang dipakai di seluruh halaman adalah **nama panggilan**. `username` hanya pegangan akun — saat mendaftar dengan email & kata sandi, username dibuat otomatis dari email. Keduanya bisa diubah di `/settings`.
 
 ### Aplikasi Android
 Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
@@ -169,10 +195,16 @@ ada di server — aplikasi tidak pernah memegangnya.
       resmi di halaman masuk/daftar (hanya web; Android memakai email & kata sandi), ID token
       diverifikasi **di server**, akun Google lama/email terdaftar/akun baru ditangani terpisah,
       dan `password_hash` menjadi NULLABLE untuk akun Google. Pengguna baru langsung masuk alur
-      **nama → tanggal lahir → 10 pertanyaan → rasi bintang + arketipe**; data dunia Arutha
+      **tentang dirimu → 10 pertanyaan → analisis AI → rasi bintang + arketipe**; data dunia Arutha
       (12 rasi, 16 arketipe, bakat, tarot, codex) kini **satu sumber di server** lewat
       `GET /codex`. Lolos `gofmt`, `go vet`, `go test`, `pnpm lint`, `pnpm build`, dan
       uji alur penuh lewat peramban.
+- [x] **Penyempurnaan Perkenalan**: **nama panggilan + tanggal lahir dalam satu langkah** dan
+      diminta juga di formulir daftar email & kata sandi (sehingga pengguna manual **langsung ke
+      pertanyaan**), **tiga pilihan bernomor (1, 2, 3) + satu jawaban sendiri** di setiap
+      pertanyaan, **layar tunggu analisis AI** dengan tahap pemrosesan bercentang + penghitung
+      detik + **slide FAQ**, serta **nama tampil memakai nama panggilan** (bukan username hasil
+      bentukan email) di seluruh halaman. Terbukti end-to-end lewat peramban.
 - [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
 - [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
       diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
@@ -186,8 +218,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 | Path | Isi |
 |---|---|
 | `/` | Beranda: penjelasan lima dimensi, fitur, cara kerja |
-| `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja) |
-| `/onboarding` | Perkenalan: nama → tanggal lahir → 10 pertanyaan → rasi bintang & arketipe |
+| `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
+| `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
 | `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI" |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi, keadaan mesin AI |
