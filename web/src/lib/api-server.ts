@@ -1,0 +1,85 @@
+import { cookies } from "next/headers";
+import { ACCESS_COOKIE, API_URL } from "./session";
+import type { CharacterStats, Me, Quest, QuestType, StatHistoryEntry } from "./types";
+
+/** Error dari backend Go saat dipanggil dari sisi server. */
+export class ServerApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ServerApiError";
+  }
+}
+
+/** Ambil access token dari cookie httpOnly. */
+export async function getAccessToken(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(ACCESS_COOKIE)?.value ?? null;
+}
+
+/** GET ke backend Go memakai access token. */
+export async function goGet<T>(path: string, token: string | null): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new ServerApiError(res.status, data?.error ?? "Gagal memuat data dari server");
+  }
+  return (await res.json()) as T;
+}
+
+/** Profil pengguna + karakter. `null` bila belum masuk. */
+export async function fetchMe(): Promise<Me | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<Me>("/me", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Daftar misi pengguna (opsional difilter per jenis). */
+export async function fetchQuests(type?: QuestType): Promise<Quest[]> {
+  const token = await getAccessToken();
+  if (!token) return [];
+  try {
+    const data = await goGet<{ quests: Quest[] | null }>(
+      `/quests${type ? `?type=${type}` : ""}`,
+      token,
+    );
+    return data.quests ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Nilai lima dimensi. */
+export async function fetchStats(): Promise<CharacterStats | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<CharacterStats>("/stats", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Riwayat perubahan stat (untuk grafik perkembangan). */
+export async function fetchStatsHistory(limit = 30): Promise<StatHistoryEntry[]> {
+  const token = await getAccessToken();
+  if (!token) return [];
+  try {
+    const data = await goGet<{ history: StatHistoryEntry[] | null }>(
+      `/stats/history?limit=${limit}`,
+      token,
+    );
+    return data.history ?? [];
+  } catch {
+    return [];
+  }
+}

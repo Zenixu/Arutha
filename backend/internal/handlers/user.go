@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -23,14 +24,22 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "profil karakter tidak ditemukan")
 	}
+
+	// Aturan hari yang sama persis dengan ClaimStreak (dihitung dalam UTC),
+	// supaya klien tahu tombol klaim streak masih tersedia atau tidak.
+	today := time.Now().UTC().Format("2006-01-02")
+	streakClaimedToday := user.LastActive.Valid &&
+		user.LastActive.Time.UTC().Format("2006-01-02") == today
+
 	return c.JSON(fiber.Map{
-		"id":       uuidString(user.ID),
-		"username": user.Username,
-		"email":    user.Email,
-		"role":     user.Role,
-		"level":    user.Level,
-		"xp":       user.Xp,
-		"streak":   user.Streak,
+		"id":                   uuidString(user.ID),
+		"username":             user.Username,
+		"email":                user.Email,
+		"role":                 user.Role,
+		"level":                user.Level,
+		"xp":                   user.Xp,
+		"streak":               user.Streak,
+		"streak_claimed_today": streakClaimedToday,
 		"character": fiber.Map{
 			"jiwa":  profile.Jiwa,
 			"raga":  profile.Raga,

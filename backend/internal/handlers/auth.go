@@ -43,6 +43,9 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat profil karakter")
 	}
 
+	// Misi bawaan agar pengguna baru langsung punya langkah pertama.
+	h.seedStarterQuests(c.Context(), user.ID)
+
 	return h.issueTokens(c, fiber.StatusCreated, user)
 }
 

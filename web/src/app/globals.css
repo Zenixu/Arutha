@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* ── Tema Arutha ──────────────────────────────────────────────
+   Palet "dark fantasy": latar malam, aksen emas (aurum) & violet (arcana). */
+@theme {
+  --color-void: #0a0913;
+  --color-void2: #0f0d1e;
+  --color-surface: #16132b;
+  --color-surface2: #1e1a3a;
+  --color-line: #2e2856;
+  --color-mist: #a8a3cc;
+  --color-aurum: #f2c85b;
+  --color-aurum2: #d9a12c;
+  --color-arcana: #8b5cf6;
+  --color-arcana2: #6d3ff0;
+
+  --color-jiwa: #a78bfa;
+  --color-raga: #fb7185;
+  --color-harta: #fbbf24;
+  --color-ilmu: #38bdf8;
+  --color-karma: #34d399;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-xl2: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-color: var(--color-void);
+    color: #ece9ff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-arcana) 55%, transparent);
+  }
+  *:focus-visible {
+    outline: 2px solid var(--color-aurum);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-void);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border-radius: 999px;
+    border: 2px solid var(--color-void);
+  }
+}
+
+/* ── Utilitas komponen ─────────────────────────────────────── */
+@layer components {
+  .aurora {
+    background:
+      radial-gradient(60% 55% at 12% 0%, color-mix(in oklab, var(--color-arcana) 30%, transparent), transparent 70%),
+      radial-gradient(55% 50% at 92% 8%, color-mix(in oklab, var(--color-aurum) 18%, transparent), transparent 72%),
+      radial-gradient(70% 60% at 50% 110%, color-mix(in oklab, var(--color-arcana2) 22%, transparent), transparent 70%);
+  }
+  .panel {
+    background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-xl2);
+    backdrop-filter: blur(10px);
+  }
+  .panel-glow {
+    box-shadow:
+      0 1px 0 0 color-mix(in oklab, white 6%, transparent) inset,
+      0 18px 40px -24px color-mix(in oklab, var(--color-arcana) 60%, transparent);
+  }
+  .gold-text {
+    background: linear-gradient(100deg, var(--color-aurum), #fff3cf 45%, var(--color-aurum2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* ── Animasi ───────────────────────────────────────────────── */
+@keyframes arutha-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes arutha-pulse-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes arutha-shimmer {
+  0% { background-position: -160% 0; }
+  100% { background-position: 260% 0; }
+}
+@keyframes arutha-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.anim-float { animation: arutha-float 6s ease-in-out infinite; }
+.anim-glow { animation: arutha-pulse-glow 3.2s ease-in-out infinite; }
+.anim-rise { animation: arutha-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--color-aurum) 45%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: arutha-shimmer 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-glow, .anim-rise, .shimmer { animation: none !important; }
+}
