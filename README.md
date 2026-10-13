@@ -58,6 +58,31 @@ Bila `GOOGLE_CLIENT_ID` kosong, endpoint `/auth/google` menjawab `503` dan tombo
 ditampilkan. Di **Android** tombol Google sengaja **tidak** ditampilkan (Google menolak alur
 masuk di dalam WebView) — pengguna Android masuk dengan email & kata sandi.
 
+#### Bila muncul "Akses diblokir: Error Otorisasi — no registered origin — Error 401: invalid_client"
+
+Pesan itu **bukan** kesalahan kode. Artinya Client ID sudah benar dan dikenal Google,
+tetapi **origin halaman web belum didaftarkan** di daftar izin Client ID tersebut.
+
+Cara memperbaiki:
+
+1. Buka [Google Cloud Console](https://console.cloud.google.com/apis/credentials) →
+   **APIs & Services → Credentials** (di tampilan baru: **Google Auth Platform → Clients**).
+2. Pastikan Anda berada di proyek yang **memiliki** Client ID itu — nomor proyeknya
+   terlihat di awal Client ID (mis. `963333299098-…`).
+3. Klik OAuth 2.0 Client ID yang dipakai aplikasi.
+4. Pada bagian **Authorized JavaScript origins** → **ADD URI**, tambahkan:
+   - `http://localhost:3000` — wajib untuk pengembangan lokal
+   - `http://127.0.0.1:3000` — bila halaman dibuka lewat `127.0.0.1`
+   - `http://192.168.x.x:3000` — bila diuji dari HP di jaringan yang sama
+5. **Save**, tunggu sekitar 5 menit, lalu muat ulang halaman dengan **Ctrl+Shift+R**
+   (peramban menyimpan konfigurasi Google Identity Services yang lama).
+6. Bila **OAuth consent screen** masih berstatus **Testing**, tambahkan juga akun Google
+   yang dipakai untuk menguji ke daftar **Test users** — kalau tidak, akan muncul
+   "Akses diblokir: Arutha belum diverifikasi".
+
+> Bagian **Authorized redirect URIs** tidak perlu diisi untuk tombol Google Arutha,
+> karena alurnya memakai ID token (tanpa pengalihan halaman).
+
 ### Perkenalan (onboarding)
 Setiap pengguna baru melewati alur **nama → tanggal lahir → 10 pertanyaan → hasil**:
 
