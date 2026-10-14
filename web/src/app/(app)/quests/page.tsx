@@ -31,7 +31,7 @@ export default async function QuestsPage() {
 
       <QuestsView initial={quests} />
 
-      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="misi" />
     </div>
   );

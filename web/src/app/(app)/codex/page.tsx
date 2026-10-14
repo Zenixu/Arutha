@@ -13,7 +13,7 @@ export default async function CodexPage() {
     <>
       <CodexView initial={codex} />
 
-      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="codex" />
     </>
   );

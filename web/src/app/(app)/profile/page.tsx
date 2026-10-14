@@ -44,7 +44,7 @@ export default async function ProfilePage() {
       {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />
 
-      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="karakter" />
     </div>
   );

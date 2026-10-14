@@ -1,5 +1,5 @@
 -- Arutha — jatah misi AI harian, misi tambahan, dan tutorial per halaman
--- (keputusan #70–#73 di PRD)
+-- (keputusan #70–#74 di PRD)
 
 -- ── Asal-usul misi ────────────────────────────────────────
 -- 'starter' misi bawaan saat pertama masuk, 'ai' misi buatan AI (tombol

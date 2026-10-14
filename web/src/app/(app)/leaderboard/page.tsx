@@ -24,7 +24,7 @@ export default async function LeaderboardPage() {
 
       <LeaderboardView initial={papan} />
 
-      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="peringkat" />
     </div>
   );

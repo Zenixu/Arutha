@@ -33,7 +33,7 @@ type Langkah = {
 };
 
 /**
- * Langkah tutorial untuk SETIAP halaman (keputusan #73).
+ * Langkah tutorial untuk SETIAP halaman (keputusan #74).
  *
  * Dulu hanya dasbor yang punya perkenalan; halaman lain dibuka tanpa penjelasan
  * apa pun. Sekarang tiap halaman memperkenalkan bagiannya sendiri — dan hanya

@@ -76,10 +76,10 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"streak_claimed_today": streakClaimedToday,
 		"onboarded":            row.OnboardedAt.Valid,
 		"tutorial_done":        row.TutorialAt.Valid,
-		// Tutorial per halaman (keputusan #73): setiap halaman punya penandanya
+		// Tutorial per halaman (keputusan #74): setiap halaman punya penandanya
 		// sendiri, dan halaman yang belum ada di daftar ini berarti belum
 		// pernah memperkenalkan diri — itulah saat tutorialnya ditampilkan.
-		"tutorial":             petaTutorial(row.TutorialSelesai),
+		"tutorial": petaTutorial(row.TutorialSelesai),
 		// Jatah "Buat misi dengan AI" (keputusan #70). Dikirim bersama profil
 		// supaya tombolnya tahu harus aktif atau tidak tanpa permintaan
 		// tambahan ke server.
@@ -275,7 +275,7 @@ func (h *Handler) GantiNama(c *fiber.Ctx) error {
 
 // TutorialDone — tandai tutorial SATU halaman sudah dilihat (dijalani atau
 // dilewati). Dipanggil saat pengguna pertama kali membuka halaman itu
-// (keputusan #73).
+// (keputusan #74).
 //
 // Nama halaman datang dari isi permintaan; halaman yang tidak dikenal
 // diabaikan dan dianggap dashboard, sehingga penanda tidak bisa dipakai untuk

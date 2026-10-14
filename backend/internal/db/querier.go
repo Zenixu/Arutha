@@ -101,7 +101,7 @@ type Querier interface {
 	// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 	// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
 	//
-	// Penanda per halaman ada di `arutha_tutorial` (keputusan #73); kolom ini
+	// Penanda per halaman ada di `arutha_tutorial` (keputusan #74); kolom ini
 	// disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
 	// Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
@@ -192,7 +192,7 @@ type Querier interface {
 	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
 	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)
 	// Menandai tutorial SATU halaman sudah dilihat. Aman dipanggil berkali-kali:
-	// barisnya hanya dibuat sekali (keputusan #73).
+	// barisnya hanya dibuat sekali (keputusan #74).
 	TandaiTutorial(ctx context.Context, arg TandaiTutorialParams) error
 	// Membaca kartu tarot hari ini TANPA mengundi. Tidak menemukan baris berarti
 	// pengguna belum membuka kartunya hari ini.

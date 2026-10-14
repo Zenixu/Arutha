@@ -49,7 +49,7 @@ RETURNING *;
 -- Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 -- "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
 --
--- Penanda per halaman ada di `arutha_tutorial` (keputusan #73); kolom ini
+-- Penanda per halaman ada di `arutha_tutorial` (keputusan #74); kolom ini
 -- disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 UPDATE arutha_user
 SET tutorial_at = now(), updated_at = now()
@@ -58,7 +58,7 @@ RETURNING *;
 
 -- name: TandaiTutorial :exec
 -- Menandai tutorial SATU halaman sudah dilihat. Aman dipanggil berkali-kali:
--- barisnya hanya dibuat sekali (keputusan #73).
+-- barisnya hanya dibuat sekali (keputusan #74).
 INSERT INTO arutha_tutorial (user_id, halaman)
 VALUES ($1, $2)
 ON CONFLICT (user_id, halaman) DO NOTHING;
@@ -87,7 +87,7 @@ SELECT
     (SELECT count(*)::int FROM arutha_mail m
       WHERE m.user_id = u.id AND m.is_read = false)
       AS mail_belum_dibaca,
-    -- Halaman yang tutorialnya sudah dilihat (keputusan #73). Dikirim sebagai
+    -- Halaman yang tutorialnya sudah dilihat (keputusan #74). Dikirim sebagai
     -- satu larik supaya klien tahu halaman mana yang belum mengenalkan diri.
     (SELECT COALESCE(array_agg(t.halaman ORDER BY t.halaman), '{}')::text[]
        FROM arutha_tutorial t

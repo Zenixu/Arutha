@@ -124,7 +124,7 @@ SELECT
     (SELECT count(*)::int FROM arutha_mail m
       WHERE m.user_id = u.id AND m.is_read = false)
       AS mail_belum_dibaca,
-    -- Halaman yang tutorialnya sudah dilihat (keputusan #73). Dikirim sebagai
+    -- Halaman yang tutorialnya sudah dilihat (keputusan #74). Dikirim sebagai
     -- satu larik supaya klien tahu halaman mana yang belum mengenalkan diri.
     (SELECT COALESCE(array_agg(t.halaman ORDER BY t.halaman), '{}')::text[]
        FROM arutha_tutorial t
@@ -357,7 +357,7 @@ RETURNING id, username, email, password_hash, role, level, xp, streak, last_acti
 // Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 // "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
 //
-// Penanda per halaman ada di `arutha_tutorial` (keputusan #73); kolom ini
+// Penanda per halaman ada di `arutha_tutorial` (keputusan #74); kolom ini
 // disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
 	row := q.db.QueryRow(ctx, markTutorialDone, id)
@@ -433,7 +433,7 @@ type TandaiTutorialParams struct {
 }
 
 // Menandai tutorial SATU halaman sudah dilihat. Aman dipanggil berkali-kali:
-// barisnya hanya dibuat sekali (keputusan #73).
+// barisnya hanya dibuat sekali (keputusan #74).
 func (q *Queries) TandaiTutorial(ctx context.Context, arg TandaiTutorialParams) error {
 	_, err := q.db.Exec(ctx, tandaiTutorial, arg.UserID, arg.Halaman)
 	return err
