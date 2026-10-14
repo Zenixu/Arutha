@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
-import { useClaimQuest, useCompleteQuest, useQuests } from "@/hooks/use-quests";
+import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hooks/use-quests";
 import type { Quest } from "@/lib/types";
 import { QuestCard } from "./quest-card";
 import { Memuat } from "./ui/memuat";
@@ -13,6 +13,7 @@ const ORDER: Record<Quest["status"], number> = { completed: 0, active: 1, claime
 export function QuestBoard({ initial, limit = 4 }: { initial?: Quest[]; limit?: number }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
+  const lapor = useLaporQuest();
   const claim = useClaimQuest();
 
   const quests = useMemo(
@@ -43,6 +44,7 @@ export function QuestBoard({ initial, limit = 4 }: { initial?: Quest[]; limit?: 
             onComplete={(id, proof, proofImageUrl) =>
               complete.mutateAsync({ id, proof, proofImageUrl })
             }
+            onReport={(id, proof, proofImageUrl) => lapor.mutateAsync({ id, proof, proofImageUrl })}
             onClaim={claim.mutate}
             completing={complete.isPending && complete.variables?.id === quest.id}
             claiming={claim.isPending && claim.variables === quest.id}

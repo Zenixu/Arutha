@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
+	"log"
 	"math"
 	"strings"
 
@@ -12,6 +14,15 @@ import (
 	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
+
+// questDTO adalah satu misi untuk daftar di layar, lengkap dengan ringkasan
+// laporan hariannya (misi mingguan/bulanan dikerjakan bertahap).
+type questDTO struct {
+	dbgen.AruthaQuestLog
+	JumlahLaporan   int    `json:"jumlah_laporan"`
+	LaporHariIni    bool   `json:"lapor_hari_ini"`
+	LaporanTerakhir string `json:"laporan_terakhir,omitempty"`
+}
 
 // ListQuests — daftar misi pengguna (bisa difilter ?type=daily|weekly|monthly|special).
 func (h *Handler) ListQuests(c *fiber.Ctx) error {
@@ -30,7 +41,34 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil misi")
 	}
-	return c.JSON(fiber.Map{"quests": quests})
+
+	// Ringkasan seluruh laporan pengguna diambil sekali, lalu ditempelkan ke
+	// masing-masing misi — jadi daftar misi tetap hanya butuh satu perjalanan
+	// tambahan ke database, bukan satu per misi.
+	ringkas, err := h.Q.RingkasanLaporanPengguna(c.Context(), id)
+	if err != nil {
+		ringkas = nil
+	}
+	jumlahLaporan := make(map[string]int32, len(ringkas))
+	terakhirLaporan := make(map[string]string, len(ringkas))
+	for _, r := range ringkas {
+		kunci := r.QuestID.String()
+		jumlahLaporan[kunci] = r.Jumlah
+		terakhirLaporan[kunci] = r.Terakhir
+	}
+	hariIni := content.TanggalHariIni().Format("2006-01-02")
+
+	hasil := make([]questDTO, 0, len(quests))
+	for _, q := range quests {
+		kunci := q.ID.String()
+		hasil = append(hasil, questDTO{
+			AruthaQuestLog:  q,
+			JumlahLaporan:   int(jumlahLaporan[kunci]),
+			LaporHariIni:    terakhirLaporan[kunci] == hariIni,
+			LaporanTerakhir: terakhirLaporan[kunci],
+		})
+	}
+	return c.JSON(fiber.Map{"quests": hasil})
 }
 
 // Batas panjang catatan bukti misi.
@@ -67,8 +105,13 @@ type verdictBukti struct {
 //   - catatan ngasal, karangan huruf, atau tidak berhubungan dengan misi →
 //     misi TIDAK diselesaikan dan pengguna diminta menulis ulang. Inilah yang
 //     membuat misi tidak bisa ditandai selesai tanpa benar-benar dikerjakan;
-//   - mesin AI sedang tidak bisa dihubungi → misi tetap selesai dengan XP penuh,
-//     karena gangguan layanan kami tidak boleh menghambat pengguna.
+//   - ada foto yang tidak bisa diperiksa model penglihat → misi TIDAK
+//     diselesaikan, karena foto yang tak terbaca tidak boleh lolos begitu saja
+//     (foto memang opsional, jadi pengguna bisa mengirim ulang tanpa foto);
+//   - misi mingguan/bulanan wajib punya laporan harian yang cukup lebih dulu;
+//   - mesin AI sedang tidak bisa dihubungi pada jalur tanpa foto → misi tetap
+//     selesai dengan XP penuh, karena gangguan layanan kami tidak boleh
+//     menghambat pengguna.
 func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -85,6 +128,20 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	}
 	if quest.Status != "active" {
 		return fiber.NewError(fiber.StatusConflict, "misi ini sudah selesai atau sudah diklaim")
+	}
+
+	// Misi mingguan/bulanan dikerjakan bertahap: laporan harian harus cukup
+	// dulu, jadi misi jangka panjang tidak bisa dituntaskan sekali duduk.
+	if quest.MinLaporan > 0 {
+		jumlah, err := h.Q.HitungLaporan(c.Context(), dbgen.HitungLaporanParams{
+			QuestID: questID,
+			UserID:  id,
+		})
+		if err == nil && jumlah < quest.MinLaporan {
+			return fiber.NewError(fiber.StatusUnprocessableEntity, fmt.Sprintf(
+				"Misi %s dikerjakan bertahap: kirim laporan harian dulu (%d dari %d hari). Setelah laporannya cukup, misi ini baru bisa diselesaikan.",
+				labelJenis(quest.Type), jumlah, quest.MinLaporan))
+		}
 	}
 
 	var in completeRequest
@@ -104,7 +161,21 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "alamat gambar tidak valid")
 	}
 
-	verdict := h.periksaBukti(c, quest, proof, gambar != "")
+	// Penjaga pasti sebelum AI: catatan tempelan, tulisan asal-asalan, dan
+	// bukti yang pernah dipakai di misi lain ditolak tanpa menunggu penilaian
+	// model — aturannya pasti, jadi tidak bisa dibohongi.
+	if ok, pesan := periksaBuktiWajar(proof, quest.Title, quest.Description.String); !ok {
+		return tolakBukti(c, pesan)
+	}
+	if serupa, err := h.Q.CekBuktiSerupa(c.Context(), dbgen.CekBuktiSerupaParams{
+		UserID: id,
+		ID:     questID,
+		Proof:  proof,
+	}); err == nil && serupa {
+		return tolakBukti(c, "Catatan ini sudah pernah kamu pakai untuk misi lain. Ceritakan pengerjaan misi ini dengan kalimatmu sendiri.")
+	}
+
+	verdict := h.periksaBukti(c, quest, proof, gambar)
 	if !verdict.Approved {
 		// Pesannya diambil dari penilaian The Arbiter supaya pengguna tahu
 		// bagian mana yang belum meyakinkan dan misi tetap berjalan.
@@ -132,26 +203,67 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"quest": q, "verdict": verdict})
 }
 
-// periksaBukti meminta The Arbiter menilai catatan bukti penyelesaian misi.
+// tolakBukti mengembalikan penolakan bukti yang seragam, lengkap dengan
+// penilaiannya, supaya pesan di layar dan data di server selalu sama.
+func tolakBukti(c *fiber.Ctx, pesan string) error {
+	return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+		"error": pesan,
+		"verdict": verdictBukti{
+			Approved: false,
+			Feedback: pesan,
+			Provider: "aturan",
+			Sumber:   "aturan",
+		},
+	})
+}
+
+// periksaBukti meminta The Arbiter menilai bukti penyelesaian misi.
 //
-// Penilaian ini menentukan boleh-tidaknya misi diselesaikan, jadi jawabannya
-// sengaja dibuat tegas: hanya catatan yang benar-benar menggambarkan misi yang
-// lolos. Bila seluruh penyedia AI gagal dihubungi, bukti dianggap sah supaya
-// pengguna tidak tertahan oleh masalah di sisi kami.
-func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof string, adaGambar bool) verdictBukti {
+// Penilaian berlapis:
+//
+//  1. Penjaga pasti (periksaBuktiWajar) sudah menolak catatan tempelan dan
+//     tulisan asal-asalan sebelum sampai ke sini — tanpa AI sama sekali.
+//  2. The Arbiter membaca catatannya. Bila pengguna melampirkan foto, fotonya
+//     IKUT DIKIRIM ke penyedia yang bisa melihat gambar, sehingga model dapat
+//     menolak foto yang tidak ada hubungannya dengan misi.
+//  3. Bila seluruh penyedia AI gagal dihubungi, bukti dianggap sah supaya
+//     pengguna tidak tertahan oleh masalah di sisi kami.
+func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, gambar string) verdictBukti {
 	out := verdictBukti{Approved: true, Provider: "bawaan", Sumber: "bawaan"}
 
-	resp, _ := h.AI.Generate(c.Context(), ai.Request{
+	req := ai.Request{
 		System: ai.PromptVerify,
 		Messages: []ai.Message{{
 			Role:    ai.RoleUser,
-			Content: ai.VerifyPrompt(quest.Title, quest.Description.String, proof, adaGambar),
+			Content: ai.VerifyPrompt(quest.Type, quest.Title, quest.Description.String, proof, gambar != ""),
 		}},
 		MaxTokens:   400,
 		Temperature: 0.2,
 		JSON:        true,
-		Fallback:    `{"approved":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
-	})
+		Fallback:    `{"approved":true,"image_match":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
+	}
+
+	// Foto bukti dibaca dari folder unggahan lalu ikut dikirim ke model penglihat.
+	if gambar != "" {
+		if part, err := bacaGambarBukti(h.Cfg.UploadDir, gambar); err == nil {
+			req.Images = []ai.ImagePart{part}
+		} else {
+			log.Printf("bukti: foto %s tidak bisa dibaca (%v) — dinilai dari catatan saja", gambar, err)
+		}
+	}
+
+	resp, _ := h.AI.GenerateVision(c.Context(), req)
+	if resp.Fallback && len(req.Images) > 0 {
+		// Foto tidak bisa diperiksa mata model. Bukti berfoto TIDAK boleh lolos
+		// tanpa diperiksa — di situlah celah "kirim foto yang tidak ada
+		// hubungannya dengan misi" pernah terjadi. Foto memang opsional, jadi
+		// pengguna diminta mengirim ulang tanpa foto atau mencoba lagi nanti.
+		out.Sumber = "aturan"
+		out.Provider = "aturan"
+		out.Approved = false
+		out.Feedback = "Fotonya belum bisa kami periksa sekarang, jadi bukti ini belum bisa diterima. Kirim ulang tanpa foto, atau coba lagi beberapa saat lagi."
+		return out
+	}
 
 	out.Provider = resp.Provider
 	if resp.Fallback {
@@ -164,12 +276,22 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof s
 	out.Sumber = "ai"
 
 	parsed := struct {
-		Approved bool   `json:"approved"`
-		Feedback string `json:"feedback"`
-	}{Approved: true}
+		Approved   bool   `json:"approved"`
+		ImageMatch bool   `json:"image_match"`
+		Feedback   string `json:"feedback"`
+	}{Approved: true, ImageMatch: true}
 	if raw := extractJSON(resp.Text); raw != "" {
 		_ = json.Unmarshal([]byte(raw), &parsed)
 	}
+
+	// Foto yang jelas tidak berhubungan dengan misi membuat bukti ditolak,
+	// walau catatannya terdengar meyakinkan.
+	if len(req.Images) > 0 && !parsed.ImageMatch {
+		out.Approved = false
+		out.Feedback = "Fotonya belum berhubungan dengan misi ini. Kirim foto yang benar-benar menunjukkan pengerjaan misinya."
+		return out
+	}
+
 	out.Approved = parsed.Approved
 	out.Feedback = truncateRunes(strings.TrimSpace(parsed.Feedback), 240)
 	if out.Feedback == "" {

@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,6 +23,7 @@ type OpenAICompat struct {
 	headers  map[string]string
 	client   *http.Client
 	attempts int
+	vision   bool
 	rr       atomic.Uint64
 }
 
@@ -58,9 +60,21 @@ func (o *OpenAICompat) Models() []string { return append([]string(nil), o.models
 // Keys mengembalikan jumlah kunci yang terpasang.
 func (o *OpenAICompat) Keys() int { return len(o.keys) }
 
+// DenganGambar menandai penyedia ini mampu menerima gambar (multimodal),
+// sehingga boleh ikut menilai foto bukti misi.
+func (o *OpenAICompat) DenganGambar() *OpenAICompat {
+	o.vision = true
+	return o
+}
+
+// BisaGambar melaporkan apakah penyedia ini bisa "melihat" gambar.
+func (o *OpenAICompat) BisaGambar() bool { return o.vision }
+
 type oaMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role string `json:"role"`
+	// Content berupa teks biasa, atau daftar bagian (teks + gambar) bila
+	// pengguna melampirkan foto bukti.
+	Content any `json:"content"`
 }
 
 type oaBody struct {
@@ -133,6 +147,28 @@ func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request)
 	}
 	if len(msgs) == 0 {
 		return "", fmt.Errorf("%s: tidak ada pesan untuk dikirim", o.name)
+	}
+
+	// Gambar (bila ada) ditempelkan ke pesan terakhir sebagai daftar bagian,
+	// sehingga model yang bisa melihat dapat memeriksa foto bukti sekaligus
+	// membaca catatannya.
+	if len(req.Images) > 0 {
+		terakhir := &msgs[len(msgs)-1]
+		bagian := []any{map[string]any{"type": "text", "text": fmt.Sprint(terakhir.Content)}}
+		for _, img := range req.Images {
+			if len(img.Data) == 0 {
+				continue
+			}
+			bagian = append(bagian, map[string]any{
+				"type": "image_url",
+				"image_url": map[string]any{
+					"url": "data:" + img.MIME + ";base64," + base64.StdEncoding.EncodeToString(img.Data),
+				},
+			})
+		}
+		if len(bagian) > 1 {
+			terakhir.Content = bagian
+		}
 	}
 
 	body := oaBody{Model: model, Messages: msgs, MaxTokens: req.MaxTokens, Temperature: req.Temperature}

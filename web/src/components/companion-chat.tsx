@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useChat } from "@/hooks/use-ai";
 import { api } from "@/lib/api-client";
-import type { AiStatus, ChatLog, ChatTurn, CompanionMode } from "@/lib/types";
+import type { ChatLog, ChatTurn, CompanionMode } from "@/lib/types";
 import { COMPANION_MODES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -60,19 +60,10 @@ function TitikMengetik() {
   );
 }
 
-export function CompanionChat({
-  initial = [],
-  status,
-}: {
-  initial?: ChatLog[];
-  status?: AiStatus | null;
-}) {
+export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
   const [mode, setMode] = useState<CompanionMode>("arbiter");
   const [pesan, setPesan] = useState("");
   const [bubbles, setBubbles] = useState<Bubble[]>(() => logKeGiliran(initial));
-  const [dibalas, setDibalas] = useState<{ provider: string; model: string; fallback: boolean } | null>(
-    null,
-  );
   const chat = useChat();
   const ujung = useRef<HTMLDivElement>(null);
 
@@ -114,12 +105,8 @@ export function CompanionChat({
               id: Date.now() + 1,
               role: "assistant",
               content: data.reply,
-              provider: data.provider,
-              model: data.model,
-              fallback: data.fallback,
             },
           ]);
-          setDibalas({ provider: data.provider, model: data.model, fallback: data.fallback });
         },
       },
     );
@@ -212,12 +199,6 @@ export function CompanionChat({
                   >
                     {b.content}
                   </div>
-                  {!pengguna && b.provider ? (
-                    <p className="text-[10px] text-mist/70">
-                      {b.fallback ? "jawaban cadangan" : `dijawab ${b.provider}`}
-                      {b.model ? ` · ${b.model}` : ""}
-                    </p>
-                  ) : null}
                 </div>
 
                 {pengguna ? (
@@ -277,11 +258,7 @@ export function CompanionChat({
             <CornerDownLeft className="h-3 w-3" />
             {pesan.length}/4000
           </span>
-          <span>
-            {status?.aktif
-              ? `${status.penyedia.filter((p) => p.healthy).length} penyedia siap${dibalas ? ` · terakhir: ${dibalas.provider}` : ""}`
-              : "Mesin AI berjalan dalam mode cadangan"}
-          </span>
+          <span>Tekan Enter untuk mengirim, Shift+Enter untuk baris baru.</span>
         </div>
       </div>
     </div>

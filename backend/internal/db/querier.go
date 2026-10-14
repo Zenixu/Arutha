@@ -11,6 +11,17 @@ import (
 )
 
 type Querier interface {
+	BacaSemuaSurat(ctx context.Context, userID pgtype.UUID) error
+	// Menandai satu surat sudah dibaca. user_id ikut di WHERE supaya surat milik
+	// pengguna lain tidak bisa dibuka hanya dengan menebak id-nya.
+	BacaSurat(ctx context.Context, arg BacaSuratParams) (AruthaMail, error)
+	// Menandai catatan bukti yang SAMA PERSIS dengan catatan yang pernah dipakai
+	// pengguna ini pada misi lain. Bukti tempelan seperti itu tidak dihitung
+	// sebagai bukti pengerjaan — pemeriksaan ini pasti, tidak bisa dibohongi AI.
+	CekBuktiSerupa(ctx context.Context, arg CekBuktiSerupaParams) (bool, error)
+	// Laporan yang isinya sama persis dengan laporan pengguna ini pada misi lain
+	// ditolak — mencegah pengguna menempelkan catatan yang sama berkali-kali.
+	CekLaporanSerupa(ctx context.Context, arg CekLaporanSerupaParams) (bool, error)
 	// Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter
 	// lebih dulu; bila catatannya tidak masuk akal, handler menolak permintaan
 	// ini sehingga misi tetap aktif.
@@ -30,6 +41,11 @@ type Querier interface {
 	CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkParams) error
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
+	DaftarLaporanQuest(ctx context.Context, arg DaftarLaporanQuestParams) ([]AruthaQuestReport, error)
+	// Seluruh surat satu pengguna, terbaru di atas. Jumlah surat belum dibaca ikut
+	// dihitung di sini sebagai sub-query (tanpa batas `batas`), jadi kotak surat
+	// cukup satu perjalanan ke database.
+	DaftarSurat(ctx context.Context, arg DaftarSuratParams) ([]DaftarSuratRow, error)
 	DeleteExpiredAICache(ctx context.Context) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
 	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
@@ -45,8 +61,9 @@ type Querier interface {
 	GetAICache(ctx context.Context, cacheKey string) (string, error)
 	GetCharacterProfile(ctx context.Context, userID pgtype.UUID) (CharacterProfile, error)
 	// Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
-	// data pengguna, lima dimensi, rasi bintang & arketipe, serta jumlah ganti
-	// nama pada 7 hari terakhir.
+	// data pengguna, lima dimensi, rasi bintang & arketipe, jumlah ganti nama pada
+	// 7 hari terakhir, serta jumlah surat yang belum dibaca (dipakai penanda di
+	// kepala halaman).
 	//
 	// Sebelumnya ini tiga query terpisah (pengguna, profil karakter, riwayat ganti
 	// nama). Database Arutha berada di region Sydney, jadi tiap perjalanan
@@ -58,10 +75,15 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (AruthaUser, error)
 	GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	HitungLaporan(ctx context.Context, arg HitungLaporanParams) (int32, error)
+	// Aksi admin: satu surat untuk seluruh pengguna dalam SATU perintah, bukan
+	// satu perintah per pengguna.
+	KirimSuratKeSemua(ctx context.Context, arg KirimSuratKeSemuaParams) (int32, error)
 	// Mengambil misi yang siap diklaim SEKALIGUS data pengguna dan lima dimensinya,
 	// supaya perhitungan hadiah (XP, level, buff rasi bintang) tidak perlu
 	// perjalanan tambahan ke database.
 	KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapParams) (KlaimMisiLengkapRow, error)
+	LaporanHariIni(ctx context.Context, arg LaporanHariIniParams) (bool, error)
 	// Menyambungkan akun Google ke akun yang sudah ada (email sama).
 	LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) (AruthaUser, error)
 	ListChatLogs(ctx context.Context, arg ListChatLogsParams) ([]ChatLog, error)
@@ -94,10 +116,17 @@ type Querier interface {
 	// `total_peserta` ikut diambil sebagai sub-query skalar supaya jumlah peserta
 	// tidak perlu perjalanan tambahan.
 	PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) ([]PapanPeringkatRow, error)
+	// Jumlah dan tanggal laporan terakhir untuk seluruh misi pengguna sekaligus,
+	// supaya daftar misi cukup satu perjalanan tambahan ke database.
+	RingkasanLaporanPengguna(ctx context.Context, userID pgtype.UUID) ([]RingkasanLaporanPenggunaRow, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
-	// pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan
-	// lima dimensi karakter. Sebelumnya tiga perjalanan terpisah (sekitar 900 ms).
+	// pengguna (nama, tanggal lahir, selesai perkenalan), identitas dan lima
+	// dimensi karakter, sekaligus surat sambutan di kotak surat. Sebelumnya tiga
+	// perjalanan terpisah (sekitar 900 ms).
+	//
+	// Surat sambutan hanya dibuat sekali (dijaga NOT EXISTS), jadi mengulang
+	// perkenalan tidak menumpuk surat yang sama.
 	SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnboardingParams) (SimpanHasilOnboardingRow, error)
 	// Menyimpan seluruh jawaban perkenalan dalam SATU perjalanan: jawaban yang
 	// tidak lagi dipakai dihapus, jawaban baru ditulis sekaligus. Sebelumnya satu
@@ -106,6 +135,8 @@ type Querier interface {
 	// Kolom pertanyaan/jawaban dibaca dari tiap unsur JSON, jadi namanya jelas
 	// dipakai di kedua perintah di bawah.
 	SimpanJawabanOnboarding(ctx context.Context, arg SimpanJawabanOnboardingParams) error
+	// Satu laporan per hari untuk setiap misi (dijaga batasan unik di database).
+	SimpanLaporan(ctx context.Context, arg SimpanLaporanParams) (AruthaQuestReport, error)
 	// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
 	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
 	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)

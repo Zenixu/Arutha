@@ -29,6 +29,8 @@ export interface User {
   tutorial_done?: boolean;
   /** Sisa jatah ganti nama panggilan (3 kali per 7 hari). */
   name_change?: NameChangeQuota;
+  /** Jumlah surat yang belum dibaca di kotak surat (penanda di kepala halaman). */
+  mail_belum_dibaca?: number;
 }
 
 /** Sisa jatah ganti nama panggilan dalam jendela 7 hari. */
@@ -155,6 +157,17 @@ export interface Quest {
   proof_verdict: string | null;
   /** Umpan balik The Arbiter atas bukti yang dikirim. */
   proof_feedback: string | null;
+  /**
+   * Berapa hari laporan harian yang dibutuhkan sebelum misi ini boleh
+   * diselesaikan. `0` untuk misi harian/spesial (dikerjakan langsung).
+   */
+  min_laporan: number;
+  /** Jumlah laporan harian yang sudah dikirim. */
+  jumlah_laporan: number;
+  /** `true` bila laporan hari ini sudah dikirim (satu laporan per hari). */
+  lapor_hari_ini: boolean;
+  /** Tanggal laporan terakhir (YYYY-MM-DD), bila sudah pernah melapor. */
+  laporan_terakhir?: string;
 }
 
 export interface StatHistoryEntry {
@@ -344,3 +357,91 @@ export const LEADERBOARD_VALUE_LABEL: Record<LeaderboardCategory, string> = {
   ilmu: "Ilmu",
   karma: "Karma",
 };
+
+// ── Kotak surat ───────────────────────────────────────────────────────────
+
+/** Asal surat: dari sistem Arutha atau dari admin. */
+export type MailKind = "sistem" | "admin";
+
+/** Satu surat di kotak surat. */
+export interface Mail {
+  id: string;
+  judul: string;
+  isi: string;
+  jenis: MailKind;
+  /** `true` bila surat sudah pernah dibuka. */
+  dibaca: boolean;
+  /** Waktu surat dikirim (ISO). */
+  dibuat: string;
+}
+
+/** Respons GET /mail. */
+export interface Mailbox {
+  /** Jumlah surat yang belum dibaca. */
+  belum_dibaca: number;
+  jumlah: number;
+  surat: Mail[];
+}
+
+/** Keterangan singkat tiap jenis surat (untuk label di daftar). */
+export const MAIL_KIND_LABEL: Record<MailKind, string> = {
+  sistem: "Sistem",
+  admin: "Admin",
+};
+
+// ── Codex & tarot ─────────────────────────────────────────────────────────
+
+/** Satu kartu Major Arcana. */
+export interface TarotCard {
+  id: string;
+  name: string;
+  meaning: string;
+  image: string;
+}
+
+/** Kartu tarot hari ini — sama sepanjang hari, berganti esok hari. */
+export interface TarotHariIni {
+  /** Tanggal menurut zona waktu Arutha (YYYY-MM-DD). */
+  tanggal: string;
+  /** Nomor kartu, 1–22. */
+  nomor: number;
+  kartu: TarotCard;
+}
+
+/** Satu bakat di Codex. */
+export interface Talent {
+  id: string;
+  name: string;
+  desc: string;
+  rarity: string;
+  xpBoost: {
+    condition: string;
+    value: number;
+  };
+}
+
+/** Satu kartu penjelasan di Codex (dimensi, aturan, benda mistis, pencapaian). */
+export interface CodexEntry {
+  id?: string;
+  title?: string;
+  name?: string;
+  desc?: string;
+  examples?: string;
+  iconKey?: string;
+  rarity?: string;
+  color?: string;
+  bg?: string;
+  border?: string;
+}
+
+/** Respons GET /codex — seluruh data dunia Arutha, tidak digandakan di klien. */
+export interface Codex {
+  zodiacs: Zodiac[];
+  archetypes: Archetype[];
+  talents: Talent[];
+  tarot: TarotCard[];
+  dimensions: CodexEntry[];
+  rules: CodexEntry[];
+  mystic_items: CodexEntry[];
+  achievements: CodexEntry[];
+}

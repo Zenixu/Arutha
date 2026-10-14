@@ -71,6 +71,47 @@ export function useCompleteQuest() {
   });
 }
 
+/** Kirim laporan harian untuk misi mingguan/bulanan.
+ *
+ *  Sama seperti bukti misi biasa: tidak ada perubahan optimistis, karena
+ *  laporannya dinilai The Arbiter lebih dulu di server. */
+export function useLaporQuest() {
+  const queryClient = useQueryClient();
+  const push = useToast((s) => s.push);
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      proof,
+      proofImageUrl,
+    }: {
+      id: string;
+      proof: string;
+      proofImageUrl?: string;
+    }) => api.laporQuest(id, proof, proofImageUrl),
+    onSuccess: ({ jumlah, minimal, verdict }) => {
+      const cukup = jumlah >= minimal;
+      push({
+        kind: "success",
+        title: `Laporan hari ini tersimpan (${jumlah} dari ${minimal} hari)`,
+        desc: cukup
+          ? "Laporan hariannya sudah cukup — misi ini sudah bisa kamu selesaikan."
+          : (verdict?.feedback ?? "Lanjutkan lagi besok, satu laporan setiap hari."),
+      });
+    },
+    onError: (error) => {
+      push({
+        kind: "error",
+        title: "Laporan belum bisa dikirim",
+        desc: errorMessage(error, "Coba lagi sebentar lagi."),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: questKey });
+    },
+  });
+}
+
 /** Minta AI menyusun misi baru (POST /quests/refresh). */
 export function useRefreshQuests() {
   const queryClient = useQueryClient();

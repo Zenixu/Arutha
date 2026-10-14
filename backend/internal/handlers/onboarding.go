@@ -303,6 +303,11 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 		Harta:     hasil.Character["harta"],
 		Ilmu:      hasil.Character["ilmu"],
 		Karma:     hasil.Character["karma"],
+		// Surat sambutan ikut ditulis di perintah yang sama, jadi kotak surat
+		// pengguna baru tidak pernah kosong. Isinya hanya dibuat sekali
+		// (dijaga NOT EXISTS di dalam kueri).
+		Title: content.JudulSuratSambutan,
+		Body:  content.IsiSuratSambutan(nama),
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan data dirimu")

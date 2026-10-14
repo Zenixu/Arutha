@@ -11,6 +11,32 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cekBuktiSerupa = `-- name: CekBuktiSerupa :one
+SELECT EXISTS (
+    SELECT 1 FROM arutha_quest_log q
+    WHERE q.user_id = $1
+      AND q.id <> $2
+      AND q.proof IS NOT NULL
+      AND lower(btrim(q.proof)) = lower(btrim($3::text))
+) AS ada
+`
+
+type CekBuktiSerupaParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	ID     pgtype.UUID `json:"id"`
+	Proof  string      `json:"proof"`
+}
+
+// Menandai catatan bukti yang SAMA PERSIS dengan catatan yang pernah dipakai
+// pengguna ini pada misi lain. Bukti tempelan seperti itu tidak dihitung
+// sebagai bukti pengerjaan — pemeriksaan ini pasti, tidak bisa dibohongi AI.
+func (q *Queries) CekBuktiSerupa(ctx context.Context, arg CekBuktiSerupaParams) (bool, error) {
+	row := q.db.QueryRow(ctx, cekBuktiSerupa, arg.UserID, arg.ID, arg.Proof)
+	var ada bool
+	err := row.Scan(&ada)
+	return ada, err
+}
+
 const completeQuest = `-- name: CompleteQuest :one
 UPDATE arutha_quest_log
 SET status          = 'completed',
@@ -20,7 +46,7 @@ SET status          = 'completed',
     proof_verdict   = $5,
     proof_feedback  = $6
 WHERE id = $1 AND user_id = $2 AND status = 'active'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan
 `
 
 type CompleteQuestParams struct {
@@ -60,6 +86,7 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 		&i.ProofImageUrl,
 		&i.ProofVerdict,
 		&i.ProofFeedback,
+		&i.MinLaporan,
 	)
 	return i, err
 }
@@ -67,7 +94,7 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 const createQuest = `-- name: CreateQuest :one
 INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan
 `
 
 type CreateQuestParams struct {
@@ -104,6 +131,7 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 		&i.ProofImageUrl,
 		&i.ProofVerdict,
 		&i.ProofFeedback,
+		&i.MinLaporan,
 	)
 	return i, err
 }
@@ -128,7 +156,7 @@ func (q *Queries) CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkPara
 }
 
 const getQuestByID = `-- name: GetQuestByID :one
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log WHERE id = $1 AND user_id = $2
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log WHERE id = $1 AND user_id = $2
 `
 
 type GetQuestByIDParams struct {
@@ -154,6 +182,7 @@ func (q *Queries) GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (Aru
 		&i.ProofImageUrl,
 		&i.ProofVerdict,
 		&i.ProofFeedback,
+		&i.MinLaporan,
 	)
 	return i, err
 }
@@ -163,9 +192,9 @@ WITH klaim AS (
     UPDATE arutha_quest_log q
     SET status = 'claimed'
     WHERE q.id = $2 AND q.user_id = $1 AND q.status = 'completed'
-    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback
+    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback, q.min_laporan
 )
-SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback,
+SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback, k.min_laporan,
        u.xp    AS user_xp,
        u.level AS user_level,
        p.zodiac, p.jiwa, p.raga, p.harta, p.ilmu, p.karma
@@ -194,6 +223,7 @@ type KlaimMisiLengkapRow struct {
 	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
 	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
 	ProofFeedback pgtype.Text        `json:"proof_feedback"`
+	MinLaporan    int32              `json:"min_laporan"`
 	UserXp        pgtype.Int4        `json:"user_xp"`
 	UserLevel     pgtype.Int4        `json:"user_level"`
 	Zodiac        pgtype.Text        `json:"zodiac"`
@@ -225,6 +255,7 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 		&i.ProofImageUrl,
 		&i.ProofVerdict,
 		&i.ProofFeedback,
+		&i.MinLaporan,
 		&i.UserXp,
 		&i.UserLevel,
 		&i.Zodiac,
@@ -238,7 +269,7 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 }
 
 const listQuestsByUser = `-- name: ListQuestsByUser :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
@@ -267,6 +298,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 			&i.ProofImageUrl,
 			&i.ProofVerdict,
 			&i.ProofFeedback,
+			&i.MinLaporan,
 		); err != nil {
 			return nil, err
 		}
@@ -279,7 +311,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 }
 
 const listQuestsByUserAndType = `-- name: ListQuestsByUserAndType :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log
 WHERE user_id = $1 AND type = $2
 ORDER BY created_at DESC
 `
@@ -313,6 +345,7 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 			&i.ProofImageUrl,
 			&i.ProofVerdict,
 			&i.ProofFeedback,
+			&i.MinLaporan,
 		); err != nil {
 			return nil, err
 		}

@@ -74,6 +74,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"onboarded":            row.OnboardedAt.Valid,
 		"tutorial_done":        row.TutorialAt.Valid,
 		"name_change":          kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
+		"mail_belum_dibaca":    row.MailBelumDibaca,
 		"zodiac":               zodiac,
 		"archetype":            arketipe,
 		"character": fiber.Map{

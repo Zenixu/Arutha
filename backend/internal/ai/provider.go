@@ -33,15 +33,26 @@ type Message struct {
 	Content string `json:"content"`
 }
 
+// ImagePart adalah satu gambar yang ikut dikirim bersama pesan terakhir.
+//
+// Dipakai The Arbiter saat menilai bukti misi: model yang bisa "melihat"
+// gambar dapat memeriksa apakah foto yang dilampirkan benar-benar berkaitan
+// dengan misi, bukan sekadar gambar lain yang tidak ada hubungannya.
+type ImagePart struct {
+	MIME string // mis. "image/jpeg"
+	Data []byte // isi gambar apa adanya (dienkode saat dikirim)
+}
+
 // Request adalah satu permintaan ke mesin AI.
 type Request struct {
-	System      string    // system prompt; kebijakan prompt ada di server (PRD §5)
-	Messages    []Message // riwayat percakapan
-	MaxTokens   int       // batas panjang jawaban (0 = bawaan penyedia)
-	Temperature float64   // 0 = bawaan penyedia
-	JSON        bool      // minta jawaban JSON murni
-	CacheKey    string    // bila diisi, jawaban disimpan & dipakai ulang
-	Fallback    string    // jawaban bawaan bila seluruh penyedia gagal
+	System      string      // system prompt; kebijakan prompt ada di server (PRD §5)
+	Messages    []Message   // riwayat percakapan
+	Images      []ImagePart // gambar untuk pesan terakhir (opsional, multimodal)
+	MaxTokens   int         // batas panjang jawaban (0 = bawaan penyedia)
+	Temperature float64     // 0 = bawaan penyedia
+	JSON        bool        // minta jawaban JSON murni
+	CacheKey    string      // bila diisi, jawaban disimpan & dipakai ulang
+	Fallback    string      // jawaban bawaan bila seluruh penyedia gagal
 }
 
 // Response adalah jawaban dari mesin AI.
@@ -59,6 +70,14 @@ type Provider interface {
 	Name() string
 	Available() bool
 	Generate(ctx context.Context, req Request) (Response, error)
+}
+
+// PenyediaGambar adalah penyedia yang benar-benar bisa "melihat" gambar.
+//
+// Penilaian foto bukti hanya diberikan kepada penyedia seperti ini, supaya
+// tidak ada model yang menjawab soal isi foto tanpa pernah melihat fotonya.
+type PenyediaGambar interface {
+	BisaGambar() bool
 }
 
 var (

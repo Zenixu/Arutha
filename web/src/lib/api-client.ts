@@ -8,10 +8,12 @@ import type {
   ChatLog,
   ChatReply,
   ChatTurn,
+  Codex,
   CompanionMode,
   CompleteQuestResult,
   Leaderboard,
   LeaderboardCategory,
+  Mailbox,
   Me,
   MentalCheck,
   NameChangeQuota,
@@ -20,8 +22,10 @@ import type {
   OnboardingResult,
   Quest,
   QuestType,
+  QuestVerdict,
   RefreshQuestsResult,
   StatHistoryEntry,
+  TarotHariIni,
   User,
 } from "./types";
 
@@ -294,6 +298,37 @@ export const api = {
   /** Papan peringkat satu kategori (bawaan "level"). */
   leaderboard: (kategori: LeaderboardCategory = "level", batas = 20) =>
     request<Leaderboard>(`/leaderboard?kategori=${kategori}&batas=${batas}`),
+
+  /** Kotak surat pengguna. */
+  mail: () => request<Mailbox>("/mail"),
+
+  /** Kartu tarot hari ini (deterministik per pengguna dan tanggal). */
+  tarotHariIni: () => request<TarotHariIni>("/tarot/hari-ini"),
+
+  /** Kirim laporan harian untuk misi mingguan/bulanan. */
+  laporQuest: (id: string, proof: string, proofImageUrl?: string) =>
+    request<{ jumlah: number; minimal: number; verdict: QuestVerdict }>(`/quests/${id}/report`, {
+      method: "POST",
+      body: JSON.stringify({ proof, proof_image_url: proofImageUrl ?? "" }),
+    }),
+
+  /** Ensiklopedia dunia Arutha: rasi bintang, arketipe, bakat, tarot, dll. */
+  codex: () => request<Codex>("/codex"),
+
+  /** Tandai satu surat sudah dibaca. */
+  bacaSurat: (id: string) =>
+    request<{ id: string; dibaca: boolean }>(`/mail/${id}/read`, { method: "POST" }),
+
+  /** Tandai seluruh surat sudah dibaca. */
+  bacaSemuaSurat: () =>
+    request<{ belum_dibaca: number }>("/mail/read-all", { method: "POST" }),
+
+  /** Aksi admin: kirim satu surat ke seluruh peserta. */
+  siarkanSurat: (body: { judul: string; isi: string }) =>
+    request<{ terkirim: number }>("/admin/broadcast", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 
   /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
   chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>

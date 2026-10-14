@@ -47,6 +47,12 @@ type GantiNamaRequest struct {
 	Name string `json:"name"`
 }
 
+// SiarkanSuratRequest — payload surat dari admin untuk seluruh pengguna.
+type SiarkanSuratRequest struct {
+	Judul string `json:"judul"`
+	Isi   string `json:"isi"`
+}
+
 // OnboardingQuestionsRequest — payload permintaan 10 pertanyaan onboarding.
 type OnboardingQuestionsRequest struct {
 	BirthDate string `json:"birth_date"` // format 2006-01-02

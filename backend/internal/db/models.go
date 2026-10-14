@@ -41,6 +41,7 @@ type AruthaMail struct {
 	Body      string             `json:"body"`
 	IsRead    bool               `json:"is_read"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	Kind      string             `json:"kind"`
 }
 
 type AruthaMoodJournal struct {
@@ -74,6 +75,19 @@ type AruthaQuestLog struct {
 	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
 	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
 	ProofFeedback pgtype.Text        `json:"proof_feedback"`
+	MinLaporan    int32              `json:"min_laporan"`
+}
+
+type AruthaQuestReport struct {
+	ID            pgtype.UUID        `json:"id"`
+	QuestID       pgtype.UUID        `json:"quest_id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	Tanggal       pgtype.Date        `json:"tanggal"`
+	Proof         string             `json:"proof"`
+	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
+	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
+	ProofFeedback pgtype.Text        `json:"proof_feedback"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
 type AruthaUser struct {

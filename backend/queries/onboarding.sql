@@ -8,8 +8,12 @@ ORDER BY created_at;
 
 -- name: SimpanHasilOnboarding :one
 -- Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
--- pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan
--- lima dimensi karakter. Sebelumnya tiga perjalanan terpisah (sekitar 900 ms).
+-- pengguna (nama, tanggal lahir, selesai perkenalan), identitas dan lima
+-- dimensi karakter, sekaligus surat sambutan di kotak surat. Sebelumnya tiga
+-- perjalanan terpisah (sekitar 900 ms).
+--
+-- Surat sambutan hanya dibuat sekali (dijaga NOT EXISTS), jadi mengulang
+-- perkenalan tidak menumpuk surat yang sama.
 WITH pengguna AS (
     UPDATE arutha_user u
     SET name = $2, birth_date = $3, onboarded_at = now(), updated_at = now()
@@ -23,8 +27,19 @@ profil AS (
         updated_at = now()
     WHERE cp.user_id = $1
     RETURNING cp.id
+),
+surat AS (
+    INSERT INTO arutha_mail (user_id, title, body, kind)
+    SELECT $1, $11, $12, 'sistem'
+    WHERE NOT EXISTS (
+        SELECT 1 FROM arutha_mail m
+        WHERE m.user_id = $1 AND m.kind = 'sistem'
+    )
+    RETURNING id
 )
-SELECT p.*, (SELECT count(*)::int FROM profil) AS profil_diperbarui
+SELECT p.*,
+       (SELECT count(*)::int FROM profil) AS profil_diperbarui,
+       (SELECT count(*)::int FROM surat) AS surat_terkirim
 FROM pengguna p;
 
 -- name: SimpanJawabanOnboarding :exec

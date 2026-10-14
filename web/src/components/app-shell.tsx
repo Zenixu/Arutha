@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookOpen,
   Flame,
   LayoutDashboard,
   LogOut,
+  Mail,
   Settings,
   Sparkles,
   Swords,
@@ -25,6 +27,7 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/quests", label: "Misi", icon: Swords },
   { href: "/leaderboard", label: "Peringkat", icon: Trophy },
+  { href: "/codex", label: "Codex", icon: BookOpen },
   { href: "/companion", label: "Pendamping", icon: Sparkles },
   { href: "/profile", label: "Karakter", icon: UserRound },
   { href: "/settings", label: "Pengaturan", icon: Settings },
@@ -46,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const { into, needed } = levelProgress(me.data.xp);
+  const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -145,6 +149,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
+              {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
+              <Link
+                href="/mail"
+                aria-label={
+                  belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"
+                }
+                data-tour="kotak-surat"
+                className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
+              >
+                <Mail className="h-4 w-4" />
+                {belumDibaca > 0 ? (
+                  <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-aurum px-1 text-[10px] font-bold text-void">
+                    {belumDibaca > 9 ? "9+" : belumDibaca}
+                  </span>
+                ) : null}
+              </Link>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1 text-xs font-semibold text-harta">
                 <Flame className="h-3.5 w-3.5" />
                 {me.data.streak}

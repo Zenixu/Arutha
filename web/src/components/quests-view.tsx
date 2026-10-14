@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   useClaimQuest,
   useCompleteQuest,
+  useLaporQuest,
   useQuests,
   useRefreshQuests,
 } from "@/hooks/use-quests";
@@ -28,6 +29,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
   const complete = useCompleteQuest();
+  const lapor = useLaporQuest();
   const claim = useClaimQuest();
   const refresh = useRefreshQuests();
   const [filter, setFilter] = useState<Filter>("all");
@@ -116,6 +118,9 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 quest={quest}
                 onComplete={(id, proof, proofImageUrl) =>
                   complete.mutateAsync({ id, proof, proofImageUrl })
+                }
+                onReport={(id, proof, proofImageUrl) =>
+                  lapor.mutateAsync({ id, proof, proofImageUrl })
                 }
                 onClaim={claim.mutate}
                 completing={complete.isPending && complete.variables?.id === quest.id}

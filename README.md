@@ -148,13 +148,43 @@ Misi **tidak bisa ditandai selesai tanpa dikerjakan**. Saat menekan **Kerjakan &
 - **Catatan bukti — WAJIB** (15–1.000 karakter): apa yang benar-benar dikerjakan.
 - **Gambar bukti — OPSIONAL** (maks **5 MB**, JPG/PNG/WebP).
 
-Setelah dikirim, **The Arbiter** (AI) menilai catatannya:
+Bukti diperiksa **tiga lapis**, dari yang paling murah:
+
+1. **Aturan di Go (tanpa AI).** `periksaBuktiWajar` menolak catatan yang kurang dari **5 kata**, huruf acak, kata yang diulang-ulang, salinan judul/deskripsi misi, dan deretan angka. Penolakan ini **tidak memanggil model sama sekali**, jadi tidak bisa "dibujuk".
+2. **Catatan kembar.** `CekBuktiSerupa` menolak catatan identik yang sudah pernah dipakai di misi lain (satu `EXISTS`).
+3. **The Arbiter (AI).** Menilai catatan **dan benar-benar melihat fotonya** bila ada gambar. Hanya penyedia yang menyatakan bisa gambar yang dipakai (`GenerateVision`), fotonya dikecilkan lebih dulu (sisi maks 1024, keluaran JPEG), dan pagar waktunya **40 detik** — terpisah dari pagar balapan biasa (25 detik).
+
+Hasil penilaiannya:
 
 - **Sesuai misi** → misi selesai dengan **XP penuh** + pujian singkat.
-- **Tidak sesuai** (huruf acak, kata diulang, hanya menyalin judul misi, atau tidak berhubungan) → misi **DITOLAK (422) dan tetap berjalan**; panel bukti tetap terbuka dengan tulisan pengguna utuh supaya tinggal diperbaiki. Status misi **tidak pernah** berubah secara optimistis di layar.
-- **AI tidak terjangkau** → misi selesai dengan **XP penuh** (kegagalan layanan kami tidak boleh menghambat pengguna).
+- **Tidak sesuai** → misi **DITOLAK (422) dan tetap berjalan**; panel bukti tetap terbuka dengan tulisan pengguna utuh supaya tinggal diperbaiki. Status misi **tidak pernah** berubah secara optimistis di layar.
+- **Ada foto tetapi tidak bisa diperiksa** → bukti **DITOLAK** dengan saran "kirim ulang tanpa foto". Celah "kirim foto kucing untuk misi olahraga" ditutup di sini — terukur **422 dalam 20,7 detik**.
+- **Tanpa foto dan semua penyedia AI tidak terjangkau** → misi selesai dengan **XP penuh** (kegagalan layanan kami tidak boleh menghambat pengguna). Jalur berfoto **tidak** mendapat keringanan ini.
 
-Gambar bukti disimpan di server (`UPLOAD_DIR`, default `./uploads`, **tidak** masuk git): tipe berkasnya diperiksa dari **isinya** (`http.DetectContentType`), namanya diganti **UUID** acak, dan hanya bisa dibuka oleh pengguna yang sudah masuk lewat `GET /uploads/{berkas}` — bukan folder publik.
+Gambar bukti disimpan di server (`UPLOAD_DIR` — **selalu tulis alamat mutlak** di `.env` supaya lokasinya tidak bergantung pada folder saat API dijalankan; **tidak** masuk git): tipe berkasnya diperiksa dari **isinya** (`http.DetectContentType`), namanya diganti **UUID** acak, dan hanya bisa dibuka oleh pengguna yang sudah masuk lewat `GET /uploads/{berkas}` — bukan folder publik.
+
+### Laporan harian (misi mingguan & bulanan)
+Misi **weekly** dan **monthly** tidak bisa diselesaikan sekali klik: keduanya dikerjakan **bertahap**, satu laporan setiap hari.
+
+- **Satu laporan per hari per misi** — dijaga `UNIQUE (quest_id, tanggal)` di database; laporan kedua di hari yang sama dijawab **409**.
+- **Ambang laporan** tersimpan sebagai **kolom generated** di `arutha_quest_log` (`min_laporan`): weekly **3** hari, monthly **4** hari, daily/spesial **0**. Karena dihitung database, misi baru — termasuk yang dibuat AI — otomatis benar.
+- **Menekan "Kerjakan & kirim bukti" sebelum laporannya cukup** dijawab **422** dengan penjelasan sisa harinya; tombolnya juga dinonaktifkan di antarmuka.
+- Laporan harian **dinilai dengan penjaga bukti yang sama** seperti penyelesaian misi.
+- Kartu misi menampilkan **bilah kemajuan** ("Laporan harian 2 dari 3 hari") dan, bila hari ini sudah melapor, tulisan **"Laporan hari ini sudah terkirim"**.
+- Daftar misi tetap hemat: ringkasan laporan semua misi diambil **sekali** (`RingkasanLaporanPengguna … GROUP BY quest_id`), bukan satu kueri per misi.
+
+### Kotak surat
+Halaman **Kotak Surat** (`/mail`) menampung surat dari sistem dan pengumuman admin. Jenisnya dua: **`sistem`** (mis. surat sambutan) dan **`admin`**.
+
+- Jumlah surat belum dibaca ikut dikirim di `GET /me` (`mail_belum_dibaca`) sehingga lencana di menu tampil **tanpa permintaan tambahan**; lencana mentok di **"9+"**.
+- Dibaca satu per satu (`POST /mail/{id}/read`) atau sekaligus (`POST /mail/read-all`). Membaca surat orang lain dijawab **404** (bukan 403) karena `user_id` ikut di `WHERE`.
+- **Admin** bisa menyiarkan pengumuman ke semua pengguna dari halaman Pengaturan (`POST /admin/broadcast`) — satu `INSERT … SELECT`, bukan satu per pengguna. Otorisasi admin **dicek di server**.
+- Surat sambutan (715 huruf) ditulis di `content/surat.go` **dan** di migrasi `000007`, lalu dijaga uji panjang yang sama supaya tidak pernah berbeda; pembuatannya memakai `WHERE NOT EXISTS` sehingga **tidak pernah dobel**.
+
+### Tarot harian & Codex
+- **Kartu tarot hari ini** tampil di dasbor. Kartunya **sama sepanjang hari** dan berganti esok hari, karena ditentukan (bukan diundi) dari **FNV-32a atas `userID + tanggal`** pada zona tetap **WIB (UTC+7)** — tanpa database sama sekali. Ditampilkan sebagai hiburan singkat; tidak ada klaim ramalan.
+- **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), aturan (7), benda mistis (3), pencapaian (4). Datanya dari `GET /codex` — **publik, bisa dibaca tanpa login** — dan dirender di server sehingga langsung terisi.
+- Gambar 22 kartu tarot disimpan **di dalam repo** (`web/public/tarot/`) supaya tidak bergantung pada layanan luar dan tetap tampil walau tanpa internet.
 
 ### Ganti nama panggilan (3× per minggu)
 Di halaman **Pengaturan** ada dua bagian:
@@ -281,6 +311,27 @@ ada di server — aplikasi tidak pernah memegangnya.
       dan menandai baris pengguna dengan **KAMU**; masuk ke navigasi utama (sidebar & bawah).
       Data contoh peserta ada di `backend/seed/peserta-demo.sql`. Terukur: halaman **±0,39 detik**,
       endpoint **±0,33 detik**; tidak ada kerangka memuat (skeleton) di HTML mana pun.
+- [x] **Kotak surat**: surat **sistem** (mis. surat sambutan) dan pengumuman **admin** di halaman
+      **`/mail`**. Daftar surat beserta **jumlah belum dibaca** diambil dalam **satu kueri**, dan
+      angka itu ikut `GET /me` sehingga lencana menu tampil tanpa permintaan tambahan. Membaca
+      surat orang lain dijawab **404**; admin menyiarkan pengumuman dengan **satu `INSERT … SELECT`**.
+      Surat sambutan ditulis di kode **dan** di migrasi lalu dijaga uji panjang yang sama (**715 huruf**).
+- [x] **Tarot harian & Codex**: kartu tarot hari ini di dasbor — **sama sepanjang hari**, dihitung
+      dari pengguna + tanggal (FNV-32a, zona WIB) **tanpa database sama sekali**. Halaman
+      **`/codex`** berisi **delapan tab** ensiklopedia dunia Arutha (rasi bintang, arketipe, bakat,
+      tarot, lima dimensi, aturan, benda mistis, pencapaian) dari `GET /codex` yang bisa dibaca
+      **tanpa login**. 22 gambar kartu tarot disimpan **di dalam repo** (`web/public/tarot/`).
+- [x] **Penjaga bukti tiga lapis**: (1) aturan Go murni tanpa AI (minimal 5 kata, menolak huruf
+      acak, kata diulang, salinan judul misi, deretan angka) → ditolak **tanpa memanggil model**;
+      (2) catatan kembar yang sudah dipakai di misi lain ditolak satu `EXISTS`; (3) The Arbiter
+      menilai catatan **dan benar-benar melihat fotonya** (`GenerateVision`, foto dikecilkan dulu,
+      pagar 40 detik). **Foto yang tidak bisa diperiksa DITOLAK** — terukur **422 dalam 20,7 detik**
+      untuk "foto kucing pada misi olahraga".
+- [x] **Laporan harian misi weekly/monthly**: misi bertahap — **satu laporan per hari** (dijaga
+      `UNIQUE (quest_id, tanggal)`, laporan kedua di hari yang sama **409**), ambang **kolom generated**
+      (`min_laporan`: weekly 3, monthly 4), dan misi **tidak bisa diselesaikan** sebelum laporannya
+      cukup (**422**). Kartu misi menampilkan bilah kemajuan laporan dan tombol
+      **"Kirim laporan hari ini"**. Ringkasan laporan semua misi diambil **sekali**, bukan per misi.
 
 ### Halaman web
 | Path | Isi |
@@ -289,11 +340,13 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
-| `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter |
-| `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi, keadaan mesin AI |
+| `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap |
+| `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: radar lima dimensi + grafik perkembangan |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |
-| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah |
+| `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
+| `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, aturan, benda mistis, pencapaian) — bisa dibaca tanpa masuk |
+| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, dan **siaran admin** (hanya untuk admin) |
 
 ### Endpoint API
 | Method | Path | Auth |
@@ -307,6 +360,11 @@ ada di server — aplikasi tidak pernah memegangnya.
 | POST | `/onboarding/questions` | Bearer |
 | POST | `/onboarding/analyze` | Bearer |
 | GET | `/codex` | — |
+| GET | `/tarot/hari-ini` | Bearer |
+| GET | `/mail` | Bearer |
+| POST | `/mail/{id}/read` | Bearer |
+| POST | `/mail/read-all` | Bearer |
+| POST | `/admin/broadcast` | Bearer + admin |
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
 | POST | `/me/name` | Bearer |
@@ -316,6 +374,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 | GET | `/quests?type=daily\|weekly\|monthly\|special` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |
 | POST | `/quests/{id}/claim` | Bearer |
+| POST | `/quests/{id}/report` | Bearer (laporan harian misi weekly/monthly) |
+| GET | `/quests/{id}/reports` | Bearer |
 | POST | `/streak/claim` | Bearer |
 | GET | `/stats` | Bearer |
 | GET | `/stats/history?limit=20` | Bearer |

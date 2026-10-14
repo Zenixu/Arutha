@@ -120,7 +120,10 @@ SELECT
     p.jiwa, p.raga, p.harta, p.ilmu, p.karma, p.zodiac, p.archetype,
     (SELECT count(*)::int FROM arutha_name_change nc
       WHERE nc.user_id = u.id AND nc.changed_at >= now() - interval '7 days')
-      AS name_change_terpakai
+      AS name_change_terpakai,
+    (SELECT count(*)::int FROM arutha_mail m
+      WHERE m.user_id = u.id AND m.is_read = false)
+      AS mail_belum_dibaca
 FROM arutha_user u
 LEFT JOIN character_profile p ON p.user_id = u.id
 WHERE u.id = $1
@@ -148,11 +151,13 @@ type GetMeRow struct {
 	Zodiac             pgtype.Text        `json:"zodiac"`
 	Archetype          pgtype.Text        `json:"archetype"`
 	NameChangeTerpakai int32              `json:"name_change_terpakai"`
+	MailBelumDibaca    int32              `json:"mail_belum_dibaca"`
 }
 
 // Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
-// data pengguna, lima dimensi, rasi bintang & arketipe, serta jumlah ganti
-// nama pada 7 hari terakhir.
+// data pengguna, lima dimensi, rasi bintang & arketipe, jumlah ganti nama pada
+// 7 hari terakhir, serta jumlah surat yang belum dibaca (dipakai penanda di
+// kepala halaman).
 //
 // Sebelumnya ini tiga query terpisah (pengguna, profil karakter, riwayat ganti
 // nama). Database Arutha berada di region Sydney, jadi tiap perjalanan
@@ -183,6 +188,7 @@ func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
 		&i.Zodiac,
 		&i.Archetype,
 		&i.NameChangeTerpakai,
+		&i.MailBelumDibaca,
 	)
 	return i, err
 }

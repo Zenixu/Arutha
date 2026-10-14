@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Gift, ImagePlus, Send, Sparkles, X } from "lucide-react";
+import { Check, ClipboardCheck, Gift, ImagePlus, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { NATIVE, NATIVE_API_URL } from "@/lib/platform";
@@ -9,6 +9,7 @@ import type { Quest } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { DimensionBadge, QuestTypeBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { Progress } from "./ui/progress";
 
 /** Panjang catatan bukti paling sedikit — sama dengan batas di server. */
 const MIN_BUKTI = 15;
@@ -24,24 +25,33 @@ function alamatGambar(path: string) {
 export function QuestCard({
   quest,
   onComplete,
+  onReport,
   onClaim,
   completing = false,
   claiming = false,
 }: {
   quest: Quest;
-  /** Mengirim bukti. Panel bukti hanya menutup bila janji ini tidak gagal. */
+  /** Mengirim bukti penyelesaian. Panel bukti hanya menutup bila janji ini tidak gagal. */
   onComplete?: (id: string, proof: string, proofImageUrl?: string) => Promise<unknown>;
+  /** Mengirim laporan harian misi mingguan/bulanan. */
+  onReport?: (id: string, proof: string, proofImageUrl?: string) => Promise<unknown>;
   onClaim?: (id: string) => void;
   completing?: boolean;
   claiming?: boolean;
 }) {
-  const [buktiTerbuka, setBuktiTerbuka] = useState(false);
+  // Panel catatan dipakai untuk dua hal: menyelesaikan misi dan mengirim
+  // laporan harian. `mode` menentukan mana yang sedang terbuka.
+  const [mode, setMode] = useState<"complete" | "report" | null>(null);
   const [bukti, setBukti] = useState("");
   const [gambar, setGambar] = useState<File | null>(null);
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
 
   const cukup = bukti.trim().length >= MIN_BUKTI;
+
+  /** Misi mingguan/bulanan dikerjakan bertahap lewat laporan harian. */
+  const punyaLaporan = quest.min_laporan > 0;
+  const laporanCukup = quest.jumlah_laporan >= quest.min_laporan;
 
   // Alamat pratinjau diturunkan dari berkasnya, bukan disimpan sebagai state.
   const pratinjau = useMemo(() => (gambar ? URL.createObjectURL(gambar) : null), [gambar]);
@@ -55,7 +65,7 @@ export function QuestCard({
   }, [pratinjau]);
 
   function tutup() {
-    setBuktiTerbuka(false);
+    setMode(null);
     setBukti("");
     setGambar(null);
     setGalat(null);
@@ -72,14 +82,15 @@ export function QuestCard({
   }
 
   /**
-   * Kirim bukti pengerjaan.
+   * Kirim catatan: menyelesaikan misi, atau mengirim laporan harian.
    *
-   * Gambar diunggah lebih dulu, baru misinya diselesaikan. Bila The Arbiter
-   * menilai catatannya tidak menggambarkan misi, misi tetap berjalan dan
-   * catatannya tidak hilang — pengguna tinggal memperbaiki tulisannya.
+   * Gambar diunggah lebih dulu, baru catatannya dikirim. Bila The Arbiter
+   * menilai catatannya tidak menggambarkan misi, catatan tidak hilang dan
+   * misi tetap berjalan — pengguna tinggal memperbaiki tulisannya.
    */
   async function kirim() {
-    if (!cukup || !onComplete) return;
+    const kirimKe = mode === "report" ? onReport : onComplete;
+    if (!cukup || mode === null || !kirimKe) return;
     setGalat(null);
     setMengirim(true);
     try {
@@ -87,11 +98,11 @@ export function QuestCard({
       if (gambar) {
         alamat = (await api.unggahGambar(gambar)).url;
       }
-      await onComplete(quest.id, bukti.trim(), alamat);
+      await kirimKe(quest.id, bukti.trim(), alamat);
       tutup();
     } catch (e) {
       setGalat(
-        e instanceof ApiError ? e.message : "Gagal mengirim bukti. Coba lagi sebentar lagi.",
+        e instanceof ApiError ? e.message : "Gagal mengirim catatan. Coba lagi sebentar lagi.",
       );
     } finally {
       setMengirim(false);
@@ -129,8 +140,28 @@ export function QuestCard({
         ) : null}
       </div>
 
+      {punyaLaporan && quest.status === "active" ? (
+        <div className="space-y-2 rounded-xl border border-line bg-surface2/40 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[11px] font-semibold text-white">Laporan harian</p>
+            <span className="text-[11px] font-medium text-mist">
+              {quest.jumlah_laporan} dari {quest.min_laporan} hari
+            </span>
+          </div>
+          <Progress
+            value={(quest.jumlah_laporan / quest.min_laporan) * 100}
+            label={`Laporan harian ${quest.jumlah_laporan} dari ${quest.min_laporan}`}
+          />
+          <p className="text-[11px] leading-relaxed text-mist">
+            {laporanCukup
+              ? "Laporan hariannya sudah cukup — misi ini sudah bisa kamu selesaikan."
+              : "Misi ini dikerjakan bertahap: kirim satu laporan setiap hari sampai laporannya cukup."}
+          </p>
+        </div>
+      ) : null}
+
       <AnimatePresence initial={false}>
-        {buktiTerbuka && quest.status === "active" ? (
+        {mode !== null && quest.status === "active" ? (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -141,7 +172,9 @@ export function QuestCard({
             <div className="space-y-3 rounded-xl border border-arcana/30 bg-arcana/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
                 <Sparkles className="h-3.5 w-3.5" />
-                Bukti pengerjaan — The Arbiter menilainya
+                {mode === "report"
+                  ? "Laporan hari ini — The Arbiter menilainya"
+                  : "Bukti pengerjaan — The Arbiter menilainya"}
               </p>
 
               <div className="space-y-1.5">
@@ -149,7 +182,8 @@ export function QuestCard({
                   htmlFor={`bukti-${quest.id}`}
                   className="block text-xs font-semibold text-white"
                 >
-                  Catatan bukti <span className="text-arcana">(wajib)</span>
+                  {mode === "report" ? "Catatan laporan hari ini" : "Catatan bukti"}{" "}
+                  <span className="text-arcana">(wajib)</span>
                 </label>
                 <textarea
                   id={`bukti-${quest.id}`}
@@ -161,7 +195,11 @@ export function QuestCard({
                   rows={3}
                   maxLength={1000}
                   autoFocus
-                  placeholder="Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
+                  placeholder={
+                    mode === "report"
+                      ? "Mis. hari ini latihan kekuatan 25 menit: push up 3 set dan plank 1 menit."
+                      : "Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
+                  }
                   className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
                 />
                 <p className="text-[11px] text-mist">
@@ -223,8 +261,9 @@ export function QuestCard({
               ) : null}
 
               <p className="text-[11px] leading-relaxed text-mist">
-                Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai
-                dengan misinya.
+                {mode === "report"
+                  ? "Laporan dinilai dengan aturan yang sama seperti bukti misi — dan hanya satu laporan per hari."
+                  : "Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai dengan misinya."}
               </p>
             </div>
           </motion.div>
@@ -259,22 +298,49 @@ export function QuestCard({
       ) : null}
 
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-1">
-        {quest.status === "active" && onComplete ? (
-          buktiTerbuka ? (
+        {quest.status === "active" && (onComplete || onReport) ? (
+          mode !== null ? (
             <>
               <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
                 Batal
               </Button>
               <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
                 <Send className="h-4 w-4" />
-                Selesaikan misi
+                {mode === "report" ? "Kirim laporan hari ini" : "Selesaikan misi"}
               </Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => setBuktiTerbuka(true)} disabled={completing}>
-              <Sparkles className="h-4 w-4" />
-              Kerjakan &amp; kirim bukti
-            </Button>
+            <>
+              {punyaLaporan && onReport ? (
+                quest.lapor_hari_ini ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-karma">
+                    <Check className="h-4 w-4" />
+                    Laporan hari ini sudah terkirim
+                  </span>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setMode("report")}>
+                    <ClipboardCheck className="h-4 w-4" />
+                    Kirim laporan hari ini
+                  </Button>
+                )
+              ) : null}
+
+              {onComplete ? (
+                <Button
+                  size="sm"
+                  onClick={() => setMode("complete")}
+                  disabled={completing || (punyaLaporan && !laporanCukup)}
+                  title={
+                    punyaLaporan && !laporanCukup
+                      ? `Misi ini baru bisa diselesaikan setelah laporan hariannya cukup (${quest.jumlah_laporan} dari ${quest.min_laporan} hari).`
+                      : undefined
+                  }
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Kerjakan &amp; kirim bukti
+                </Button>
+              ) : null}
+            </>
           )
         ) : null}
 

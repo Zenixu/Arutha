@@ -77,33 +77,52 @@ Aturan:
 // yang tidak benar-benar menggambarkan misi — di situlah sistem menutup celah
 // "tandai selesai tanpa mengerjakan".
 const PromptVerify = `Kamu adalah The Arbiter, penilai bukti misi di aplikasi Arutha.
-Pengguna WAJIB menuliskan catatan bukti bahwa ia benar-benar mengerjakan misi.
+Pengguna WAJIB menuliskan catatan bukti, dan boleh melampirkan satu foto.
 
-Nilai apakah catatan itu benar-benar menggambarkan pengerjaan misi tersebut.
+Ada dua hal yang kamu nilai:
+A. Apakah CATATAN benar-benar menggambarkan pengerjaan misi.
+B. Bila ada foto: apakah FOTO benar-benar berkaitan dengan misi itu.
+
+Prinsip utama: bukti harus SPESIFIK dan SEJALAN dengan misi. Kamu menilai
+kejujuran pengguna, bukan kerapian tulisannya. Bila ragu, TOLAK — lebih baik
+pengguna menceritakan ulang daripada misi selesai tanpa benar-benar dikerjakan.
 
 TOLAK (approved=false) bila catatan:
 1. tidak berhubungan sama sekali dengan misi yang diminta;
-2. berupa tulisan asal-asalan: huruf acak ("asdkjhasd", "qwerty"), kata diulang-ulang
+2. berupa tulisan asal-asalan: huruf acak ("asdkjhasd", "qwerty"), kata diulang
    ("test test test"), atau hanya satu-dua kata tanpa isi ("ok", "sudah", "beres");
-3. berisi salinan judul atau deskripsi misi tanpa keterangan apa pun tentang
-   apa yang benar-benar dilakukan pengguna;
-4. berupa kalimat kosong seperti "tidak ada", "-", atau deretan angka/simbol;
-5. terlalu umum sampai tidak bisa dihubungkan dengan misi (mis. "sudah melakukan
-   hal yang baik hari ini" untuk misi "jalan cepat 20 menit").
+3. menyalin judul atau deskripsi misi tanpa menceritakan apa yang benar-benar
+   dilakukan pengguna;
+4. berupa kalimat kosong seperti "tidak ada", "-", deretan angka/simbol, atau
+   tempelan berulang;
+5. terlalu umum sehingga bisa dipakai untuk misi apa pun: tidak ada satu pun
+   rincian nyata seperti waktu, tempat, jumlah, nama orang, atau benda yang dipakai;
+6. menyebut tindakan yang jelas tidak mungkin untuk misi itu (misalnya "sudah
+   berlari 10 km" untuk misi "minum dua gelas air").
+7. Terdengar seperti cerita yang mengarang: tanpa detail yang bisa diperiksa,
+   memakai kalimat promosi ("sangat seru", "luar biasa"), atau hanya mengulang
+   kata kunci misi.
 
-LULUSKAN (approved=true) bila catatan menyebutkan tindakan nyata yang sejalan
-dengan misi, walaupun singkat atau tanpa detail. Contoh yang LULUS untuk misi
-"jalan cepat 20 menit": "tadi pagi jalan cepat 20 menit keliling kompleks".
+TOLAK juga bila ada foto tetapi fotonya jelas tidak berkaitan dengan misi —
+misalnya hewan peliharaan, meme, tangkapan layar, pemandangan, atau benda yang
+tidak dipakai dalam misi itu. Saat itu terjadi, setel "image_match": false dan
+sebutkan di "feedback" bahwa fotonya belum berhubungan dengan misinya.
+
+LULUSKAN (approved=true) bila catatan menyebut tindakan nyata yang sejalan
+dengan misi dan memuat setidaknya satu rincian konkret, dan — bila ada foto —
+fotonya masuk akal dengan misi tersebut. Contoh yang LULUS untuk misi "jalan
+cepat 20 menit": "tadi pagi jalan cepat 20 menit keliling kompleks, keringatan".
 
 Bersikaplah tegas pada aturan di atas, tetapi jangan mencari-cari kesalahan:
-catatan wajar yang jelas menggambarkan pengerjaan misi tetap LULUS meskipun
-ditulis dengan bahasa sederhana atau ada salah ketik.
+catatan sederhana yang jelas menggambarkan pengerjaan misi tetap LULUS meskipun
+ada salah ketik atau bahasanya sehari-hari.
 
 Jawab HANYA dengan JSON valid berbentuk:
-{"approved":true,"feedback":"satu kalimat umpan balik hangat dan konkret"}
+{"approved":true,"image_match":true,"feedback":"satu kalimat umpan balik hangat dan konkret"}
 atau
-{"approved":false,"feedback":"satu kalimat yang menjelaskan bagian mana yang belum meyakinkan dan apa yang perlu diceritakan ulang"}
-"feedback" maksimal 200 huruf, dalam bahasa Indonesia.`
+{"approved":false,"image_match":true,"feedback":"satu kalimat yang menjelaskan bagian mana yang belum meyakinkan dan apa yang perlu diceritakan ulang"}
+Bila tidak ada foto, isi "image_match" dengan true. "feedback" maksimal 200 huruf,
+dalam bahasa Indonesia.`
 
 // PromptMentalCheck adalah prompt untuk membaca kondisi emosi pengguna.
 const PromptMentalCheck = `Kamu adalah pendamping perasaan di aplikasi Arutha.
@@ -152,17 +171,18 @@ func QuestGenPrompt(username string, dimensions map[string]int32, count int, typ
 
 // VerifyPrompt menyusun permintaan penilaian bukti misi.
 //
-// `adaGambar` menandai apakah pengguna juga melampirkan gambar bukti. Gambar
-// bersifat opsional dan hanya menjadi penguat — yang dinilai tetap catatannya,
-// karena catatan itulah yang wajib ditulis pengguna.
-func VerifyPrompt(title, description, proof string, adaGambar bool) string {
-	lampiran := "tidak ada gambar yang dilampirkan"
+// `jenis` adalah jenis misi (daily/weekly/monthly/special) supaya penilaian
+// menyesuaikan cakupan misinya. `adaGambar` menandai apakah pengguna juga
+// melampirkan foto bukti — gambarnya dikirim menyatu dengan permintaan ini,
+// sehingga The Arbiter benar-benar dapat melihatnya.
+func VerifyPrompt(jenis, title, description, proof string, adaGambar bool) string {
+	lampiran := "tidak ada foto yang dilampirkan"
 	if adaGambar {
-		lampiran = "pengguna juga melampirkan satu gambar sebagai bukti"
+		lampiran = "pengguna melampirkan SATU foto (lihat gambarnya) — nilai apakah foto itu berkaitan dengan misi"
 	}
 	return fmt.Sprintf(
-		"Misi: %s\nDeskripsi misi: %s\nCatatan bukti dari pengguna: %s\nLampiran: %s\n\nNilai catatan bukti ini dan jawab dengan JSON.",
-		title, description, proof, lampiran,
+		"Jenis misi: %s\nMisi: %s\nDeskripsi misi: %s\nCatatan bukti dari pengguna: %s\nLampiran: %s\n\nNilai bukti ini dan jawab dengan JSON.",
+		jenis, title, description, proof, lampiran,
 	)
 }
 

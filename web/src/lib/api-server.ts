@@ -4,12 +4,15 @@ import type {
   AiStatus,
   CharacterStats,
   ChatLog,
+  Codex,
   Leaderboard,
   LeaderboardCategory,
+  Mailbox,
   Me,
   Quest,
   QuestType,
   StatHistoryEntry,
+  TarotHariIni,
 } from "./types";
 
 /** Error dari backend Go saat dipanggil dari sisi server. */
@@ -125,6 +128,37 @@ export async function fetchLeaderboard(
   if (!token) return null;
   try {
     return await goGet<Leaderboard>(`/leaderboard?kategori=${kategori}`, token);
+  } catch {
+    return null;
+  }
+}
+
+/** Kotak surat pengguna (surat terbaru di atas). */
+export async function fetchMail(): Promise<Mailbox | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<Mailbox>("/mail", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Kartu tarot hari ini (sama sepanjang hari, berganti esok hari). */
+export async function fetchTarotHariIni(): Promise<TarotHariIni | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<TarotHariIni>("/tarot/hari-ini", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Ensiklopedia dunia Arutha (data publik, tidak ada data pribadi). */
+export async function fetchCodex(): Promise<Codex | null> {
+  try {
+    return await goGet<Codex>("/codex", null);
   } catch {
     return null;
   }

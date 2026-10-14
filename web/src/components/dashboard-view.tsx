@@ -6,12 +6,13 @@ import { CharacterPanel } from "@/components/character-panel";
 import { LevelCard } from "@/components/level-card";
 import { QuestBoard } from "@/components/quest-board";
 import { StreakCard } from "@/components/streak-card";
+import { TarotCard } from "@/components/tarot-card";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
 import { namaTampil } from "@/lib/identity";
-import type { CharacterStats, Quest } from "@/lib/types";
+import type { CharacterStats, Quest, TarotHariIni } from "@/lib/types";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -28,9 +29,11 @@ function greeting() {
 export function DashboardView({
   quests: awalQuests,
   stats: awalStats,
+  tarot: awalTarot,
 }: {
   quests?: Quest[];
   stats?: CharacterStats;
+  tarot?: TarotHariIni | null;
 }) {
   const { data: me } = useMe();
   const { data: quests } = useQuests(awalQuests);
@@ -99,6 +102,8 @@ export function DashboardView({
           <StreakCard />
         </div>
       </div>
+
+      <TarotCard initial={awalTarot} />
 
       <div data-tour="dimensi">
         <CharacterPanel initialStats={stats ?? me.character} />

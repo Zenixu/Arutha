@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -55,8 +56,21 @@ func (g *Gemini) Models() []string { return append([]string(nil), g.models...) }
 // Keys mengembalikan jumlah kunci yang terpasang.
 func (g *Gemini) Keys() int { return len(g.keys) }
 
+// BisaGambar menandai Gemini sebagai penyedia yang bisa "melihat" gambar.
+// Keluarga model Gemini menerima gambar langsung di dalam permintaan, jadi
+// The Arbiter dapat menilai foto bukti misi dengan mata kepala sendiri.
+func (g *Gemini) BisaGambar() bool { return true }
+
 type geminiPart struct {
-	Text string `json:"text"`
+	Text       string      `json:"text,omitempty"`
+	InlineData *geminiBlob `json:"inline_data,omitempty"`
+}
+
+// geminiBlob adalah satu gambar yang dikirim langsung di dalam permintaan
+// (bukan lewat tautan), dengan isinya dienkode base64.
+type geminiBlob struct {
+	MimeType string `json:"mime_type"`
+	Data     string `json:"data"`
 }
 
 type geminiContent struct {
@@ -138,6 +152,23 @@ func (g *Gemini) call(ctx context.Context, model, key string, req Request) (stri
 	}
 	if len(contents) == 0 {
 		return "", fmt.Errorf("gemini: tidak ada pesan untuk dikirim")
+	}
+
+	// Gambar (bila ada) ditempelkan ke pesan terakhir, sehingga model dapat
+	// memeriksa foto bukti sekaligus membaca catatannya.
+	if len(req.Images) > 0 {
+		terakhir := &contents[len(contents)-1]
+		for _, img := range req.Images {
+			if len(img.Data) == 0 {
+				continue
+			}
+			terakhir.Parts = append(terakhir.Parts, geminiPart{
+				InlineData: &geminiBlob{
+					MimeType: img.MIME,
+					Data:     base64.StdEncoding.EncodeToString(img.Data),
+				},
+			})
+		}
 	}
 
 	body := geminiBody{Contents: contents}

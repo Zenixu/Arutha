@@ -7,6 +7,8 @@ sql:
       - "migrations/000004_tutorial.up.sql"
       - "migrations/000005_bukti_dan_ganti_nama.up.sql"
       - "migrations/000006_performa_kueri.up.sql"
+      - "migrations/000007_kotak_surat.up.sql"
+      - "migrations/000008_laporan_harian.up.sql"
     queries: "queries"
     gen:
       go:

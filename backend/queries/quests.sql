@@ -11,6 +11,18 @@ ORDER BY created_at DESC;
 -- name: GetQuestByID :one
 SELECT * FROM arutha_quest_log WHERE id = $1 AND user_id = $2;
 
+-- name: CekBuktiSerupa :one
+-- Menandai catatan bukti yang SAMA PERSIS dengan catatan yang pernah dipakai
+-- pengguna ini pada misi lain. Bukti tempelan seperti itu tidak dihitung
+-- sebagai bukti pengerjaan — pemeriksaan ini pasti, tidak bisa dibohongi AI.
+SELECT EXISTS (
+    SELECT 1 FROM arutha_quest_log q
+    WHERE q.user_id = sqlc.arg(user_id)
+      AND q.id <> sqlc.arg(id)
+      AND q.proof IS NOT NULL
+      AND lower(btrim(q.proof)) = lower(btrim(sqlc.arg(proof)::text))
+) AS ada;
+
 -- name: CreateQuest :one
 INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
 VALUES ($1, $2, $3, $4, $5, $6)

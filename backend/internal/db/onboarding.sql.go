@@ -60,8 +60,19 @@ profil AS (
         updated_at = now()
     WHERE cp.user_id = $1
     RETURNING cp.id
+),
+surat AS (
+    INSERT INTO arutha_mail (user_id, title, body, kind)
+    SELECT $1, $11, $12, 'sistem'
+    WHERE NOT EXISTS (
+        SELECT 1 FROM arutha_mail m
+        WHERE m.user_id = $1 AND m.kind = 'sistem'
+    )
+    RETURNING id
 )
-SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at, (SELECT count(*)::int FROM profil) AS profil_diperbarui
+SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at,
+       (SELECT count(*)::int FROM profil) AS profil_diperbarui,
+       (SELECT count(*)::int FROM surat) AS surat_terkirim
 FROM pengguna p
 `
 
@@ -76,6 +87,8 @@ type SimpanHasilOnboardingParams struct {
 	Harta     int32       `json:"harta"`
 	Ilmu      int32       `json:"ilmu"`
 	Karma     int32       `json:"karma"`
+	Title     string      `json:"title"`
+	Body      string      `json:"body"`
 }
 
 type SimpanHasilOnboardingRow struct {
@@ -97,11 +110,16 @@ type SimpanHasilOnboardingRow struct {
 	OnboardedAt      pgtype.Timestamptz `json:"onboarded_at"`
 	TutorialAt       pgtype.Timestamptz `json:"tutorial_at"`
 	ProfilDiperbarui int32              `json:"profil_diperbarui"`
+	SuratTerkirim    int32              `json:"surat_terkirim"`
 }
 
 // Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
-// pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan
-// lima dimensi karakter. Sebelumnya tiga perjalanan terpisah (sekitar 900 ms).
+// pengguna (nama, tanggal lahir, selesai perkenalan), identitas dan lima
+// dimensi karakter, sekaligus surat sambutan di kotak surat. Sebelumnya tiga
+// perjalanan terpisah (sekitar 900 ms).
+//
+// Surat sambutan hanya dibuat sekali (dijaga NOT EXISTS), jadi mengulang
+// perkenalan tidak menumpuk surat yang sama.
 func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnboardingParams) (SimpanHasilOnboardingRow, error) {
 	row := q.db.QueryRow(ctx, simpanHasilOnboarding,
 		arg.ID,
@@ -114,6 +132,8 @@ func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnbo
 		arg.Harta,
 		arg.Ilmu,
 		arg.Karma,
+		arg.Title,
+		arg.Body,
 	)
 	var i SimpanHasilOnboardingRow
 	err := row.Scan(
@@ -135,6 +155,7 @@ func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnbo
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.ProfilDiperbarui,
+		&i.SuratTerkirim,
 	)
 	return i, err
 }

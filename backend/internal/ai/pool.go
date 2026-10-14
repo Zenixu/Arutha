@@ -152,6 +152,57 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 	return p.fallback(req), nil
 }
 
+// waktuMaksPenglihatan adalah pagar waktu untuk pemeriksaan foto bukti.
+// Melihat gambar lebih lambat daripada menjawab teks, jadi pagarnya lebih
+// longgar — tetapi tetap ada batas supaya pengguna tidak menunggu tanpa ujung.
+const waktuMaksPenglihatan = 40 * time.Second
+
+// GenerateVision mengirim permintaan yang menyertakan gambar.
+//
+// Hanya penyedia yang benar-benar bisa "melihat" gambar yang dipakai. Ini
+// penting untuk penilaian bukti misi: bila model yang menjawab tidak melihat
+// fotonya, ia bisa meloloskan foto yang tidak ada hubungannya dengan misi.
+// Bila tidak ada penyedia penglihat yang tersedia, jawaban bawaan dikembalikan
+// — pemanggil dapat memutuskan untuk menilai ulang tanpa gambar.
+func (p *Pool) GenerateVision(ctx context.Context, req Request) (Response, error) {
+	// Foto bukti diperkecil lebih dulu: pemeriksaan jadi jauh lebih cepat dan
+	// lebih jarang gagal karena gambar kiriman yang terlalu besar.
+	gambar := make([]ImagePart, len(req.Images))
+	copy(gambar, req.Images)
+	for i := range gambar {
+		gambar[i].Data, gambar[i].MIME = kecilkanGambar(gambar[i].Data, gambar[i].MIME)
+	}
+	req.Images = gambar
+
+	// Hanya penyedia yang benar-benar bisa "melihat" gambar yang boleh menilai.
+	penglihat := make([]int, 0, len(p.providers))
+	for i, pr := range p.providers {
+		pg, bisa := pr.(PenyediaGambar)
+		if !bisa || !pg.BisaGambar() || !pr.Available() || !p.breakers[i].healthy() {
+			continue
+		}
+		penglihat = append(penglihat, i)
+	}
+	if len(penglihat) == 0 {
+		return p.fallback(req), nil
+	}
+
+	// Seluruh pemeriksaan dibatasi waktunya supaya pengguna tidak menunggu
+	// terlalu lama bila penyedia penglihat sedang bermasalah. Pemeriksaan foto
+	// memang lebih lambat daripada obrolan biasa — model harus benar-benar
+	// melihat gambarnya — jadi pagarnya lebih longgar daripada pagar teks.
+	ctx, cancel := context.WithTimeout(ctx, waktuMaksPenglihatan)
+	defer cancel()
+
+	// Para penyedia penglihat ditembak serentak: yang tercepat menang, jadi
+	// foto tetap dinilai walau salah satu penyedia sedang padat atau kehabisan
+	// kuota.
+	if resp, ok := p.race(ctx, req, penglihat); ok {
+		return resp, nil
+	}
+	return p.fallback(req), nil
+}
+
 // race menembak beberapa penyedia sekaligus dan memakai jawaban tercepat.
 func (p *Pool) race(ctx context.Context, req Request, group []int) (Response, bool) {
 	ctx, cancel := context.WithCancel(ctx)
