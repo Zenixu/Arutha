@@ -132,7 +132,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       className="panel panel-glow w-full max-w-md p-6 sm:p-8"
     >
       <div className="mb-6 text-center">
-        <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-aurum to-aurum2 text-xl font-black text-void">
+        <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-aurum text-xl font-black text-void">
           A
         </span>
         <h1 className="text-xl font-bold text-white">

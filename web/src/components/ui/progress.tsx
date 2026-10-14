@@ -31,7 +31,7 @@ export function Progress({
         animate={{ width: `${safe}%` }}
         transition={{ type: "spring", stiffness: 120, damping: 22 }}
         className={cn(
-          "relative h-full rounded-full bg-gradient-to-r from-arcana2 via-arcana to-aurum",
+          "relative h-full rounded-full bg-arcana",
           barClassName,
         )}
       />

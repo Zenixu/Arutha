@@ -33,11 +33,14 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil data pengguna")
 	}
 
-	// Aturan hari yang sama persis dengan ClaimStreak (dihitung dalam UTC),
-	// supaya klien tahu tombol klaim streak masih tersedia atau tidak.
-	today := time.Now().UTC().Format("2006-01-02")
-	streakClaimedToday := row.LastActive.Valid &&
-		row.LastActive.Time.UTC().Format("2006-01-02") == today
+	// Aturan hari yang sama persis dengan ClaimStreak — perbandingan tanggalnya
+	// memakai zona WIB yang sama dengan tarot dan laporan harian, sehingga
+	// pergantian hari di seluruh aplikasi terjadi pada saat yang sama. Streak
+	// yang dikirim adalah streak yang benar-benar berlaku sekarang: sehari tidak
+	// aktif tidak menghanguskan rentetan (keputusan #49).
+	sekarang := content.TanggalHariIni()
+	streakClaimedToday := streakDiklaimHariIni(row.LastActive, sekarang)
+	streakSekarang := streakBerlaku(row.Streak, row.LastActive, sekarang)
 
 	// Rasi bintang & arketipe dikirim lengkap (ikon, unsur, buff, warna) supaya
 	// klien tidak perlu menyalin data dunia.
@@ -69,7 +72,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"role":                 row.Role,
 		"level":                row.Level,
 		"xp":                   row.Xp,
-		"streak":               row.Streak,
+		"streak":               streakSekarang,
 		"streak_claimed_today": streakClaimedToday,
 		"onboarded":            row.OnboardedAt.Valid,
 		"tutorial_done":        row.TutorialAt.Valid,

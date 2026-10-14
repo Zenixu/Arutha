@@ -58,8 +58,8 @@ const LANGKAH: Langkah[] = [
   },
   {
     target: "nav",
-    judul: "Menu utama",
-    teks: "Dari sini kamu pindah halaman: Dasbor, Misi, Pendamping (The Arbiter), Karakter, dan Pengaturan.",
+    judul: "Semua menu ada di sini",
+    teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Peringkat, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
   },
   {
     target: null,

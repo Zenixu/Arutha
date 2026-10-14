@@ -1,7 +1,9 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowRight, CalendarClock, CheckCircle2, Flame } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { CharacterPanel } from "@/components/character-panel";
 import { LevelCard } from "@/components/level-card";
 import { QuestBoard } from "@/components/quest-board";
@@ -25,6 +27,11 @@ function greeting() {
 /**
  * Isi dashboard. Di web seluruh datanya sudah tersedia dari render server
  * (tanpa layar tunggu); di Android data yang belum ada diambil di perangkat.
+ *
+ * Tata letaknya sengaja tidak berupa kotak-kotak yang sama besar dari atas ke
+ * bawah: ringkasan harian digabung menjadi satu jalur, lalu bagian level diberi
+ * ruang lebih lebar daripada rentetan hari, sehingga mata punya urutan yang
+ * jelas saat menuruni halaman.
  */
 export function DashboardView({
   quests: awalQuests,
@@ -38,6 +45,21 @@ export function DashboardView({
   const { data: me } = useMe();
   const { data: quests } = useQuests(awalQuests);
   const { data: stats } = useStats(awalStats);
+  const qc = useQueryClient();
+
+  // Server menandai misi harian yang terlewat (dan menurunkan dimensinya) saat
+  // daftar misi dibaca. Karena daftar misi dan statistik diambil bersamaan saat
+  // halaman dimuat, statistik bisa saja terbaca sesaat SEBELUM penurunannya
+  // terjadi — jadi di sini statistiknya disegarkan sekali bila memang ada misi
+  // yang terlewat. Dijaga agar hanya berjalan sekali per kunjungan.
+  const sudahSegarkan = useRef(false);
+  useEffect(() => {
+    if (sudahSegarkan.current || !quests) return;
+    if (!quests.some((q) => q.status === "expired")) return;
+    sudahSegarkan.current = true;
+    void qc.invalidateQueries({ queryKey: ["stats"] });
+    void qc.invalidateQueries({ queryKey: ["stats-history"] });
+  }, [quests, qc]);
 
   if (!me) {
     return (
@@ -56,6 +78,12 @@ export function DashboardView({
   const waiting = daftar.filter((q) => q.status === "completed").length;
   const claimed = daftar.filter((q) => q.status === "claimed").length;
 
+  const ringkasan = [
+    { icon: CalendarClock, label: "Misi berjalan", value: running, tone: "text-arcana" },
+    { icon: CheckCircle2, label: "Menunggu hadiah", value: waiting, tone: "text-ilmu" },
+    { icon: Flame, label: "Misi diklaim", value: claimed, tone: "text-karma" },
+  ];
+
   return (
     <div className="space-y-5">
       <header className="anim-rise">
@@ -67,34 +95,33 @@ export function DashboardView({
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3" data-tour="ringkasan">
-        {[
-          { icon: CalendarClock, label: "Misi berjalan", value: running, tone: "text-arcana" },
-          { icon: CheckCircle2, label: "Menunggu hadiah", value: waiting, tone: "text-ilmu" },
-          { icon: Flame, label: "Misi diklaim", value: claimed, tone: "text-karma" },
-        ].map((item, index) => {
+      {/* Ringkasan harian: satu jalur berbagi, bukan tiga kotak yang sama. */}
+      <section
+        className="panel anim-rise flex flex-col divide-y divide-line sm:flex-row sm:divide-x sm:divide-y-0"
+        data-tour="ringkasan"
+      >
+        {ringkasan.map((item) => {
           const Icon = item.icon;
           return (
-            <div
-              key={item.label}
-              className="panel anim-rise flex items-center gap-3 p-4"
-              style={{ animationDelay: `${index * 60}ms` }}
-            >
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 ${item.tone}`}>
+            <div key={item.label} className="flex flex-1 items-center gap-3 px-4 py-3.5">
+              <span
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5 ${item.tone}`}
+              >
                 <Icon className="h-5 w-5" />
               </span>
-              <div>
-                <p className="text-xl font-bold text-white">
+              <div className="min-w-0">
+                <p className="text-xl leading-none font-bold text-white">
                   {quests ? item.value : "—"}
                 </p>
-                <p className="text-xs text-mist">{item.label}</p>
+                <p className="mt-1 truncate text-xs text-mist">{item.label}</p>
               </div>
             </div>
           );
         })}
-      </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Level mendapat ruang lebih lebar daripada rentetan hari. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div data-tour="level">
           <LevelCard />
         </div>

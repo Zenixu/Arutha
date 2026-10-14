@@ -147,7 +147,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
       <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5" style={{ maxHeight: "52vh" }}>
         {kosong ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-arcana to-arcana2">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-arcana">
               <Sparkles className="h-6 w-6 text-white" />
             </span>
             <p className="text-sm font-semibold text-white">{aktif.label} siap membantumu</p>
@@ -193,7 +193,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
                     className={cn(
                       "whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
                       pengguna
-                        ? "bg-gradient-to-b from-aurum to-aurum2 font-medium text-void"
+                        ? "bg-aurum font-medium text-void"
                         : "border border-line bg-surface2/70 text-white",
                     )}
                   >

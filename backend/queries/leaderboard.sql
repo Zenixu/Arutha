@@ -20,6 +20,7 @@
 WITH nilai AS (
     SELECT
         u.id, u.name, u.username, u.avatar_url, u.level, u.xp, u.streak,
+        u.last_active,
         COALESCE(p.jiwa, 0)  AS jiwa,
         COALESCE(p.raga, 0)  AS raga,
         COALESCE(p.harta, 0) AS harta,
@@ -30,7 +31,7 @@ WITH nilai AS (
     WHERE u.onboarded_at IS NOT NULL
 )
 SELECT
-    n.id, n.name, n.username, n.avatar_url, n.level, n.xp, n.streak,
+    n.id, n.name, n.username, n.avatar_url, n.level, n.xp, n.streak, n.last_active,
     n.jiwa, n.raga, n.harta, n.ilmu, n.karma,
     (CASE sqlc.arg(kategori)::text
         WHEN 'jiwa'  THEN n.jiwa

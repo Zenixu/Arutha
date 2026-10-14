@@ -182,8 +182,9 @@ Halaman **Kotak Surat** (`/mail`) menampung surat dari sistem dan pengumuman adm
 - Surat sambutan (715 huruf) ditulis di `content/surat.go` **dan** di migrasi `000007`, lalu dijaga uji panjang yang sama supaya tidak pernah berbeda; pembuatannya memakai `WHERE NOT EXISTS` sehingga **tidak pernah dobel**.
 
 ### Tarot harian & Codex
-- **Kartu tarot hari ini** tampil di dasbor. Kartunya **sama sepanjang hari** dan berganti esok hari, karena ditentukan (bukan diundi) dari **FNV-32a atas `userID + tanggal`** pada zona tetap **WIB (UTC+7)** — tanpa database sama sekali. Ditampilkan sebagai hiburan singkat; tidak ada klaim ramalan.
-- **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), aturan (7), benda mistis (3), pencapaian (4). Datanya dari `GET /codex` — **publik, bisa dibaca tanpa login** — dan dirender di server sehingga langsung terisi.
+- **Kartu tarot hari ini** tampil di dasbor dan **tidak terbuka sendiri**: pengguna menekan **"Buka kartu hari ini"**, lalu server **mengundi** kartunya (`POST /tarot/buka`) dan **menyimpannya** di `arutha_tarot_draw` (`UNIQUE (user_id, tanggal)`). Sebelum dibuka, `GET /tarot/hari-ini` hanya mengirim `{tanggal, terbuka: false}` — **isi kartunya tidak dikirim**, jadi hasilnya tidak bisa diketahui lebih dulu. Setelah dibuka, kartunya **sama sepanjang hari** dan berganti esok hari; zona harinya tetap **WIB (UTC+7)**. Ditampilkan sebagai hiburan singkat; tidak ada klaim ramalan.
+- **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), **istilah (16)**, aturan (14), pencapaian (4). Datanya dari `GET /codex` — **publik, bisa dibaca tanpa login** — dan dirender di server sehingga langsung terisi.
+- Setiap istilah berat diberi **penjelasan bahasa sehari-hari**: rasi bintang & arketipe punya baris **"Artinya untukmu"**, dan halaman diawali **"Cara pakai halaman ini"** (5 langkah) supaya orang awam tidak perlu paham istilah permainan lebih dulu.
 - Gambar 22 kartu tarot disimpan **di dalam repo** (`web/public/tarot/`) supaya tidak bergantung pada layanan luar dan tetap tampil walau tanpa internet.
 
 ### Ganti nama panggilan (3× per minggu)
@@ -191,6 +192,36 @@ Di halaman **Pengaturan** ada dua bagian:
 
 - **Nama Panggilan** — dibatasi **3 kali per 7 hari**. Batas ditegakkan **di server** dengan menghitung riwayat `arutha_name_change` pada 7 hari terakhir (jendela berjalan), jadi jatah kembali **satu per satu** tepat 7 hari setelah tiap pemakaian. Sisa jatah tampil di halaman ini dan ikut dikirim di `GET /me` (`name_change`); pergantian ke-4 dijawab **429**.
 - **Pegangan Akun** — username (bebas diubah, lewat `PATCH /me`).
+- **Keluar dari akun** — tombolnya **hanya ada di halaman Pengaturan** (di bagian Keamanan), bukan di bilah atas, supaya tidak ada tombol berbahaya yang mudah tersentuh.
+
+### Rentetan hari (streak) punya masa tenggang
+Rentetan **tidak langsung kembali ke 0** saat sehari tidak membuka Arutha:
+
+- Dibuka **hari ini atau kemarin** → nilai tersimpan dipakai apa adanya. Sehari bolong **tidak menghapus** rentetan.
+- **Dua hari berturut-turut** tidak membuka → rentetan **kembali ke 0**.
+- Klaim: sudah klaim hari ini → **409**; terakhir aktif kemarin → **+1**; lebih lama atau belum pernah → **mulai lagi dari 1**.
+
+Nilainya dihitung **saat dibaca** (`GET /me`, papan peringkat) dari `last_active` memakai zona **WIB** — jadi tidak ada perjalanan tambahan ke database.
+
+### Misi harian yang terlewat menurunkan satu dimensi
+Misi **`daily`** yang masih berjalan padahal dibuat **sebelum hari ini** (zona WIB) ditandai **`expired`** dan dimensi misi itu **turun 2 poin** (tidak pernah di bawah 0), lalu dicatat di `stat_history`. Di kartu misi muncul lencana **"Terlewat"** beserta penjelasan dimensi mana yang turun.
+
+- Penandaan dijalankan **sekali** per misi (dijaga kolom `penalty_applied`) dan **paling banyak satu penurunan per dimensi per sapuan**, jadi tidak ada penalti beruntun.
+- Karena statistik bergerak **dua arah**, angka lima dimensi jadi bermakna — bukan hanya bisa naik.
+
+### Dasbor admin
+Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint** `GET /admin/ringkasan` (satu kueri ke database):
+
+- **Ringkasan** jumlah pengguna, yang aktif 7 hari terakhir, pendaftar baru, rata-rata level, jumlah misi (berjalan/selesai/diklaim/terlewat), laporan harian, kartu tarot yang dibuka, ganti nama, dan surat belum dibaca.
+- **Daftar pengguna terbaru** (30 terakhir) dengan level, XP, rentetan hari, tanggal aktif, dan lima dimensinya.
+- **Siaran admin** dan **keadaan mesin AI** (penyedia siap & jumlah kunci).
+- Menu ini **hanya muncul untuk admin**; halaman mengalihkan pengguna biasa ke `/dashboard`, dan server tetap menjawab **403** lewat `RequireAdmin` — menyembunyikan menu bukan pengamanan.
+
+### Tampilan: satu rangka untuk semua halaman
+- **Navigasi ada di atas.** Di layar lebar, menunya tampil **langsung di bilah atas**; di layar sempit seluruh menu dibuka lewat **laci dari kiri** (ditutup dengan tombol, klik latar, atau **Esc**). Tidak ada lagi bilah menu yang padat di bawah layar.
+- **Responsif di semua halaman**: setiap halaman diperiksa pada lebar **360 px, 768 px, dan 1280 px** — tanpa geser horizontal, teks tidak terpotong, tombol tetap cukup besar untuk disentuh.
+- **Tanpa teks gradien.** Judul memakai satu warna pekat, dan tombol gradien diganti warna rata — gradien teks adalah pola yang paling sering terlihat seperti "buatan AI".
+- **Footer publik** jadi komponen `SiteFooter` (tentang, tautan, catatan lomba) yang tersusun beberapa kolom.
 
 ### Papan peringkat
 Halaman **Peringkat** (`/leaderboard`) menampilkan seluruh peserta yang sudah melewati perkenalan, dengan enam kategori: **Level** (total XP) dan lima dimensi (**Jiwa, Raga, Harta, Ilmu, Karma**). Ringkasan posisi sendiri selalu tampil di atas, dan baris pengguna ditandai **KAMU**.
@@ -308,7 +339,7 @@ ada di server — aplikasi tidak pernah memegangnya.
       kategori (Level/total XP + lima dimensi) dalam **satu kueri** — jumlah peserta lewat
       sub-query skalar dan **nomor peringkat dihitung saat menyusun balasan**, jadi tidak ada
       kueri kedua. Halaman **`/leaderboard`** punya tab kategori, ringkasan posisi sendiri,
-      dan menandai baris pengguna dengan **KAMU**; masuk ke navigasi utama (sidebar & bawah).
+      dan menandai baris pengguna dengan **KAMU**; masuk ke menu utama.
       Data contoh peserta ada di `backend/seed/peserta-demo.sql`. Terukur: halaman **±0,39 detik**,
       endpoint **±0,33 detik**; tidak ada kerangka memuat (skeleton) di HTML mana pun.
 - [x] **Kotak surat**: surat **sistem** (mis. surat sambutan) dan pengumuman **admin** di halaman
@@ -316,11 +347,12 @@ ada di server — aplikasi tidak pernah memegangnya.
       angka itu ikut `GET /me` sehingga lencana menu tampil tanpa permintaan tambahan. Membaca
       surat orang lain dijawab **404**; admin menyiarkan pengumuman dengan **satu `INSERT … SELECT`**.
       Surat sambutan ditulis di kode **dan** di migrasi lalu dijaga uji panjang yang sama (**715 huruf**).
-- [x] **Tarot harian & Codex**: kartu tarot hari ini di dasbor — **sama sepanjang hari**, dihitung
-      dari pengguna + tanggal (FNV-32a, zona WIB) **tanpa database sama sekali**. Halaman
-      **`/codex`** berisi **delapan tab** ensiklopedia dunia Arutha (rasi bintang, arketipe, bakat,
-      tarot, lima dimensi, aturan, benda mistis, pencapaian) dari `GET /codex` yang bisa dibaca
-      **tanpa login**. 22 gambar kartu tarot disimpan **di dalam repo** (`web/public/tarot/`).
+- [x] **Tarot harian & Codex**: kartu tarot hari ini di dasbor **tidak terbuka sendiri** — pengguna
+      menekan **"Buka kartu hari ini"**, server **mengundi** lalu menyimpannya (`arutha_tarot_draw`),
+      dan sebelum dibuka isi kartunya **tidak dikirim** ke peramban. Halaman **`/codex`** berisi
+      **delapan tab** ensiklopedia dunia Arutha dengan **bahasa sehari-hari** (baris "Artinya untukmu",
+      "Cara pakai halaman ini", dan 16 istilah) dari `GET /codex` yang bisa dibaca **tanpa login**.
+      22 gambar kartu tarot disimpan **di dalam repo** (`web/public/tarot/`).
 - [x] **Penjaga bukti tiga lapis**: (1) aturan Go murni tanpa AI (minimal 5 kata, menolak huruf
       acak, kata diulang, salinan judul misi, deretan angka) → ditolak **tanpa memanggil model**;
       (2) catatan kembar yang sudah dipakai di misi lain ditolak satu `EXISTS`; (3) The Arbiter
@@ -332,6 +364,28 @@ ada di server — aplikasi tidak pernah memegangnya.
       (`min_laporan`: weekly 3, monthly 4), dan misi **tidak bisa diselesaikan** sebelum laporannya
       cukup (**422**). Kartu misi menampilkan bilah kemajuan laporan dan tombol
       **"Kirim laporan hari ini"**. Ringkasan laporan semua misi diambil **sekali**, bukan per misi.
+- [x] **Rentetan hari bertegangan**: sehari tidak membuka tidak menghapus rentetan; **dua hari
+      berturut-turut** baru kembali ke 0, dan membuka di hari ke-2 menaikkannya (+1). Dihitung saat
+      dibaca (`GET /me`, papan peringkat) dari `last_active` memakai zona **WIB**, jadi **tanpa
+      perjalanan tambahan** ke database. Ada uji khusus (`streak_test.go`, 5 kasus).
+- [x] **Misi harian terlewat menurunkan dimensi**: misi `daily` yang lewat ditandai **`expired`**
+      dan dimensinya **turun 2** (tidak di bawah 0), dicatat di `stat_history`, **sekali** per misi
+      (`penalty_applied`) dan **maksimal satu penurunan per dimensi per sapuan**. Kartu misi
+      menampilkan lencana **"Terlewat"** beserta penjelasan dimensi yang turun.
+- [x] **Navigasi atas + laci dari kiri, responsif di semua halaman**: bilah menu bawah dihapus.
+      Di layar lebar menu tampil di bilah atas; di layar sempit dibuka lewat **laci dari kiri**
+      (tutup dengan tombol, klik latar, atau **Esc**). Diperiksa pada **360/768/1280 px** — tidak ada
+      geser horizontal di halaman mana pun. Tombol **Keluar** dipindah ke **Pengaturan**.
+- [x] **Halaman Karakter & Dashboard ditata ulang**: Karakter jadi **kumpulan kartu** (identitas,
+      level, lima dimensi, catatan perkembangan); dashboard memakai **campuran** kartu besar, baris
+      ringkas, dan panel — bukan deretan kotak seragam.
+- [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
+      ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, siaran admin, dan
+      keadaan mesin AI. Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan
+      server tetap menjawab **403** lewat `RequireAdmin`.
+- [x] **Kerapian tampilan**: seluruh **teks gradien** dihapus dan diganti warna pekat, tombol
+      gradien jadi warna rata, dan **footer publik** disusun ulang menjadi komponen `SiteFooter`
+      berkolom (tentang, tautan, catatan lomba).
 
 ### Halaman web
 | Path | Isi |
@@ -345,8 +399,9 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/profile` | Karakter: radar lima dimensi + grafik perkembangan |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
-| `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, aturan, benda mistis, pencapaian) — bisa dibaca tanpa masuk |
-| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, dan **siaran admin** (hanya untuk admin) |
+| `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
+| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, **Keluar dari akun**, dan siaran admin (hanya untuk admin) |
+| `/admin` | **Dasbor admin** (khusus peran `admin`): ringkasan pemakaian, daftar pengguna terbaru, siaran, keadaan mesin AI |
 
 ### Endpoint API
 | Method | Path | Auth |
@@ -361,10 +416,12 @@ ada di server — aplikasi tidak pernah memegangnya.
 | POST | `/onboarding/analyze` | Bearer |
 | GET | `/codex` | — |
 | GET | `/tarot/hari-ini` | Bearer |
+| POST | `/tarot/buka` | Bearer |
 | GET | `/mail` | Bearer |
 | POST | `/mail/{id}/read` | Bearer |
 | POST | `/mail/read-all` | Bearer |
 | POST | `/admin/broadcast` | Bearer + admin |
+| GET | `/admin/ringkasan` | Bearer + admin |
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
 | POST | `/me/name` | Bearer |

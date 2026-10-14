@@ -12,7 +12,8 @@
     "buff": "Vanguard Spirit",
     "rpgEffect": "+10% XP Gain untuk aktivitas fisik (RAGA).",
     "dimension": "raga",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu cepat mengambil inisiatif dan senang memulai sesuatu lebih dulu."
   },
   {
     "id": "taurus",
@@ -27,7 +28,8 @@
     "buff": "Solid Foundation",
     "rpgEffect": "+10% XP Gain untuk pengelolaan keuangan (HARTA).",
     "dimension": "harta",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu tekun dan tidak mudah menyerah, terutama untuk hal yang kamu anggap penting."
   },
   {
     "id": "gemini",
@@ -42,7 +44,8 @@
     "buff": "Dual Mind",
     "rpgEffect": "+10% XP Gain untuk pembelajaran (ILMU).",
     "dimension": "ilmu",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu mudah menyesuaikan diri dan cepat memahami banyak topik."
   },
   {
     "id": "cancer",
@@ -57,7 +60,8 @@
     "buff": "Emotional Guard",
     "rpgEffect": "+10% XP Gain untuk kesehatan mental (JIWA).",
     "dimension": "jiwa",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu peka terhadap perasaan orang lain dan pandai menjaga orang terdekat."
   },
   {
     "id": "leo",
@@ -72,7 +76,8 @@
     "buff": "Solar Radiance",
     "rpgEffect": "+10% XP Gain untuk aktivitas kepemimpinan (KARMA).",
     "dimension": "karma",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu percaya diri dan senang memimpin atau tampil di depan."
   },
   {
     "id": "virgo",
@@ -87,7 +92,8 @@
     "buff": "Perfect Analysis",
     "rpgEffect": "+10% XP Gain untuk produktivitas (HARTA).",
     "dimension": "harta",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu teliti dan suka merapikan hal-hal kecil supaya hasilnya bagus."
   },
   {
     "id": "libra",
@@ -102,7 +108,8 @@
     "buff": "Harmonic Balance",
     "rpgEffect": "+10% XP Gain untuk hubungan sosial (KARMA).",
     "dimension": "karma",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu pandai mencari jalan tengah saat ada perbedaan pendapat."
   },
   {
     "id": "scorpio",
@@ -117,7 +124,8 @@
     "buff": "Deep Transformation",
     "rpgEffect": "+10% XP Gain untuk ketahanan mental (JIWA).",
     "dimension": "jiwa",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu serius dan tahan menghadapi hal sulit sampai tuntas."
   },
   {
     "id": "sagittarius",
@@ -132,7 +140,8 @@
     "buff": "Eternal Explorer",
     "rpgEffect": "+10% XP Gain untuk eksplorasi diri (ILMU).",
     "dimension": "ilmu",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu optimis dan senang mencoba pengalaman baru."
   },
   {
     "id": "capricorn",
@@ -147,7 +156,8 @@
     "buff": "Peak Ambition",
     "rpgEffect": "+10% XP Gain untuk pencapaian karir (HARTA).",
     "dimension": "harta",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu disiplin dan terbiasa bekerja menuju tujuan jangka panjang."
   },
   {
     "id": "aquarius",
@@ -162,7 +172,8 @@
     "buff": "Future Vision",
     "rpgEffect": "+10% XP Gain untuk inovasi (ILMU).",
     "dimension": "ilmu",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu suka berpikir berbeda dan mencari cara baru."
   },
   {
     "id": "pisces",
@@ -177,6 +188,7 @@
     "buff": "Dream Weaver",
     "rpgEffect": "+10% XP Gain untuk kreativitas jiwa (JIWA).",
     "dimension": "jiwa",
-    "xpBoost": 0.1
+    "xpBoost": 0.1,
+    "arti": "Artinya untukmu: kamu kreatif dan peka terhadap suasana hati orang di sekitarmu."
   }
 ]

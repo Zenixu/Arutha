@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
 
@@ -80,6 +81,7 @@ func (h *Handler) PapanPeringkat(c *fiber.Ctx) error {
 	}
 
 	saya := uuidString(id)
+	sekarang := content.TanggalHariIni()
 	baris := make([]barisPapan, 0, len(rows))
 	var total int32
 	var peringkatSaya int
@@ -94,9 +96,11 @@ func (h *Handler) PapanPeringkat(c *fiber.Ctx) error {
 			AvatarURL: r.AvatarUrl.String,
 			Level:     r.Level,
 			XP:        r.Xp,
-			Streak:    r.Streak,
-			Nilai:     r.SkorDimensi,
-			Saya:      uid == saya,
+			// Rentetan yang hangus karena lama tidak aktif tidak ikut
+			// ditampilkan — aturannya sama dengan GET /me (#49).
+			Streak: streakBerlaku(r.Streak, r.LastActive, sekarang),
+			Nilai:  r.SkorDimensi,
+			Saya:   uid == saya,
 		})
 		total = r.TotalPeserta
 		if uid == saya {

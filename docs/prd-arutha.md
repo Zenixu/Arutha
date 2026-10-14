@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Rencana produk — spesifikasi aplikasi yang akan dibangun |
 | **Versi aplikasi** | 1.0 |
-| **Versi dokumen** | 1.7 |
+| **Versi dokumen** | 1.8 |
 | **Tanggal** | 14 Oktober 2026 |
 | **Jenis dokumen** | PRD produk untuk kompetisi **Web/Mobile Apps** |
 | **Pemilik produk** | Aruthtale (pengembang tunggal / solo developer) |
@@ -39,7 +39,8 @@
 13. Keputusan & Bahan Brainstorming
 14. Risiko
 15. Pengalaman Pengguna & Panduan untuk Orang Awam
-16. Penutup
+16. Rencana Peningkatan Tampilan & Pengalaman (v1.9)
+17. Penutup
 
 ---
 
@@ -209,9 +210,9 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 | Chat AI | `POST /ai/chat` (mode: arbiter / soulguard), `GET /ai/history`, `GET /ai/status` | Chat dengan AI + riwayat + status penyedia |
 | Mental | `POST /ai/mental-check` | Analisis kondisi mental |
 | Codex | `GET /codex` (publik) | Data dunia Arutha: 12 rasi bintang, 16 arketipe, bakat, tarot, dimensi, aturan, item mistik, pencapaian |
-| Tarot | `GET /tarot/hari-ini` | Kartu tarot hari ini — **sama sepanjang hari**, ditentukan dari pengguna + tanggal (tanpa database) |
+| Tarot | `GET /tarot/hari-ini`, `POST /tarot/buka` | Kartu tarot hari ini — **tertutup sampai dibuka pengguna**; hasil undian acak disimpan per hari (`arutha_tarot_draw`) sehingga sama sepanjang hari |
 | Mail | `GET /mail`, `POST /mail/{id}/read`, `POST /mail/read-all` | Kotak surat (surat sistem & pengumuman admin) |
-| Admin | `GET /admin/users`, `POST /admin/reward`, `POST /admin/broadcast`, `GET/POST /admin/quests`, `POST /admin/submissions/{id}/review` | Aksi admin (dicek di server) |
+| Admin | `GET /admin/ringkasan`, `POST /admin/broadcast` | Dasbor admin (satu kueri) & siaran ke semua pengguna — **wajib peran `admin`**, dicek di server |
 
 ### Autentikasi & Sesi (Keamanan)
 - Saat login, Go membuat **access token** (masa hidup pendek, mis. 15 menit) dan **refresh token** (masa hidup panjang, disimpan aman).
@@ -1072,6 +1073,18 @@ Kerangka yang disarankan:
 | 46 | Codex = **ensiklopedia dunia**, satu sumber data | Halaman `/codex` berisi **delapan tab** (rasi bintang, arketipe, bakat, tarot, lima dimensi, aturan, benda mistis, pencapaian) yang membaca `GET /codex` — **publik, tanpa login** — dan dirender di server sehingga langsung terisi | Menambah wawasan tanpa menambah mekanik game baru (#5), dan bisa dibaca calon pengguna **sebelum** mendaftar. Datanya tetap hanya ada di berkas JSON yang ditanam ke biner Go (#24), tidak digandakan di web |
 | 47 | Penjaga bukti **tiga lapis** — aturan lebih dulu, AI paling akhir | **(1) `periksaBuktiWajar`** — murni aturan Go, tanpa AI: minimal **5 kata**, menolak huruf acak, kata yang diulang-ulang, salinan judul/deskripsi misi, dan deretan angka. **(2) `CekBuktiSerupa`** — satu `EXISTS` menolak catatan identik yang sudah dipakai di misi lain. **(3) The Arbiter** menilai catatan **dan benar-benar melihat fotonya** (`GenerateVision`; hanya penyedia yang menyatakan bisa gambar). Foto yang **tidak bisa diperiksa ditolak**, bukan diloloskan. Pagar waktu penglihatan **40 detik** (`waktuMaksPenglihatan`, terpisah dari pagar balapan 25 detik) dan foto dikecilkan lebih dulu (`sisiMaksGambar = 1024`, keluaran JPEG) | Lapis 1 dan 2 **tidak bisa dibohongi model** — penolakan terjadi tanpa memanggil AI sama sekali. Lapis 3 menutup celah "kirim foto kucing untuk misi olahraga": terukur **422 dalam 20,7 detik**. Jalur **tanpa foto** yang gagal menghubungi semua penyedia tetap menerima bukti (gangguan layanan bukan salah pengguna), tetapi jalur **berfoto tidak** — itulah bedanya |
 | 48 | Misi weekly/monthly dikerjakan **bertahap lewat laporan harian** | Tabel `arutha_quest_report` dijaga `UNIQUE (quest_id, tanggal)` → **satu laporan per hari per misi**; laporan kedua di hari yang sama dijawab **409**. Ambang `min_laporan` adalah **kolom generated STORED** pada `arutha_quest_log` (weekly **3**, monthly **4**, daily/spesial **0**) sehingga misi baru otomatis benar tanpa diisi manual. `POST /quests/:id/report` memakai penjaga bukti yang sama seperti penyelesaian; `POST /quests/:id/complete` menolak **422** selama laporan belum cukup. Daftar misi mengirim `jumlah_laporan`, `laporan_terakhir`, dan `lapor_hari_ini`, dengan ringkasan diambil **sekali untuk semua misi** (`RingkasanLaporanPengguna … GROUP BY quest_id`) | Misi mingguan yang bisa selesai dengan satu klik bukan misi mingguan. Laporan harian membuat pengguna benar-benar mengerjakannya bertahap, dan karena ambangnya kolom generated, tidak ada satu pun jalur — termasuk misi baru buatan AI — yang bisa lupa mengisinya. Ringkasan sekali-ambil menjaga janji §6.3: daftar misi tetap **satu perjalanan tambahan**, bukan satu per misi |
+| 49 | Streak punya **masa tenggang satu hari** | Streak **tidak langsung kembali 0** saat sehari tidak aktif. Nilainya dihitung **saat dibaca** (`GET /me`, papan peringkat) dari `last_active`: sama hari ini atau kemarin → nilai tersimpan dipakai apa adanya; **dua hari atau lebih** → **0**. Aturan klaim: `last_active` = hari ini → **409**; = kemarin → **+1**; lebih lama atau `NULL` → **mulai ulang dari 1**. Perbandingan tanggal memakai zona **WIB** yang sama dengan tarot | Kalau sehari lupa membuka aplikasi langsung dihukum 0, pengguna yang sudah 100 hari konsisten kehilangan semuanya hanya karena sekali lewat — itu bukan kebiasaan yang ingin dibentuk. Satu hari tenggang memberi kesempatan, dua hari baru benar-benar putus. Karena dihitung dari data yang sudah ada, **tidak ada perjalanan tambahan ke database** |
+| 50 | Misi harian yang dilewatkan **menurunkan satu dimensi** | Misi `daily` yang masih `active` padahal dibuat **sebelum hari ini** (zona WIB) ditandai **`expired`** dan dimensi misinya **turun 2 poin** (tidak pernah di bawah 0), lalu dicatat di `stat_history` sebagai perubahan negatif. Dijalankan **hanya sekali** per misi — dijaga kolom `penalty_applied`. Status `expired` masuk ke `CHECK` kolom `status` lewat migrasi `000009` | Statistik harus bergerak **dua arah** supaya terasa nyata: kalau hanya bisa naik, angka lima dimensi tidak bermakna. Besarnya kecil dan **dibatasi satu kali per misi**, jadi tidak ada penalti beruntun yang menakutkan; dan karena penandaan misi terjadi di database, tidak mungkin terhitung dua kali |
+| 51 | Tarot **diundi acak & dibuka sendiri** | Kartu tarot tidak lagi ditentukan dari nama pengguna, dan **tidak** langsung terbuka: pengguna menekan **"Buka kartu hari ini"**, lalu server **mengundi** kartu untuk hari itu dan **menyimpannya** (tabel `arutha_tarot_draw` dengan `UNIQUE (user_id, tanggal)`), sehingga kartu yang sama tampil lagi sepanjang hari dan **berganti esok hari**. Sebelum dibuka, hanya punggung kartu yang tampak | Permintaan pemilik produk: kartu harus **acak untuk setiap orang** dan **tergantung hari itu**, serta **tidak muncul sendiri**. Menyimpan hasil undian membuat sifat "sekali sehari" tetap terjaga walau halaman dimuat ulang berkali-kali, dan tetap **satu perjalanan database** |
+| 52 | Navigasi di **atas** dengan **laci dari kiri** | Bilah navigasi bawah yang memuat tujuh menu dihapus. Diganti **bilah atas** ringkas (logo, kotak surat, streak, level, tombol menu) dan **laci yang membuka dari kiri** berisi seluruh menu + kartu level. Berlaku di **semua halaman** karena berada di satu `app-shell`; di layar besar laci bisa dibuka-tutup, di ponsel jadi menu utama. Ditutup dengan tombol, klik latar, atau tombol **Esc** | Tujuh menu berjejer di bawah membuat layar ponsel padat dan sulit ditekan. Laci menyembunyikan menu sampai dibutuhkan, memberi ruang lebih besar untuk isi halaman, dan tetap satu tempat untuk semua halaman |
+| 53 | Tombol **Keluar** pindah ke Pengaturan | Tombol keluar **dihapus** dari bilah atas dan dari kartu level; sebagai gantinya ada tombol **Keluar** di halaman **Pengaturan**, di bagian bawah, dengan penegasan akun mana yang akan keluar | Menghindari salah tekan keluar di layar utama, dan mengumpulkan aksi akun di satu halaman yang jelas |
+| 54 | Dashboard **tidak seragam grid** | Susunan dashboard memakai **campuran**: satu **kartu utama** (level + kemajuan) yang menonjol, **baris ringkas** untuk angka-angka, dan **panel samping** untuk tarot/misi, bukan deretan kotak berukuran sama dari atas ke bawah | Deretan kotak seragam membuat semua hal terlihat sama penting, sehingga mata tidak tahu harus melihat ke mana. Hirarki visual membuat hal terpenting terlihat lebih dulu |
+| 55 | Halaman **Karakter** berbentuk **kartu** | Halaman Karakter ditata ulang sebagai **kumpulan kartu**: kartu identitas (rasi bintang & arketipe), kartu level & XP, kartu lima dimensi dengan radar, dan kartu catatan perkembangan — masing-masing berdiri sendiri dengan judul dan ikon | Satu halaman panjang tanpa pemisah sulit dibaca. Kartu memisahkan topik secara jelas dan mudah dipindai sekilas |
+| 56 | Codex **berbahasa sederhana** | Setiap istilah berat diberi **penjelasan bahasa sehari-hari**, tab disusun menurut kebutuhan pengguna (bukan menurut data), dan ditambah **informasi berguna**: cara memakai tiap bagian, contoh nyata, serta kaitan antara dimensi, misi, dan bakat | Codex adalah halaman yang paling mungkin dibuka orang awam; kalau isinya seperti kamus istilah, halaman ini jadi beban, bukan bantuan |
+| 57 | **Dasbor admin** | Halaman **`/admin`** khusus peran `admin`: ringkasan jumlah pengguna, misi, dan surat, daftar pengguna terbaru, serta **form siaran** (memakai `POST /admin/broadcast` yang sudah ada). Otorisasi **dicek di server**; pengguna biasa dijawab **403**, dan tautan menu hanya muncul untuk admin | Pengelolaan tidak lagi menempel di halaman Pengaturan pribadi. Satu tempat khusus membuat pekerjaan admin lebih jelas dan lebih aman |
+| 58 | Gaya visual dibersihkan & **footer dirapikan** | **Teks gradien** pada judul (kesan "AI generik") dihapus dan diganti warna pekat satu nada; ukuran serta bobot huruf dibuat konsisten antar halaman; **footer** ditata ulang menjadi beberapa kolom ringkas (tentang, tautan, catatan lomba) yang rapi di ponsel maupun desktop | Penilaian **User Interface** melihat kerapian dan kesan profesional. Gradien teks adalah pola yang paling sering dianggap "buatan AI", jadi dihindari; rujukan tata letak boleh dari galeri UI publik, tetapi warnanya selalu dari token Arutha |
+| 59 | **Semua halaman wajib responsif** | Setiap halaman diperiksa pada lebar **360 px, 768 px, dan 1280 px**: tidak boleh ada geser horizontal, teks tidak terpotong, dan tombol tetap cukup besar untuk disentuh. Di layar lebar, menu tampil **langsung di bilah atas**; di layar sempit seluruh menu lewat **laci dari kiri**. Tabel dasbor admin **memadatkan kolomnya** di layar kecil (kolom dimensi disembunyikan, bukan dibuat bisa digeser) | Pemilik produk menegaskan aplikasi dipakai di ponsel (lebar 400 px) dan desktop. Satu aturan lebar uji membuat "responsif" bisa diperiksa, bukan sekadar diklaim |
+| 60 | **Dasbor admin berdiri sendiri** | Menu admin **tidak** ikut di daftar menu biasa: ia hanya muncul otomatis bila `role` pengguna `admin`. Halaman `/admin` mengalihkan pengguna biasa ke `/dashboard` sebelum halaman tampil, dan **server tetap memeriksa role sendiri** (`RequireAdmin`) sehingga data tetap **403** walau alamatnya dibuka langsung. Siaran admin dipindah ke halaman ini (juga masih ada di Pengaturan admin) | Menyembunyikan menu **bukan pengamanan**. Karena itu pemeriksaan dilakukan di server, bukan hanya di tampilan |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1213,7 +1226,44 @@ Analisis AI bisa memakan 5–20 detik. Supaya pengguna tidak menyangka aplikasin
 
 ---
 
-# 16. Penutup
+# 16. Rencana Peningkatan Tampilan & Pengalaman (v1.9)
+
+Bagian ini menampung **arahan langsung dari pemilik produk** setelah aplikasi dipakai sendiri (14 Oktober 2026). Semuanya masuk sebagai **keputusan terkunci** di §13.1 (#49–#60) supaya tidak hilang, lalu dikerjakan bertahap. Prinsipnya tetap seperti §15: **jangan menambah mekanik game baru** — yang dirapikan adalah tampilan, alur, dan kejujuran mekanik yang sudah ada.
+
+## 16.1 Daftar Permintaan & Keputusannya
+
+| # | Permintaan | Keputusan yang diambil | Keputusan §13.1 |
+|---|---|---|---|
+| 1 | Bilah navigasi bawah **terlalu ramai** (7 menu) | Navigasi dipindah ke **atas**, dengan **laci (drawer) yang membuka dari kiri** berisi semua menu; berlaku di **semua halaman** dan tetap rapi di ponsel, tablet, dan desktop | #52 |
+| 2 | Tombol **Keluar** jangan di atas | Dipindah ke halaman **Pengaturan** | #53 |
+| 3 | Codex **terlalu berat untuk orang awam** | Bahasa disederhanakan (istilah diberi penjelasan awam), tab disusun ulang, dan ditambah **informasi yang benar-benar berguna** (cara pakai + contoh) | #56 |
+| 4 | Halaman **Karakter** diperbagus | Ditata ulang menjadi **kumpulan kartu** (identitas, level, dimensi, catatan) yang lebih enak dilihat | #55 |
+| 5 | Dashboard **jangan seragam grid** | Dipakai campuran tata letak: **kartu utama besar**, baris ringkas, dan panel samping — bukan semua grid | #54 |
+| 6 | Tarot **tidak otomatis terbuka** | Kartu **dibuka sendiri oleh pengguna** ("Buka kartu hari ini"), dan **diundi acak** untuk setiap orang, lalu dikunci sampai besok | #51 |
+| 7 | Streak tidak langsung kembali 0 | **Masa tenggang satu hari**: sehari tidak aktif → streak tetap; **dua hari** berturut-turut tidak aktif → hangus. Buka di hari ke-2 → naik | #49 |
+| 8 | Misi harian yang dilewatkan **menurunkan dimensi** | Misi `daily` yang terlewat ditandai **kedaluwarsa** dan dimensinya **turun 2 poin** (tidak di bawah 0), tercatat di riwayat statistik, **hanya sekali** per misi | #50 |
+| 9 | Tampilan diperbagus sesuai ketentuan lomba | Gaya visual dibersihkan — **tanpa teks gradien** yang terkesan generik, tipografi & warna konsisten, **footer dirapikan**; rujukan tata letak boleh diambil dari galeri UI publik, tetapi **selalu disesuaikan dengan token warna Arutha** di `globals.css` | #58 |
+| 10 | Ada **dasbor admin** | Halaman admin khusus untuk **memantau pengguna, aktivitas, dan mengirim siaran**, khusus peran `admin` | #57 |
+| 11 | Harus **responsif di semua halaman** | Semua halaman diperiksa pada lebar **360 px / 768 px / 1280 px**: tanpa geser horizontal, menu di atas pada layar lebar, laci pada layar sempit | #59 |
+| 12 | Dasbor admin hanya untuk admin | Menu admin muncul otomatis dari `role`; halaman `/admin` mengalihkan pengguna biasa, dan server tetap menjawab **403** | #60 |
+
+## 16.2 Urutan Pengerjaan
+
+1. **Mekanik & data dulu** (dampaknya paling dalam): streak bertegangan (#49), dimensi menurun (#50), tarot diundi & dibuka sendiri (#51). Masing-masing diuji dan di-commit sendiri.
+2. **Kerangka tampilan**: navigasi atas + laci kiri responsif (#52), Keluar pindah ke Pengaturan (#53). Semua halaman ikut karena berada di satu `app-shell`.
+3. **Halaman**: dashboard tidak seragam grid (#54), Karakter berbentuk kartu (#55), Codex berbahasa sederhana (#56), dasbor admin (#57).
+4. **Pembersihan akhir**: gaya visual & footer (#58), lalu perbarui README dan riwayat dokumen.
+
+## 16.3 Batas yang Tidak Berubah
+
+- **Tanpa skeleton loading** (§6.2) dan **animasi tetap** (§6.4) — mempercantik tampilan tidak boleh mengembalikan kerangka memuat.
+- **Tanpa kata "rombakan/revamp"** — Arutha tetap **aplikasi baru**; ini penyempurnaan tampilan, bukan penggantian versi.
+- **Rahasia tetap di server** (§7.3) dan **kredensial tidak pernah masuk repo**.
+- Perubahan tampilan **tidak boleh menurunkan kecepatan**: daftar tetap satu perjalanan ke database (§6.3).
+
+---
+
+# 17. Penutup
 
 Dokumen ini adalah **rencana pembangunan aplikasi Arutha** untuk **Traspac Competition 2027** (kategori Web/Mobile Apps). Pilar utamanya:
 
@@ -1239,5 +1289,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 | 1.5 | 14 Oktober 2026 | **Fase 4 selesai: jumlah perjalanan ke database dipangkas.** Kueri berurutan digabung jadi satu kueri per alur (#40) — onboarding 14 → 2 permintaan, misi bawaan 10 → 1; **pemeriksaan koneksi pooler hanya setelah menganggur >3 menit** (#41) sehingga `GET /me` setelah jeda 2,5 detik turun **1.382 ms → 273 ms**; kueri yang tidak terpakai dihapus (#42). Migrasi `000006_performa_kueri` menambah indeks `uq_onboarding_answer_user_question` + `idx_stat_history_user_time`; **§6.6 baru berisi hasil pengukuran**; §6.3 dan §11.1 diperbarui; total **42 keputusan** terkunci |
 | 1.6 | 14 Oktober 2026 | **Papan peringkat selesai (backend + halaman).** Endpoint `GET /leaderboard?kategori=…` dengan enam kategori (Level/total XP + lima dimensi) dalam **satu kueri** — jumlah peserta lewat sub-query skalar dan **nomor peringkat dihitung saat menyusun balasan** (#43). Halaman `/leaderboard` menampilkan tab kategori, ringkasan posisi sendiri, dan menandai baris pengguna; masuk ke navigasi utama. Data contoh peserta ada di `backend/seed/peserta-demo.sql` (akun `@arutha.example`); §5, §6.2, §8.4, §8.5, §8.6, dan tabel endpoint diperbarui; total **43 keputusan** terkunci |
 | 1.7 | 14 Oktober 2026 | **Kotak surat, tarot harian, Codex, penjaga bukti tiga lapis, dan laporan harian selesai.** Kotak surat dengan jenis `sistem`/`admin`, lencana belum dibaca lewat `GET /me`, dan siaran admin satu kueri (#44); kartu **tarot harian** yang sama sepanjang hari, dihitung dari pengguna + tanggal tanpa database (#45); halaman **`/codex`** delapan tab yang bisa dibaca tanpa login (#46); **penjaga bukti tiga lapis** — aturan Go dulu, catatan kembar, lalu The Arbiter yang benar-benar melihat foto, dengan pagar penglihatan 40 detik dan penolakan tegas bila foto tak bisa diperiksa (#47); misi **weekly/monthly wajib laporan harian** dengan ambang kolom generated (3 dan 4 hari) dan satu laporan per hari (#48). Gambar tarot dipindahkan ke berkas lokal di `web/public/tarot/` supaya tidak bergantung pada layanan luar; jumlah belum dibaca, tarot, dan Codex masuk ke tabel endpoint; total **48 keputusan** terkunci |
+| 1.9 | 14 Oktober 2026 | **Dasbor admin, kerapian tampilan, dan aturan responsif selesai.** Ditambah **#59** (semua halaman wajib responsif pada 360/768/1280 px; menu di atas pada layar lebar, laci pada layar sempit) dan **#60** (dasbor admin berdiri sendiri, menu muncul dari `role`, halaman mengalihkan pengguna biasa, server tetap **403**). Endpoint **`GET /admin/ringkasan`** baru (satu kueri, dijaga `RequireAdmin`); halaman **`/admin`** dengan ringkasan pengguna & misi, tabel pengguna terbaru, siaran admin, dan keadaan mesin AI; footer publik jadi komponen **`SiteFooter`**; **seluruh teks gradien dihapus** dari aplikasi (bukan hanya landing page) dan tombol gradien diganti warna pekat. §16 diperbarui (12 permintaan); total **60 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

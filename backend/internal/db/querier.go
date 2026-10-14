@@ -42,6 +42,8 @@ type Querier interface {
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
 	DaftarLaporanQuest(ctx context.Context, arg DaftarLaporanQuestParams) ([]AruthaQuestReport, error)
+	// Daftar pengguna terbaru beserta nilai lima dimensinya, untuk tabel di dasbor.
+	DaftarPenggunaAdmin(ctx context.Context, batas int32) ([]DaftarPenggunaAdminRow, error)
 	// Seluruh surat satu pengguna, terbaru di atas. Jumlah surat belum dibaca ikut
 	// dihitung di sini sebagai sub-query (tanpa batas `batas`), jadi kotak surat
 	// cukup satu perjalanan ke database.
@@ -116,9 +118,28 @@ type Querier interface {
 	// `total_peserta` ikut diambil sebagai sub-query skalar supaya jumlah peserta
 	// tidak perlu perjalanan tambahan.
 	PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) ([]PapanPeringkatRow, error)
+	// Kueri untuk dasbor admin (khusus role 'admin').
+	//
+	// Semua angka diambil dalam SATU perjalanan ke database memakai sub-query
+	// skalar, supaya dasbor tidak membuka belasan koneksi hanya untuk menghitung.
+	RingkasanAdmin(ctx context.Context) (RingkasanAdminRow, error)
 	// Jumlah dan tanggal laporan terakhir untuk seluruh misi pengguna sekaligus,
 	// supaya daftar misi cukup satu perjalanan tambahan ke database.
 	RingkasanLaporanPengguna(ctx context.Context, userID pgtype.UUID) ([]RingkasanLaporanPenggunaRow, error)
+	// Menandai SEMUA misi harian yang terlewat milik satu pengguna, menurunkan
+	// dimensi yang sesuai, dan mencatat riwayat statistiknya — semuanya dalam SATU
+	// perjalanan ke database (keputusan #50).
+	//
+	// Dijalankan hanya ketika daftar misi benar-benar menemukan misi harian yang
+	// terlewat, sehingga jalur biasa tidak menambah perjalanan apa pun.
+	//
+	// `penalty_applied` memastikan satu misi hanya dihukum sekali; GREATEST(0, …)
+	// menjaga nilainya tidak menembus batas bawah kolom dimensi.
+	//
+	// Penurunan dibatasi `penalti` per dimensi untuk satu sapuan, jadi beberapa
+	// misi harian yang terlewat pada hari yang sama tidak menumpuk menjadi
+	// penurunan besar yang mengejutkan.
+	SapuMisiKedaluwarsa(ctx context.Context, arg SapuMisiKedaluwarsaParams) (SapuMisiKedaluwarsaRow, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
 	// pengguna (nama, tanggal lahir, selesai perkenalan), identitas dan lima
@@ -140,6 +161,14 @@ type Querier interface {
 	// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
 	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
 	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)
+	// Membaca kartu tarot hari ini TANPA mengundi. Tidak menemukan baris berarti
+	// pengguna belum membuka kartunya hari ini.
+	TarotDrawHariIni(ctx context.Context, arg TarotDrawHariIniParams) (int32, error)
+	// Mengambil kartu tarot hari ini; bila belum ada, nomor undian yang dikirim
+	// yang dipakai. Bila barisnya SUDAH ada (mis. dua permintaan hampir
+	// bersamaan), baris lama yang menang — jadi kartu tidak pernah berubah dalam
+	// satu hari. Satu perjalanan ke database, selalu mengembalikan satu baris.
+	TarotDrawPasti(ctx context.Context, arg TarotDrawPastiParams) (int32, error)
 	// Menerapkan XP, level baru, kenaikan dimensi, dan riwayat statistik dalam SATU
 	// perjalanan ke database (satu transaksi). Level dihitung di Go supaya rumusnya
 	// tetap satu sumber kebenaran, lalu dikirim sebagai $3.

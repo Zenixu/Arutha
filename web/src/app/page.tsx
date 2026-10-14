@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
 import { ArahkanKeDashboard } from "@/components/native-gate";
+import { SiteFooter } from "@/components/site-footer";
 import { fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 import { DIMENSION_DESC, DIMENSION_LABEL, DIMENSIONS } from "@/lib/types";
@@ -81,7 +82,7 @@ export default async function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-line/60 bg-void/70 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-aurum to-aurum2 text-base font-black text-void">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-aurum text-base font-black text-void">
               A
             </span>
             <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
@@ -103,7 +104,7 @@ export default async function LandingPage() {
             {me ? (
               <Link
                 href="/dashboard"
-                className="rounded-xl bg-gradient-to-b from-aurum to-aurum2 px-4 py-2 text-sm font-semibold text-void"
+                className="rounded-xl bg-aurum px-4 py-2 text-sm font-semibold text-void"
               >
                 Buka Dashboard
               </Link>
@@ -117,7 +118,7 @@ export default async function LandingPage() {
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-xl bg-gradient-to-b from-aurum to-aurum2 px-4 py-2 text-sm font-semibold text-void"
+                  className="rounded-xl bg-aurum px-4 py-2 text-sm font-semibold text-void"
                 >
                   Mulai gratis
                 </Link>
@@ -149,7 +150,7 @@ export default async function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={me ? "/dashboard" : "/register"}
-              className="rounded-xl bg-gradient-to-b from-aurum to-aurum2 px-6 py-3 text-sm font-semibold text-void shadow-[0_16px_40px_-18px_rgba(242,200,91,0.9)] transition hover:brightness-110"
+              className="rounded-xl bg-aurum px-6 py-3 text-sm font-semibold text-void transition hover:bg-aurum2"
             >
               {me ? "Lanjutkan perjalanan" : "Mulai gratis sekarang"}
             </Link>
@@ -171,7 +172,7 @@ export default async function LandingPage() {
           <div className="panel panel-glow anim-float p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-arcana to-arcana2 text-lg font-black text-white">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-arcana text-lg font-black text-white">
                   7
                 </span>
                 <div>
@@ -299,8 +300,7 @@ export default async function LandingPage() {
       {/* ── CTA ──────────────────────────────────────────────── */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
         <div className="panel panel-glow relative overflow-hidden p-8 text-center sm:p-12">
-          <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-arcana/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -right-10 h-56 w-56 rounded-full bg-aurum/15 blur-3xl" />
+          <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-line" />
 
           <div className="relative">
             <ShieldCheck className="mx-auto h-9 w-9 text-aurum" />
@@ -312,7 +312,7 @@ export default async function LandingPage() {
             </p>
             <Link
               href={me ? "/dashboard" : "/register"}
-              className="mt-7 inline-block rounded-xl bg-gradient-to-b from-aurum to-aurum2 px-7 py-3 text-sm font-semibold text-void shadow-[0_16px_40px_-18px_rgba(242,200,91,0.9)] transition hover:brightness-110"
+              className="mt-7 inline-block rounded-xl bg-aurum px-7 py-3 text-sm font-semibold text-void transition hover:bg-aurum2"
             >
               {me ? "Buka Dashboard" : "Buat karakter gratis"}
             </Link>
@@ -320,12 +320,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <footer className="border-t border-line/60 py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-mist sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Arutha — dibuat untuk Traspac Competition 2027.</p>
-          <p>Dibangun dengan Next.js, Go, dan AI multi-penyedia.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

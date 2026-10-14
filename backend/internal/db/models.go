@@ -61,21 +61,22 @@ type AruthaNameChange struct {
 }
 
 type AruthaQuestLog struct {
-	ID            pgtype.UUID        `json:"id"`
-	UserID        pgtype.UUID        `json:"user_id"`
-	Title         string             `json:"title"`
-	Description   pgtype.Text        `json:"description"`
-	Type          string             `json:"type"`
-	Dimension     pgtype.Text        `json:"dimension"`
-	XpReward      int32              `json:"xp_reward"`
-	Status        string             `json:"status"`
-	CompletedAt   pgtype.Timestamptz `json:"completed_at"`
-	CreatedAt     pgtype.Timestamptz `json:"created_at"`
-	Proof         pgtype.Text        `json:"proof"`
-	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
-	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
-	ProofFeedback pgtype.Text        `json:"proof_feedback"`
-	MinLaporan    int32              `json:"min_laporan"`
+	ID             pgtype.UUID        `json:"id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	Title          string             `json:"title"`
+	Description    pgtype.Text        `json:"description"`
+	Type           string             `json:"type"`
+	Dimension      pgtype.Text        `json:"dimension"`
+	XpReward       int32              `json:"xp_reward"`
+	Status         string             `json:"status"`
+	CompletedAt    pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	Proof          pgtype.Text        `json:"proof"`
+	ProofImageUrl  pgtype.Text        `json:"proof_image_url"`
+	ProofVerdict   pgtype.Text        `json:"proof_verdict"`
+	ProofFeedback  pgtype.Text        `json:"proof_feedback"`
+	MinLaporan     int32              `json:"min_laporan"`
+	PenaltyApplied bool               `json:"penalty_applied"`
 }
 
 type AruthaQuestReport struct {
@@ -88,6 +89,14 @@ type AruthaQuestReport struct {
 	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
 	ProofFeedback pgtype.Text        `json:"proof_feedback"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
+type AruthaTarotDraw struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Tanggal   pgtype.Date        `json:"tanggal"`
+	Nomor     int32              `json:"nomor"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type AruthaUser struct {

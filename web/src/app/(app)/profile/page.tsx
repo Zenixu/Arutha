@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { CharacterPanel } from "@/components/character-panel";
-import { LevelCard } from "@/components/level-card";
-import { IdentityPanel, ProfileSummary } from "@/components/profile-summary";
+import {
+  CatatanPerkembangan,
+  KartuAngkaKarakter,
+  KartuKarakter,
+} from "@/components/profile-cards";
+import { IdentityPanel } from "@/components/profile-summary";
 import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
@@ -22,14 +26,17 @@ export default async function ProfilePage() {
         </p>
       </header>
 
+      {/* Kartu utama: identitas + level + rentetan hari dalam satu tampilan. */}
+      <KartuKarakter />
+
+      {/* Deretan angka ringkas. */}
+      <KartuAngkaKarakter initialHistory={history} />
+
       <IdentityPanel />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <LevelCard />
-        <ProfileSummary initialHistory={history} />
-      </div>
-
       <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
+
+      <CatatanPerkembangan initialHistory={history} />
     </div>
   );
 }

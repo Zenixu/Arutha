@@ -6,8 +6,8 @@ export type Dimension = "jiwa" | "raga" | "harta" | "ilmu" | "karma";
 /** Jenis misi. */
 export type QuestType = "daily" | "weekly" | "monthly" | "special";
 
-/** Status misi: aktif → selesai → diklaim. */
-export type QuestStatus = "active" | "completed" | "claimed";
+/** Status misi: aktif → selesai → diklaim. `expired` = misi harian yang terlewat. */
+export type QuestStatus = "active" | "completed" | "claimed" | "expired";
 
 export type Role = "user" | "admin";
 
@@ -55,6 +55,8 @@ export interface Zodiac {
   description: string;
   buff: string;
   rpgEffect: string;
+  /** Penjelasan sifat rasi bintang ini dengan bahasa sehari-hari. */
+  arti: string;
   /** Dimensi yang mendapat tambahan XP saat bermisi. */
   dimension: Dimension;
   /** Besar tambahan XP, mis. 0.1 = +10%. */
@@ -70,6 +72,8 @@ export interface Archetype {
   bg: string;
   border: string;
   desc: string;
+  /** Penjelasan tipe ini dengan bahasa sehari-hari. */
+  arti: string;
 }
 
 /** Satu pilihan jawaban siap pakai pada pertanyaan perkenalan. */
@@ -128,7 +132,7 @@ export interface CharacterStats {
 /** Data pengguna + profil karakter (respons GET /me). */
 export interface Me extends User {
   character: CharacterStats;
-  /** Apakah streak hari ini sudah diklaim (dihitung server, zona waktu UTC). */
+  /** Apakah rentetan hari ini sudah diklaim (dihitung server, zona waktu WIB). */
   streak_claimed_today: boolean;
   /** Tanggal lahir (YYYY-MM-DD) — dipakai alur perkenalan. */
   birth_date?: string;
@@ -213,6 +217,7 @@ export const QUEST_STATUS_LABEL: Record<QuestStatus, string> = {
   active: "Berjalan",
   completed: "Selesai",
   claimed: "Diklaim",
+  expired: "Terlewat",
 };
 
 // ── Pendamping AI (Fase 3) ────────────────────────────────────────────────
@@ -403,9 +408,16 @@ export interface TarotCard {
 export interface TarotHariIni {
   /** Tanggal menurut zona waktu Arutha (YYYY-MM-DD). */
   tanggal: string;
-  /** Nomor kartu, 1–22. */
-  nomor: number;
-  kartu: TarotCard;
+  /**
+   * `false` selama pengguna belum membuka kartunya hari ini. Selama itu isi
+   * kartunya tidak ikut dikirim server, jadi tidak ada cara mengetahuinya
+   * tanpa menekan tombol buka.
+   */
+  terbuka: boolean;
+  /** Nomor kartu, 1–22. Hanya ada setelah kartunya dibuka. */
+  nomor?: number;
+  /** Isi kartunya. Hanya ada setelah kartunya dibuka. */
+  kartu?: TarotCard;
 }
 
 /** Satu bakat di Codex. */
@@ -427,6 +439,8 @@ export interface CodexEntry {
   name?: string;
   desc?: string;
   examples?: string;
+  /** Penjelasan sehari-hari: apa gunanya hal ini untuk pengguna. */
+  arti?: string;
   iconKey?: string;
   rarity?: string;
   color?: string;
@@ -434,8 +448,58 @@ export interface CodexEntry {
   border?: string;
 }
 
+/** Angka pokok untuk dasbor admin (GET /admin/ringkasan). */
+export interface RingkasanAdmin {
+  total_pengguna: number;
+  aktif_7_hari: number;
+  baru_7_hari: number;
+  jumlah_admin: number;
+  sudah_perkenalan: number;
+  total_misi: number;
+  misi_berjalan: number;
+  misi_selesai: number;
+  misi_diklaim: number;
+  misi_terlewat: number;
+  total_laporan: number;
+  surat_belum_dibaca: number;
+  tarot_dibuka: number;
+  ganti_nama: number;
+  rata_level: number;
+}
+
+/** Satu baris tabel pengguna di dasbor admin. */
+export interface PenggunaAdmin {
+  id: string;
+  username: string;
+  nama: string;
+  role: string;
+  level: number;
+  xp: number;
+  streak: number;
+  /** Tanggal terakhir aktif (YYYY-MM-DD), kosong bila belum pernah. */
+  terakhir_aktif: string;
+  dibuat: string;
+  sudah_perkenalan: boolean;
+  jiwa: number;
+  raga: number;
+  harta: number;
+  ilmu: number;
+  karma: number;
+}
+
+/** Respons GET /admin/ringkasan — khusus admin. */
+export interface AdminDashboard {
+  ringkasan: RingkasanAdmin;
+  pengguna: PenggunaAdmin[];
+  batas: number;
+}
+
 /** Respons GET /codex — seluruh data dunia Arutha, tidak digandakan di klien. */
 export interface Codex {
+  /** Langkah singkat memakai halaman Codex. */
+  cara_pakai: string[];
+  /** Arti istilah yang sering muncul di Arutha. */
+  glosarium: CodexEntry[];
   zodiacs: Zodiac[];
   archetypes: Archetype[];
   talents: Talent[];

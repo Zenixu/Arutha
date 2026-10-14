@@ -18,19 +18,22 @@ var files embed.FS
 
 // Zodiac adalah satu rasi bintang (12 tanda).
 type Zodiac struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Element     string  `json:"element"`
-	Icon        string  `json:"icon"`
-	StartMonth  int     `json:"startMonth"`
-	StartDay    int     `json:"startDay"`
-	EndMonth    int     `json:"endMonth"`
-	EndDay      int     `json:"endDay"`
-	Description string  `json:"description"`
-	Buff        string  `json:"buff"`
-	RPGEffect   string  `json:"rpgEffect"`
-	Dimension   string  `json:"dimension"` // dimensi yang mendapat buff XP
-	XPBoost     float64 `json:"xpBoost"`   // mis. 0.10 = +10%
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Element     string `json:"element"`
+	Icon        string `json:"icon"`
+	StartMonth  int    `json:"startMonth"`
+	StartDay    int    `json:"startDay"`
+	EndMonth    int    `json:"endMonth"`
+	EndDay      int    `json:"endDay"`
+	Description string `json:"description"`
+	Buff        string `json:"buff"`
+	RPGEffect   string `json:"rpgEffect"`
+	// Arti menjelaskan sifat rasi bintang ini dengan bahasa sehari-hari,
+	// supaya pengguna yang belum terbiasa dengan istilah astrologi tetap paham.
+	Arti      string  `json:"arti"`
+	Dimension string  `json:"dimension"` // dimensi yang mendapat buff XP
+	XPBoost   float64 `json:"xpBoost"`   // mis. 0.10 = +10%
 }
 
 // Archetype adalah satu arketipe kepribadian (16 tipe).
@@ -42,6 +45,8 @@ type Archetype struct {
 	Bg     string `json:"bg"`
 	Border string `json:"border"`
 	Desc   string `json:"desc"`
+	// Arti menjelaskan tipe ini dengan bahasa sehari-hari.
+	Arti string `json:"arti"`
 }
 
 // Talent adalah satu bakat yang bisa dimiliki pengguna.
@@ -65,7 +70,13 @@ type TarotCard struct {
 }
 
 // Codex adalah ensiklopedia aturan & koleksi dunia Arutha.
+//
+// Selain empat bagian utama, Codex membawa dua bagian bantu yang membuatnya
+// mudah dipakai orang awam: Glosarium (arti istilah yang sering muncul) dan
+// CaraPakai (langkah singkat memakai halaman Codex).
 type Codex struct {
+	CaraPakai    []string     `json:"caraPakai"`
+	Glosarium    []CodexEntry `json:"glosarium"`
 	Dimensions   []CodexEntry `json:"dimensions"`
 	Rules        []CodexEntry `json:"rules"`
 	MysticItems  []CodexEntry `json:"mysticItems"`
@@ -79,11 +90,13 @@ type CodexEntry struct {
 	Name     string `json:"name,omitempty"`
 	Desc     string `json:"desc,omitempty"`
 	Examples string `json:"examples,omitempty"`
-	IconKey  string `json:"iconKey,omitempty"`
-	Rarity   string `json:"rarity,omitempty"`
-	Color    string `json:"color,omitempty"`
-	Bg       string `json:"bg,omitempty"`
-	Border   string `json:"border,omitempty"`
+	// Arti adalah penjelasan sehari-hari: apa gunanya hal ini untuk pengguna.
+	Arti    string `json:"arti,omitempty"`
+	IconKey string `json:"iconKey,omitempty"`
+	Rarity  string `json:"rarity,omitempty"`
+	Color   string `json:"color,omitempty"`
+	Bg      string `json:"bg,omitempty"`
+	Border  string `json:"border,omitempty"`
 }
 
 // World adalah keseluruhan data dunia yang sudah dimuat.

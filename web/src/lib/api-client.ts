@@ -3,6 +3,7 @@
 import { NATIVE, NATIVE_API_URL } from "./platform";
 import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
+  AdminDashboard,
   AiStatus,
   CharacterStats,
   ChatLog,
@@ -302,8 +303,22 @@ export const api = {
   /** Kotak surat pengguna. */
   mail: () => request<Mailbox>("/mail"),
 
-  /** Kartu tarot hari ini (deterministik per pengguna dan tanggal). */
+  /**
+   * Keadaan kartu tarot hari ini.
+   *
+   * Sebelum dibuka, server hanya mengirim `terbuka: false` — isi kartunya
+   * sengaja tidak ikut, supaya kartunya benar-benar baru terbaca saat pengguna
+   * menekan tombol buka.
+   */
   tarotHariIni: () => request<TarotHariIni>("/tarot/hari-ini"),
+
+  /**
+   * Buka (undi) kartu tarot hari ini.
+   *
+   * Sekali per hari: permintaan berikutnya pada hari yang sama mengembalikan
+   * kartu yang sama, karena hasil undiannya disimpan server.
+   */
+  bukaTarot: () => request<TarotHariIni>("/tarot/buka", { method: "POST" }),
 
   /** Kirim laporan harian untuk misi mingguan/bulanan. */
   laporQuest: (id: string, proof: string, proofImageUrl?: string) =>
@@ -329,6 +344,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Ringkasan dasbor admin (khusus admin; server tetap memeriksa role). */
+  adminRingkasan: () => request<AdminDashboard>("/admin/ringkasan"),
 
   /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
   chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>

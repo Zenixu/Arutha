@@ -15,6 +15,7 @@ const papanPeringkat = `-- name: PapanPeringkat :many
 WITH nilai AS (
     SELECT
         u.id, u.name, u.username, u.avatar_url, u.level, u.xp, u.streak,
+        u.last_active,
         COALESCE(p.jiwa, 0)  AS jiwa,
         COALESCE(p.raga, 0)  AS raga,
         COALESCE(p.harta, 0) AS harta,
@@ -25,7 +26,7 @@ WITH nilai AS (
     WHERE u.onboarded_at IS NOT NULL
 )
 SELECT
-    n.id, n.name, n.username, n.avatar_url, n.level, n.xp, n.streak,
+    n.id, n.name, n.username, n.avatar_url, n.level, n.xp, n.streak, n.last_active,
     n.jiwa, n.raga, n.harta, n.ilmu, n.karma,
     (CASE $1::text
         WHEN 'jiwa'  THEN n.jiwa
@@ -63,6 +64,7 @@ type PapanPeringkatRow struct {
 	Level        int32       `json:"level"`
 	Xp           int32       `json:"xp"`
 	Streak       int32       `json:"streak"`
+	LastActive   pgtype.Date `json:"last_active"`
 	Jiwa         int32       `json:"jiwa"`
 	Raga         int32       `json:"raga"`
 	Harta        int32       `json:"harta"`
@@ -107,6 +109,7 @@ func (q *Queries) PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) 
 			&i.Level,
 			&i.Xp,
 			&i.Streak,
+			&i.LastActive,
 			&i.Jiwa,
 			&i.Raga,
 			&i.Harta,

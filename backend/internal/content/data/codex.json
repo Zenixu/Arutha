@@ -1,74 +1,277 @@
 {
+  "caraPakai": [
+    "Pilih salah satu bagian di daftar di atas — misalnya Rasi bintang, Tarot, atau Lima dimensi.",
+    "Ketik kata yang ingin dicari di kotak pencarian untuk menyaring isi bagian itu.",
+    "Setiap kartu punya penjelasan singkat. Baris “Artinya untukmu” menjelaskan gunanya buat kamu sehari-hari.",
+    "Bagian Istilah berisi arti kata-kata yang sering muncul di Arutha, seperti XP, dimensi, dan rentetan hari.",
+    "Bagian Aturan menjelaskan cara kerja aplikasi ini apa adanya — apa yang menambah nilai dan apa yang menguranginya."
+  ],
+  "glosarium": [
+    {
+      "title": "XP (poin pengalaman)",
+      "desc": "Poin yang kamu kumpulkan dari misi yang sudah lolos pemeriksaan bukti. XP dipakai untuk naik level."
+    },
+    {
+      "title": "Level",
+      "desc": "Tingkat perkembanganmu. Naik level butuh XP. Makin tinggi level, makin besar XP yang dibutuhkan."
+    },
+    {
+      "title": "Dimensi",
+      "desc": "Lima sisi kehidupan yang dinilai Arutha: Jiwa, Raga, Harta, Ilmu, dan Karma. Nilainya berkisar 0 sampai 100."
+    },
+    {
+      "title": "Rentetan hari (streak)",
+      "desc": "Jumlah hari berturut-turut kamu membuka Arutha. Sehari tidak membuka tidak menghapusnya — rentetan baru kembali ke 0 setelah dua hari berturut-turut tidak aktif."
+    },
+    {
+      "title": "Misi harian",
+      "desc": "Misi ringan yang sebaiknya diselesaikan hari itu juga. Kalau terlewat, misi ditutup dan nilai dimensinya turun sedikit."
+    },
+    {
+      "title": "Misi mingguan",
+      "desc": "Misi yang dikerjakan bertahap selama seminggu. Wajib mengirim laporan harian paling sedikit 3 hari sebelum bisa diselesaikan."
+    },
+    {
+      "title": "Misi bulanan",
+      "desc": "Misi jangka panjang yang juga dikerjakan bertahap. Wajib mengirim laporan harian paling sedikit 4 hari sebelum bisa diselesaikan."
+    },
+    {
+      "title": "Misi spesial",
+      "desc": "Misi tambahan yang muncul pada momen tertentu dan punya tantangan tersendiri."
+    },
+    {
+      "title": "Bukti misi",
+      "desc": "Catatan singkat tentang apa yang kamu kerjakan. Catatannya wajib diisi, sedangkan foto bersifat opsional."
+    },
+    {
+      "title": "Laporan harian",
+      "desc": "Catatan kemajuan untuk misi mingguan atau bulanan. Satu hari hanya boleh satu laporan."
+    },
+    {
+      "title": "Rasi bintang",
+      "desc": "Ditentukan dari tanggal lahirmu saat perkenalan. Memberi tambahan XP pada salah satu dimensi."
+    },
+    {
+      "title": "Arketipe",
+      "desc": "Gambaran tipe kepribadianmu, juga ditentukan saat perkenalan."
+    },
+    {
+      "title": "Bakat",
+      "desc": "Kemampuan tambahan yang memberi bonus XP atau mempercepat kenaikan salah satu dimensi."
+    },
+    {
+      "title": "Tarot harian",
+      "desc": "22 kartu renungan. Dibuka sekali sehari, hasilnya acak, dan tidak menentukan nilai apa pun — hanya bahan berpikir."
+    },
+    {
+      "title": "Kotak surat",
+      "desc": "Tempat pesan masuk dari Arutha atau dari pengelola aplikasi."
+    },
+    {
+      "title": "Peringkat",
+      "desc": "Daftar perbandingan dengan peserta lain berdasarkan level, dimensi, atau XP."
+    }
+  ],
   "dimensions": [
-    { 
-      "id": "JIWA", 
-      "name": "DIMENSI JIWA", 
-      "desc": "Pusat kesadaran dan ketenangan batin. Jiwa yang kuat memungkinkanmu tetap tenang di bawah tekanan dan memiliki intuisi yang tajam.", 
-      "examples": "Deep work tanpa gangguan, journaling harian, meditasi 10 menit, atau melakukan hobi yang menenangkan pikiran.", 
-      "iconKey": "Brain", 
-      "color": "text-jiwa", 
-      "bg": "bg-jiwa/10", 
-      "border": "border-jiwa/20" 
+    {
+      "id": "JIWA",
+      "name": "Dimensi Jiwa",
+      "desc": "Soal ketenangan dan fokus batin. Dimensi ini naik kalau kamu meluangkan waktu untuk menenangkan pikiran.",
+      "arti": "Artinya untukmu: kamu melatih diri supaya tidak mudah panik dan lebih bisa fokus saat banyak masalah.",
+      "examples": "Fokus kerja tanpa gangguan, menulis jurnal harian, meditasi 10 menit, atau melakukan hobi yang menenangkan pikiran.",
+      "iconKey": "Brain",
+      "color": "text-jiwa",
+      "bg": "bg-jiwa/10",
+      "border": "border-jiwa/20"
     },
-    { 
-      "id": "RAGA", 
-      "name": "DIMENSI RAGA", 
-      "desc": "Kendaraan fisikmu di dunia fana. Raga yang prima memberikan energi untuk menaklukkan hari dan ketahanan terhadap penyakit.", 
-      "examples": "Latihan beban, jalan kaki 10rb langkah, tidur sebelum jam 11 malam, dan membatasi konsumsi gula.", 
-      "iconKey": "Dumbbell", 
-      "color": "text-raga", 
-      "bg": "bg-raga/10", 
-      "border": "border-raga/20" 
+    {
+      "id": "RAGA",
+      "name": "Dimensi Raga",
+      "desc": "Soal kesehatan tubuh. Dimensi ini naik kalau kamu bergerak, tidur cukup, dan menjaga makanan.",
+      "arti": "Artinya untukmu: kamu menjaga tubuh supaya punya tenaga untuk menjalani hari.",
+      "examples": "Latihan beban, jalan kaki 10 ribu langkah, tidur sebelum jam 11 malam, dan mengurangi makanan manis.",
+      "iconKey": "Dumbbell",
+      "color": "text-raga",
+      "bg": "bg-raga/10",
+      "border": "border-raga/20"
     },
-    { 
-      "id": "HARTA", 
-      "name": "DIMENSI HARTA", 
-      "desc": "Simbol kemandirian dan manajemen sumber daya. Harta bukan hanya tentang angka, tapi tentang kebebasan memilih jalan hidup.", 
-      "examples": "Mencatat setiap pengeluaran, menabung 20% penghasilan, riset investasi, atau mencari side hustle yang produktif.", 
-      "iconKey": "Coins", 
-      "color": "text-harta", 
-      "bg": "bg-harta/10", 
-      "border": "border-harta/20" 
+    {
+      "id": "HARTA",
+      "name": "Dimensi Harta",
+      "desc": "Soal cara kamu mengatur uang. Dimensi ini naik kalau kamu mencatat, menabung, dan belajar soal keuangan.",
+      "arti": "Artinya untukmu: kamu belajar mandiri secara keuangan dan tidak boros.",
+      "examples": "Mencatat setiap pengeluaran, menabung 20% penghasilan, belajar investasi, atau mencari penghasilan tambahan.",
+      "iconKey": "Coins",
+      "color": "text-harta",
+      "bg": "bg-harta/10",
+      "border": "border-harta/20"
     },
-    { 
-      "id": "ILMU", 
-      "name": "DIMENSI ILMU", 
-      "desc": "Senjata intelektual untuk memahami semesta. Ilmu memperluas cakrawala dan memberikan solusi atas masalah yang rumit.", 
-      "examples": "Membaca 10 halaman buku, mengikuti kursus online, mempraktikkan skill baru, atau mendalami literasi finansial.", 
-      "iconKey": "BookOpen", 
-      "color": "text-ilmu", 
-      "bg": "bg-ilmu/10", 
-      "border": "border-ilmu/20" 
+    {
+      "id": "ILMU",
+      "name": "Dimensi Ilmu",
+      "desc": "Soal belajar hal baru. Dimensi ini naik kalau kamu membaca, mengikuti kelas, atau melatih keterampilan.",
+      "arti": "Artinya untukmu: kamu terus menambah pengetahuan supaya lebih siap menghadapi masalah.",
+      "examples": "Membaca 10 halaman buku, mengikuti kursus daring, mempraktikkan keterampilan baru, atau belajar literasi keuangan.",
+      "iconKey": "BookOpen",
+      "color": "text-ilmu",
+      "bg": "bg-ilmu/10",
+      "border": "border-ilmu/20"
     },
-    { 
-      "id": "KARMA", 
-      "name": "DIMENSI KARMA", 
-      "desc": "Jejak kebaikanmu di hati orang lain. Karma yang tinggi membuka pintu peluang dari tempat-tempat yang tidak terduga.", 
-      "examples": "Menyapa orang asing, membantu teman tanpa diminta, berdonasi, atau sekadar memberikan apresiasi tulus pada orang lain.", 
-      "iconKey": "Users", 
-      "color": "text-karma", 
-      "bg": "bg-karma/10", 
-      "border": "border-karma/20" 
+    {
+      "id": "KARMA",
+      "name": "Dimensi Karma",
+      "desc": "Soal kebaikanmu kepada orang lain. Dimensi ini naik kalau kamu menolong, berbagi, atau menghargai orang di sekitarmu.",
+      "arti": "Artinya untukmu: kamu membiasakan diri berbuat baik tanpa mengharapkan balasan.",
+      "examples": "Menyapa orang lain, membantu teman tanpa diminta, berdonasi, atau memberi apresiasi yang tulus.",
+      "iconKey": "Users",
+      "color": "text-karma",
+      "bg": "bg-karma/10",
+      "border": "border-karma/20"
     }
   ],
   "rules": [
-    { "title": "Hukum Semesta & Fitur Utama", "desc": "Prinsip-prinsip dasar dan fitur utama yang mengatur perjalananmu di dunia Arutha.", "iconKey": "Shield" },
-    { "title": "Daily Refresh (1x Sehari)", "desc": "Setiap hari, kamu mendapatkan satu kali kesempatan untuk me-refresh daftar misimu. Kuota ini di-reset otomatis setiap tengah malam.", "iconKey": "Zap" },
-    { "title": "Misi Mingguan (Weekly Quests)", "desc": "Tantangan skala besar yang berfokus pada perubahan jangka panjang. Memberikan XP lebih besar dan peluang tinggi mendapatkan Bakat Rare.", "iconKey": "TrendingUp" },
-    { "title": "Sistem Progresi (XP)", "desc": "Setiap misi yang berhasil diverifikasi akan memberikan Experience Points (XP). Kumpulkan XP untuk naik level dan membuka Arketipe baru.", "iconKey": "Star" },
-    { "title": "Hukum Decay (Kelelahan)", "desc": "Jika kamu absen lebih dari 3 hari, statistik dimensimu akan menurun drastis. Arutha akan memberikan peringatan 'Decay' di Dashboard.", "iconKey": "AlertTriangle" },
-    { "title": "Misi Pemulihan (Recovery)", "desc": "Misi khusus yang muncul saat kamu mengalami Decay. Menyelesaikan misi ini akan menghentikan penurunan statistik dan mengembalikan momentummu.", "iconKey": "RefreshCcw" },
-    { "title": "Bimbingan AI Arutha", "desc": "Gunakan fitur chat untuk konsultasi mengenai progres, tips harian, atau sekadar motivasi saat kamu merasa jenuh.", "iconKey": "Brain" }
+    {
+      "title": "Cara Kerja Arutha",
+      "desc": "Arutha membantumu memperbaiki diri lewat misi kecil sehari-hari. Setiap misi yang selesai dan buktinya lolos pemeriksaan menambah XP sekaligus menaikkan salah satu dimensi.",
+      "arti": "Intinya sederhana: satu misi kecil setiap hari sudah cukup.",
+      "iconKey": "Shield"
+    },
+    {
+      "title": "Empat Jenis Misi",
+      "desc": "Ada misi harian, mingguan, bulanan, dan spesial. Misi harian dikerjakan hari itu juga, misi mingguan dan bulanan dikerjakan bertahap, sedangkan misi spesial muncul pada momen tertentu.",
+      "arti": "Pilih misi yang realistis dengan waktu dan tenagamu hari ini.",
+      "iconKey": "Layers"
+    },
+    {
+      "title": "Menambah Misi Baru",
+      "desc": "Kamu bisa meminta Arutha menyusun misi baru kapan saja, paling banyak 5 misi dalam satu permintaan. Misi yang judulnya sudah ada tidak akan dibuat ulang.",
+      "arti": "Pakai kalau misi yang tersedia terasa tidak cocok dengan kondisimu.",
+      "iconKey": "RefreshCcw"
+    },
+    {
+      "title": "Menyelesaikan Misi Harus Ada Bukti",
+      "desc": "Setiap misi yang kamu selesaikan wajib disertai catatan tentang apa yang kamu kerjakan. Foto bersifat opsional. Catatan yang asal-asalan atau tidak nyambung dengan misinya akan ditolak oleh pemeriksa.",
+      "arti": "Tulis apa adanya, sependek apa pun, asal sesuai dengan misinya.",
+      "iconKey": "ClipboardCheck"
+    },
+    {
+      "title": "Misi Mingguan & Bulanan Dikerjakan Bertahap",
+      "desc": "Misi mingguan butuh laporan harian paling sedikit 3 hari, dan misi bulanan paling sedikit 4 hari, sebelum bisa diselesaikan. Satu hari hanya boleh satu laporan.",
+      "arti": "Jangan menumpuk semuanya di hari terakhir — kerjakan sedikit-sedikit setiap hari.",
+      "iconKey": "CalendarCheck"
+    },
+    {
+      "title": "Rentetan Hari (Streak)",
+      "desc": "Rentetan hari bertambah setiap kali kamu mengklaim kehadiran harian. Kalau sehari tidak membuka Arutha, rentetanmu belum hilang. Rentetan baru kembali ke 0 setelah dua hari berturut-turut tidak aktif.",
+      "arti": "Kamu punya satu hari cadangan sebelum rentetanmu direset.",
+      "iconKey": "Flame"
+    },
+    {
+      "title": "Misi Harian yang Terlewat",
+      "desc": "Kalau misi harian tidak dikerjakan sampai harinya berganti, misi itu ditutup dan diberi tanda Terlewat. Nilai dimensi yang berkaitan dengan misi tersebut turun 2 poin, dan penurunan itu dihitung sekali untuk setiap dimensi.",
+      "arti": "Terlewat satu hari bukan bencana — kerjakan misi hari ini dan nilainya bisa naik lagi.",
+      "iconKey": "AlertTriangle"
+    },
+    {
+      "title": "Level dan XP",
+      "desc": "XP dari misi yang selesai dipakai untuk naik level. Level 1 dimulai dari 0 XP, level 2 butuh 1.000 XP, dan setiap level berikutnya bertambah 500 XP. Rasi bintang dan bakatmu bisa menambah XP yang kamu terima.",
+      "arti": "Tidak ada batas waktu — naik level itu hasil dari kebiasaan, bukan kecepatan.",
+      "iconKey": "Star"
+    },
+    {
+      "title": "Nilai Dimensi Naik-Turun",
+      "desc": "Nilai dimensi naik saat kamu menyelesaikan misi yang berkaitan dengannya, dan turun kalau misi harian untuk dimensi itu terlewat. Nilainya tidak pernah kurang dari 0.",
+      "arti": "Buka halaman Karakter untuk melihat dimensi mana yang sedang naik dan mana yang perlu dikejar.",
+      "iconKey": "Activity"
+    },
+    {
+      "title": "Ganti Nama",
+      "desc": "Nama tampilanmu bisa diganti di halaman Pengaturan, paling banyak 3 kali dalam 7 hari. Kalau kesempatannya habis, kamu bisa mengganti lagi setelah jendela 7 hari itu lewat.",
+      "arti": "Pilih nama yang memang ingin kamu pakai, karena kesempatannya terbatas.",
+      "iconKey": "UserCog"
+    },
+    {
+      "title": "Peringkat",
+      "desc": "Halaman Peringkat membandingkanmu dengan peserta lain berdasarkan level, salah satu dimensi, atau XP. Posisimu sendiri juga terlihat tanpa harus masuk daftar teratas.",
+      "arti": "Dipakai sebagai pembanding, bukan untuk membuatmu merasa tertinggal.",
+      "iconKey": "Trophy"
+    },
+    {
+      "title": "Pendamping (The Arbiter)",
+      "desc": "Arutha punya pendamping AI yang bisa diajak bicara soal progres, cara memecah misi, atau saat kamu sedang tidak bersemangat. Riwayat percakapanmu tersimpan supaya kamu tidak perlu mengulang cerita.",
+      "arti": "Pakai saat kamu bingung harus mulai dari mana.",
+      "iconKey": "Brain"
+    },
+    {
+      "title": "Kotak Surat",
+      "desc": "Pesan dari Arutha dan pengelola aplikasi masuk ke kotak surat. Jumlah pesan yang belum dibaca terlihat pada ikon surat di bilah atas.",
+      "arti": "Periksa sesekali supaya tidak ketinggalan pengumuman.",
+      "iconKey": "Mail"
+    },
+    {
+      "title": "Tarot Harian",
+      "desc": "Setiap hari kamu bisa membuka satu kartu tarot sebagai bahan renungan. Kartunya acak, berbeda untuk setiap orang, dan hanya terbuka kalau kamu menekan tombolnya.",
+      "arti": "Anggap ini pengingat singkat, bukan ramalan yang menentukan hidupmu.",
+      "iconKey": "Sparkles"
+    }
   ],
   "mysticItems": [
-    { "title": "The Mood Altar (Jurnal Suasana Hati)", "desc": "Tempat sakral untuk mencatat getaran emosimu setiap hari. Melacak mood membantu Arutha memberikan tantangan yang lebih akurat sesuai kondisi mentalmu.", "iconKey": "BookOpen", "bg": "bg-amber-500/10", "border": "border-amber-500/20", "color": "text-amber-400" },
-    { "title": "Soul Guard (Guardian of the Mind)", "desc": "Entitas AI yang mendampingimu dalam menjaga kesehatan mental. Soul Guard bekerja dalam 3 fase: Context Scope, Brainstorming, dan Supportive Companion.", "iconKey": "Brain", "bg": "bg-jiwa/10", "border": "border-jiwa/20", "color": "text-jiwa" },
-    { "title": "Tarot of the Soul", "desc": "22 kartu Major Arcana yang digunakan sebagai cermin psikologis. Memberikan perspektif baru dan interpretasi mistis berdasarkan statistik dimensimu saat ini.", "iconKey": "Sparkles", "bg": "bg-purple-500/10", "border": "border-purple-500/20", "color": "text-purple-400" }
+    {
+      "title": "Jurnal Suasana Hati",
+      "desc": "Tempat mencatat perasaanmu hari ini. Catatan suasana hati membantu Arutha menyesuaikan misi dengan kondisimu.",
+      "arti": "Isi saat kamu sedang senang maupun sedih — keduanya berguna.",
+      "iconKey": "BookOpen",
+      "bg": "bg-amber-500/10",
+      "border": "border-amber-500/20",
+      "color": "text-amber-400"
+    },
+    {
+      "title": "Pendamping Jiwa (Soul Guard)",
+      "desc": "Pendamping AI yang menemanimu menjaga kesehatan mental. Cara kerjanya tiga tahap: memahami dulu situasimu, mengajak berpikir bersama, lalu memberi dukungan.",
+      "arti": "Dipakai saat kamu butuh teman berpikir, bukan saat kamu butuh pertolongan medis.",
+      "iconKey": "Brain",
+      "bg": "bg-jiwa/10",
+      "border": "border-jiwa/20",
+      "color": "text-jiwa"
+    },
+    {
+      "title": "Tarot Jiwa",
+      "desc": "22 kartu utama yang dipakai sebagai bahan renungan, bukan ramalan. Tafsirnya dikaitkan dengan nilai dimensimu saat ini.",
+      "arti": "Satu kartu sehari, dan dibuka kalau kamu mau saja.",
+      "iconKey": "Sparkles",
+      "bg": "bg-purple-500/10",
+      "border": "border-purple-500/20",
+      "color": "text-purple-400"
+    }
   ],
   "achievements": [
-    { "title": "Langkah Pertama", "desc": "Selesaikan misi harian pertamamu. Simbol dimulainya perjalanan menuju versi terbaik dirimu.", "iconKey": "Zap", "rarity": "COMMON" },
-    { "title": "Integritas Tinggi", "desc": "Lulus verifikasi AI 5 kali berturut-turut tanpa penolakan. Membuktikan kejujuranmu pada semesta.", "iconKey": "Shield", "rarity": "RARE" },
-    { "title": "Pelajar Tekun", "desc": "Mencapai level 70 di dimensi ILMU. Menandakan penguasaan intelektual yang mendalam.", "iconKey": "BookOpen", "rarity": "EPIC" },
-    { "title": "Dominasi Mingguan", "desc": "Selesaikan 3 misi mingguan dalam satu periode. Dedikasi tingkat tinggi.", "iconKey": "TrendingUp", "rarity": "LEGENDARY" }
+    {
+      "title": "Langkah Pertama",
+      "desc": "Selesaikan misi harian pertamamu.",
+      "arti": "Penanda bahwa kamu sudah mulai.",
+      "iconKey": "Zap",
+      "rarity": "COMMON"
+    },
+    {
+      "title": "Integritas Tinggi",
+      "desc": "Lima kali berturut-turut bukti misimu lolos pemeriksaan tanpa ditolak.",
+      "arti": "Menandakan catatanmu selalu jelas dan sesuai misi.",
+      "iconKey": "Shield",
+      "rarity": "RARE"
+    },
+    {
+      "title": "Pelajar Tekun",
+      "desc": "Mencapai nilai 70 pada dimensi Ilmu.",
+      "arti": "Hasil dari kebiasaan belajar yang konsisten.",
+      "iconKey": "BookOpen",
+      "rarity": "EPIC"
+    },
+    {
+      "title": "Dominasi Mingguan",
+      "desc": "Menyelesaikan tiga misi mingguan dalam satu periode.",
+      "arti": "Menandakan kamu sanggup mengerjakan hal besar secara bertahap.",
+      "iconKey": "TrendingUp",
+      "rarity": "LEGENDARY"
+    }
   ]
 }

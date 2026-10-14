@@ -7,8 +7,9 @@ import type { Quest } from "@/lib/types";
 import { QuestCard } from "./quest-card";
 import { Memuat } from "./ui/memuat";
 
-/** Misi yang menunggu diklaim ditampilkan lebih dulu, lalu yang masih berjalan. */
-const ORDER: Record<Quest["status"], number> = { completed: 0, active: 1, claimed: 2 };
+/** Misi yang menunggu diklaim ditampilkan lebih dulu, lalu yang masih berjalan.
+ *  Misi yang sudah terlewat (kedaluwarsa) ditaruh paling belakang. */
+const ORDER: Record<Quest["status"], number> = { completed: 0, active: 1, claimed: 2, expired: 3 };
 
 export function QuestBoard({ initial, limit = 4 }: { initial?: Quest[]; limit?: number }) {
   const { data } = useQuests(initial);

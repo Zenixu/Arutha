@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, API_URL } from "./session";
 import type {
+  AdminDashboard,
   AiStatus,
   CharacterStats,
   ChatLog,
@@ -150,6 +151,17 @@ export async function fetchTarotHariIni(): Promise<TarotHariIni | null> {
   if (!token) return null;
   try {
     return await goGet<TarotHariIni>("/tarot/hari-ini", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Ringkasan dasbor admin (khusus admin). */
+export async function fetchAdminRingkasan(): Promise<AdminDashboard | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<AdminDashboard>("/admin/ringkasan", token);
   } catch {
     return null;
   }

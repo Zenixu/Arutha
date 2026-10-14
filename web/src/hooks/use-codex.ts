@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import type { Codex, TarotHariIni } from "@/lib/types";
 
@@ -15,6 +15,20 @@ export function useTarotHariIni(initial?: TarotHariIni | null) {
     initialData: initial ?? undefined,
     // Kartu berganti mengikuti tanggal, jadi cukup dianggap segar sehari.
     staleTime: 1000 * 60 * 60,
+  });
+}
+
+/**
+ * Buka kartu tarot hari ini.
+ *
+ * Hasil undiannya langsung menggantikan data di cache, jadi kartunya tidak
+ * berkedip kembali ke keadaan tertutup dan tidak ada permintaan ulang.
+ */
+export function useBukaTarot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.bukaTarot,
+    onSuccess: (hasil) => qc.setQueryData(tarotKey, hasil),
   });
 }
 

@@ -57,6 +57,7 @@ const STATUS_TONE: Record<QuestStatus, string> = {
   active: "border-line bg-white/5 text-mist",
   completed: "border-ilmu/40 bg-ilmu/10 text-ilmu",
   claimed: "border-karma/40 bg-karma/10 text-karma",
+  expired: "border-raga/40 bg-raga/10 text-raga",
 };
 
 export function StatusBadge({ status }: { status: QuestStatus }) {

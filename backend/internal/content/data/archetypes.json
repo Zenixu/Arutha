@@ -6,7 +6,8 @@
     "bg": "bg-purple-500/10",
     "border": "border-purple-500/20",
     "desc": "Pemikir strategis dengan rencana untuk segalanya. Fokus pada efisiensi dan logika jangka panjang.",
-    "id": "INTJ"
+    "id": "INTJ",
+    "arti": "Artinya untukmu: kamu suka membuat rencana rapi sebelum bertindak."
   },
   {
     "title": "INTP (The Logician)",
@@ -15,7 +16,8 @@
     "bg": "bg-purple-500/10",
     "border": "border-purple-500/20",
     "desc": "Inovator kreatif dengan haus akan pengetahuan. Selalu menganalisis pola dan sistem.",
-    "id": "INTP"
+    "id": "INTP",
+    "arti": "Artinya untukmu: kamu senang menganalisis dan mencari tahu alasan di balik sesuatu."
   },
   {
     "title": "ENTJ (The Commander)",
@@ -24,7 +26,8 @@
     "bg": "bg-purple-500/10",
     "border": "border-purple-500/20",
     "desc": "Pemimpin yang berani dan bertekad kuat. Ahli dalam mengorganisir sumber daya untuk mencapai visi.",
-    "id": "ENTJ"
+    "id": "ENTJ",
+    "arti": "Artinya untukmu: kamu tegas dan senang mengatur langkah orang lain untuk mencapai tujuan."
   },
   {
     "title": "ENTP (The Debater)",
@@ -33,7 +36,8 @@
     "bg": "bg-purple-500/10",
     "border": "border-purple-500/20",
     "desc": "Pemikir cerdas dan penasaran yang tidak bisa menahan tantangan intelektual. Pendobrak status quo.",
-    "id": "ENTP"
+    "id": "ENTP",
+    "arti": "Artinya untukmu: kamu suka bertukar gagasan dan menemukan cara yang belum dicoba."
   },
   {
     "title": "INFJ (The Advocate)",
@@ -42,7 +46,8 @@
     "bg": "bg-green-500/10",
     "border": "border-green-500/20",
     "desc": "Idealis yang mistis dan berprinsip. Memiliki misi untuk memberikan dampak positif bagi dunia.",
-    "id": "INFJ"
+    "id": "INFJ",
+    "arti": "Artinya untukmu: kamu punya prinsip kuat dan ingin memberi manfaat bagi orang lain."
   },
   {
     "title": "INFP (The Mediator)",
@@ -51,7 +56,8 @@
     "bg": "bg-green-500/10",
     "border": "border-green-500/20",
     "desc": "Orang yang puitis, baik hati, dan altruistik. Selalu setia pada nilai-nilai batiniah mereka.",
-    "id": "INFP"
+    "id": "INFP",
+    "arti": "Artinya untukmu: kamu setia pada nilai-nilaimu dan peka terhadap perasaan orang lain."
   },
   {
     "title": "ENFJ (The Protagonist)",
@@ -60,7 +66,8 @@
     "bg": "bg-green-500/10",
     "border": "border-green-500/20",
     "desc": "Pemimpin yang karismatik dan inspiratif. Mampu memotivasi orang lain menuju visi bersama.",
-    "id": "ENFJ"
+    "id": "ENFJ",
+    "arti": "Artinya untukmu: kamu mudah memotivasi orang lain dan senang bekerja dalam kelompok."
   },
   {
     "title": "ENFP (The Campaigner)",
@@ -69,7 +76,8 @@
     "bg": "bg-green-500/10",
     "border": "border-green-500/20",
     "desc": "Jiwa bebas yang antusias dan kreatif. Selalu menemukan alasan untuk tersenyum dalam segala situasi.",
-    "id": "ENFP"
+    "id": "ENFP",
+    "arti": "Artinya untukmu: kamu antusias dan cepat bersemangat terhadap hal baru."
   },
   {
     "title": "ISTJ (The Logistician)",
@@ -78,7 +86,8 @@
     "bg": "bg-blue-500/10",
     "border": "border-blue-500/20",
     "desc": "Individu yang praktis dan mengutamakan fakta. Sangat bisa diandalkan dan menjunjung tinggi tradisi.",
-    "id": "ISTJ"
+    "id": "ISTJ",
+    "arti": "Artinya untukmu: kamu praktis, bisa diandalkan, dan menepati apa yang kamu janjikan."
   },
   {
     "title": "ISFJ (The Defender)",
@@ -87,7 +96,8 @@
     "bg": "bg-blue-500/10",
     "border": "border-blue-500/20",
     "desc": "Pelindung yang sangat berdedikasi dan hangat. Selalu siap membela orang-orang yang mereka cintai.",
-    "id": "ISFJ"
+    "id": "ISFJ",
+    "arti": "Artinya untukmu: kamu perhatian dan selalu siap membantu orang terdekat."
   },
   {
     "title": "ESTJ (The Executive)",
@@ -96,7 +106,8 @@
     "bg": "bg-blue-500/10",
     "border": "border-blue-500/20",
     "desc": "Administrator yang tak tertandingi. Sangat ahli dalam mengelola hal-hal dan orang-orang secara tertib.",
-    "id": "ESTJ"
+    "id": "ESTJ",
+    "arti": "Artinya untukmu: kamu senang mengatur jadwal dan memastikan semuanya berjalan tertib."
   },
   {
     "title": "ESFJ (The Consul)",
@@ -105,7 +116,8 @@
     "bg": "bg-blue-500/10",
     "border": "border-blue-500/20",
     "desc": "Orang yang sangat peduli dan sosial. Berfokus pada menciptakan harmoni di lingkungan mereka.",
-    "id": "ESFJ"
+    "id": "ESFJ",
+    "arti": "Artinya untukmu: kamu senang menjaga keharmonisan dan memperhatikan kebutuhan orang lain."
   },
   {
     "title": "ISTP (The Virtuoso)",
@@ -114,7 +126,8 @@
     "bg": "bg-amber-500/10",
     "border": "border-amber-500/20",
     "desc": "Eksperimen yang berani dan praktis. Ahli dalam menggunakan segala jenis alat dan teknik.",
-    "id": "ISTP"
+    "id": "ISTP",
+    "arti": "Artinya untukmu: kamu belajar paling cepat dengan langsung mencoba dan mempraktikkannya."
   },
   {
     "title": "ISFP (The Adventurer)",
@@ -123,7 +136,8 @@
     "bg": "bg-amber-500/10",
     "border": "border-amber-500/20",
     "desc": "Artis yang fleksibel dan menawan. Selalu siap untuk menjelajahi dan mencoba hal-hal baru.",
-    "id": "ISFP"
+    "id": "ISFP",
+    "arti": "Artinya untukmu: kamu fleksibel dan senang mencoba hal baru."
   },
   {
     "title": "ESTP (The Entrepreneur)",
@@ -132,7 +146,8 @@
     "bg": "bg-amber-500/10",
     "border": "border-amber-500/20",
     "desc": "Orang yang cerdas, energik, dan sangat perseptif. Menikmati hidup di tepi jurang bahaya.",
-    "id": "ESTP"
+    "id": "ESTP",
+    "arti": "Artinya untukmu: kamu cepat bertindak dan pandai membaca situasi."
   },
   {
     "title": "ESFP (The Entertainer)",
@@ -141,6 +156,7 @@
     "bg": "bg-amber-500/10",
     "border": "border-amber-500/20",
     "desc": "Orang yang spontan, energik, dan antusias. Membuat hidup terasa seperti pesta yang tak berakhir.",
-    "id": "ESFP"
+    "id": "ESFP",
+    "arti": "Artinya untukmu: kamu spontan dan mudah membuat suasana jadi hidup."
   }
 ]

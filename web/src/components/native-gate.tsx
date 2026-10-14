@@ -18,7 +18,7 @@ function Menyiapkan() {
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 220, damping: 18 }}
-          className="relative grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-aurum to-aurum2 text-3xl font-black text-void"
+          className="relative grid h-20 w-20 place-items-center rounded-3xl bg-aurum text-3xl font-black text-void"
         >
           A
           <motion.span

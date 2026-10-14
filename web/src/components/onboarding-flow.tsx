@@ -195,7 +195,7 @@ export function OnboardingFlow({
     <main className="aurora min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-6 sm:px-6">
         <header className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-aurum to-aurum2 text-lg font-black text-void">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-aurum text-lg font-black text-void">
             A
           </span>
           <div className="min-w-0">
@@ -212,7 +212,7 @@ export function OnboardingFlow({
           aria-valuemax={100}
         >
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-arcana to-aurum"
+            className="h-full rounded-full bg-arcana"
             animate={{ width: `${kemajuan * 100}%` }}
             transition={TRANSISI}
           />

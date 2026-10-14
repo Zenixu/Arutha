@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { NATIVE, NATIVE_API_URL } from "@/lib/platform";
 import type { Quest } from "@/lib/types";
+import { DIMENSION_LABEL } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { DimensionBadge, QuestTypeBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -158,6 +159,18 @@ export function QuestCard({
               : "Misi ini dikerjakan bertahap: kirim satu laporan setiap hari sampai laporannya cukup."}
           </p>
         </div>
+      ) : null}
+
+      {/* Misi harian yang terlewat dijelaskan apa adanya, supaya penurunan
+          dimensinya tidak terasa seperti kesalahan aplikasi. */}
+      {quest.status === "expired" ? (
+        <p className="rounded-xl border border-raga/30 bg-raga/5 p-3 text-[11px] leading-relaxed text-mist">
+          Misi harian ini terlewat, jadi misi ini sudah ditutup dan nilai dimensi{" "}
+          <span className="font-semibold text-white">
+            {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "terkait"}
+          </span>{" "}
+          turun sedikit. Tidak apa-apa — mulai lagi dari misi hari ini.
+        </p>
       ) : null}
 
       <AnimatePresence initial={false}>

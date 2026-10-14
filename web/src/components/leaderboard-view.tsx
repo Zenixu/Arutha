@@ -17,9 +17,9 @@ import { Term } from "./ui/term";
 
 /** Warna lencana untuk tiga peringkat teratas. */
 const MEDAL: Record<number, string> = {
-  1: "bg-gradient-to-br from-aurum to-aurum2 text-void",
-  2: "bg-gradient-to-br from-slate-200 to-slate-400 text-void",
-  3: "bg-gradient-to-br from-harta to-harta/70 text-void",
+  1: "bg-aurum text-void",
+  2: "bg-slate-300 text-void",
+  3: "bg-harta text-void",
 };
 
 function Avatar({ entry }: { entry: LeaderboardEntry }) {
@@ -156,7 +156,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
       <section className="panel panel-glow p-4 sm:p-5" aria-label="Posisimu di papan peringkat">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-aurum to-aurum2 text-void">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-aurum text-void">
               <Trophy className="h-5 w-5" />
             </span>
             <div>

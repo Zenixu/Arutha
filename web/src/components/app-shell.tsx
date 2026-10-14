@@ -1,25 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
   Flame,
   LayoutDashboard,
-  LogOut,
   Mail,
+  Menu,
   Settings,
+  ShieldCheck,
   Sparkles,
   Swords,
   Trophy,
   UserRound,
+  X,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { namaTampil } from "@/lib/identity";
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
-import { useToast } from "./toast";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
 
@@ -33,39 +34,68 @@ const NAV = [
   { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
+/** Menu tambahan yang hanya muncul untuk akun berperan admin. */
+const NAV_ADMIN = [{ href: "/admin", label: "Dasbor admin", icon: ShieldCheck }];
+
 function LevelRing({ level }: { level: number }) {
   return (
-    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-arcana to-arcana2 text-sm font-bold text-white shadow-[0_0_0_2px_rgba(242,200,91,0.35)]">
+    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-arcana text-sm font-bold text-white shadow-[0_0_0_2px_rgba(242,200,91,0.35)]">
       {level}
     </span>
   );
 }
 
+/**
+ * Rangka halaman Arutha.
+ *
+ * Seluruh menu dikumpulkan di satu tombol pada bilah ATAS. Menekannya membuka
+ * laci dari kiri yang memuat semua halaman — jadi tidak ada bilah menu yang
+ * penuh di bagian bawah layar, dan tata letaknya tetap rapi di ponsel, tablet,
+ * maupun desktop.
+ *
+ * Tombol Keluar sengaja tidak ada di sini: tempatnya di halaman Pengaturan,
+ * supaya tidak ada tombol berbahaya yang mudah tersentuh.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const pathname = usePathname();
-  const router = useRouter();
-  const push = useToast((s) => s.push);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const [laciUntuk, setLaciUntuk] = useState<string | null>(null);
+  const tombolTutup = useRef<HTMLButtonElement | null>(null);
+
+  // Laci dianggap terbuka hanya untuk halaman saat ia dibuka. Begitu halaman
+  // berpindah, nilainya tidak lagi cocok sehingga laci menutup sendiri — tanpa
+  // perlu efek tambahan yang memicu render berantai.
+  const terbuka = laciUntuk === pathname;
+  const bukaLaci = () => setLaciUntuk(pathname);
+  const tutupLaci = () => setLaciUntuk(null);
 
   const { into, needed } = levelProgress(me.data.xp);
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
+  // Menu admin hanya muncul untuk akun admin; server tetap memeriksa sendiri.
+  const nav = me.data.role === "admin" ? [...NAV, ...NAV_ADMIN] : NAV;
 
-  async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      await api.logout();
-      router.replace("/login");
-      router.refresh();
-    } catch {
-      push({ kind: "error", title: "Gagal keluar", desc: "Periksa koneksi lalu coba lagi." });
-      setLoggingOut(false);
-    }
-  }
+  // Selama laci terbuka: halaman di belakang tidak ikut bergeser, dan tombol
+  // Esc menutupnya. Fokus dipindahkan ke tombol tutup agar bisa dipakai tanpa mouse.
+  useEffect(() => {
+    if (!terbuka) return;
+
+    const overflowAsli = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") tutupLaci();
+    };
+    window.addEventListener("keydown", onKey);
+    tombolTutup.current?.focus();
+
+    return () => {
+      document.body.style.overflow = overflowAsli;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [terbuka]);
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-3">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-aurum to-aurum2 text-base font-black text-void">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-aurum text-base font-black text-void">
         A
       </span>
       <span className="leading-tight">
@@ -77,143 +107,165 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      {/* Sidebar — layar besar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-void2/70 px-4 py-5 backdrop-blur lg:flex">
-        {brand}
-
-        <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Navigasi utama" data-tour="nav">
-          {NAV.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                data-tour={`nav-${item.href.replace("/", "")}`}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                  active
-                    ? "bg-arcana/15 text-white shadow-[inset_0_0_0_1px_rgba(139,92,246,0.35)]"
-                    : "text-mist hover:bg-white/5 hover:text-white",
-                )}
-              >
-                <Icon className={cn("h-5 w-5", active && "text-aurum")} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="panel mt-4 p-3" data-tour="kartu-level">
-          <div className="flex items-center gap-3">
-            <LevelRing level={me.data.level} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-white">{namaTampil(me.data)}</p>
-              <p className="text-[11px] text-mist">
-                <Term name="level" /> {me.data.level}
-              </p>
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="mb-1 flex justify-between text-[11px] text-mist">
-              <span>
-                <Term name="xp" /> {formatNumber(into)}/{formatNumber(needed)}
-              </span>
-              <span className="text-aurum">{me.data.xp} XP</span>
-            </div>
-            <Progress value={(into / needed) * 100} label="Kemajuan XP" />
-          </div>
+      {/* ── Bilah atas: satu tombol menu, lalu hal-hal yang sering dilihat ── */}
+      <header className="sticky top-0 z-40 border-b border-line bg-void/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="mt-3 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium text-mist transition hover:bg-white/5 hover:text-white disabled:opacity-50"
+            onClick={() => bukaLaci()}
+            aria-label="Buka menu"
+            aria-expanded={terbuka}
+            aria-controls="laci-menu"
+            data-tour="nav"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white"
           >
-            <LogOut className="h-4 w-4" />
-            {loggingOut ? "Keluar…" : "Keluar"}
+            <Menu className="h-5 w-5" />
           </button>
-        </div>
-      </aside>
 
-      <div className="lg:pl-64">
-        {/* Bilah atas */}
-        <header className="sticky top-0 z-30 border-b border-line bg-void/85 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="lg:hidden">{brand}</div>
+          <div className="mr-auto min-w-0">{brand}</div>
 
-            <div className="hidden flex-1 items-center gap-4 lg:flex">
-              <span className="text-sm text-mist">
-                Selamat kembali, <span className="font-semibold text-white">{namaTampil(me.data)}</span>
-              </span>
-            </div>
+          {/* Di layar lebar, menunya tampil langsung di bilah atas supaya sekali
+              klik sudah pindah halaman. Di layar sempit, semuanya lewat laci. */}
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
+            {nav.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-lg px-3 py-2 text-sm font-medium transition",
+                    active ? "bg-white/5 text-white" : "text-mist hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
-              <Link
-                href="/mail"
-                aria-label={
-                  belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"
-                }
-                data-tour="kotak-surat"
-                className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
-              >
-                <Mail className="h-4 w-4" />
-                {belumDibaca > 0 ? (
-                  <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-aurum px-1 text-[10px] font-bold text-void">
-                    {belumDibaca > 9 ? "9+" : belumDibaca}
-                  </span>
-                ) : null}
-              </Link>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1 text-xs font-semibold text-harta">
-                <Flame className="h-3.5 w-3.5" />
-                {me.data.streak}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2.5 py-1 text-xs font-semibold text-aurum">
-                <Term name="level" /> {me.data.level}
-              </span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                aria-label="Keluar"
-                className="grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white lg:hidden"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
+            <Link
+              href="/mail"
+              aria-label={belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"}
+              data-tour="kotak-surat"
+              className="relative grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
+            >
+              <Mail className="h-4 w-4" />
+              {belumDibaca > 0 ? (
+                <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-aurum px-1 text-[10px] font-bold text-void">
+                  {belumDibaca > 9 ? "9+" : belumDibaca}
+                </span>
+              ) : null}
+            </Link>
+
+            <span
+              title={`Rentetan hari: ${me.data.streak}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1.5 text-xs font-semibold text-harta"
+            >
+              <Flame className="h-3.5 w-3.5" />
+              {me.data.streak}
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2.5 py-1.5 text-xs font-semibold text-aurum">
+              <Term name="level" /> {me.data.level}
+            </span>
           </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12">{children}</main>
-      </div>
-
-      {/* Navigasi bawah — ponsel & tablet */}
-      <nav
-        aria-label="Navigasi bawah"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-void2/95 backdrop-blur lg:hidden"
-      >
-        <div className="mx-auto flex max-w-md items-stretch justify-between px-2 py-1.5">
-          {NAV.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-medium whitespace-nowrap transition",
-                  active ? "text-aurum" : "text-mist hover:text-white",
-                )}
-              >
-                <Icon className="h-5 w-5" />
-                {item.label}
-              </Link>
-            );
-          })}
         </div>
-      </nav>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-5 sm:px-6">{children}</main>
+
+      {/* ── Laci menu dari kiri ── */}
+      <AnimatePresence>
+        {terbuka ? (
+          <div key="laci-lapisan">
+            <motion.div
+              className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => tutupLaci()}
+              aria-hidden
+            />
+
+            <motion.aside
+              id="laci-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu utama"
+              className="fixed inset-y-0 left-0 z-[75] flex w-[19rem] max-w-[86vw] flex-col overflow-y-auto border-r border-line bg-void2 px-4 py-5 shadow-[24px_0_60px_-30px_rgba(0,0,0,0.9)]"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 34 }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                {brand}
+                <button
+                  ref={tombolTutup}
+                  type="button"
+                  onClick={() => tutupLaci()}
+                  aria-label="Tutup menu"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line text-mist transition hover:bg-white/5 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <nav className="mt-6 flex flex-1 flex-col gap-1" aria-label="Navigasi utama">
+                {nav.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      data-tour={`nav-${item.href.replace("/", "")}`}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                        active
+                          ? "bg-arcana/15 text-white shadow-[inset_0_0_0_1px_rgba(139,92,246,0.35)]"
+                          : "text-mist hover:bg-white/5 hover:text-white",
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5", active && "text-aurum")} />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div className="panel mt-6 p-3" data-tour="kartu-level">
+                <div className="flex items-center gap-3">
+                  <LevelRing level={me.data.level} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">{namaTampil(me.data)}</p>
+                    <p className="text-[11px] text-mist">
+                      <Term name="level" /> {me.data.level}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-[11px] text-mist">
+                    <span>
+                      <Term name="xp" /> {formatNumber(into)}/{formatNumber(needed)}
+                    </span>
+                    <span className="text-aurum">{formatNumber(me.data.xp)} XP</span>
+                  </div>
+                  <Progress value={(into / needed) * 100} label="Kemajuan XP" />
+                </div>
+                <p className="mt-3 text-[11px] leading-relaxed text-mist/70">
+                  Ingin keluar dari akun? Buka halaman Pengaturan.
+                </p>
+              </div>
+            </motion.aside>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

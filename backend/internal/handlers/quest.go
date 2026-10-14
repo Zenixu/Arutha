@@ -6,6 +6,7 @@ import (
 	"log"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -14,6 +15,38 @@ import (
 	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
+
+// penaltiDimensi adalah besar penurunan satu dimensi untuk misi harian yang
+// terlewat. Dibuat kecil dan dibatasi satu kali per dimensi per hari supaya
+// statistik bergerak dua arah tanpa terasa menghukum (keputusan #50).
+const penaltiDimensi = 2
+
+// statusKedaluwarsa adalah status misi harian yang tidak dikerjakan sampai
+// harinya lewat.
+const statusKedaluwarsa = "expired"
+
+// misiTerlewat menandai misi harian yang masih berjalan padahal harinya sudah
+// lewat menurut zona waktu Arutha.
+func misiTerlewat(q dbgen.AruthaQuestLog, sekarang time.Time) bool {
+	if q.Type != "daily" || q.Status != "active" || q.PenaltyApplied {
+		return false
+	}
+	if !q.CreatedAt.Valid {
+		return false
+	}
+	return content.NomorHari(sekarang) > content.NomorHari(q.CreatedAt.Time)
+}
+
+// adaMisiTerlewat memeriksa seluruh daftar lebih dulu, supaya sapuan hanya
+// dijalankan saat benar-benar dibutuhkan.
+func adaMisiTerlewat(quests []dbgen.AruthaQuestLog, sekarang time.Time) bool {
+	for _, q := range quests {
+		if misiTerlewat(q, sekarang) {
+			return true
+		}
+	}
+	return false
+}
 
 // questDTO adalah satu misi untuk daftar di layar, lengkap dengan ringkasan
 // laporan hariannya (misi mingguan/bulanan dikerjakan bertahap).
@@ -40,6 +73,26 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 	}
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil misi")
+	}
+
+	// Misi harian yang terlewat ditandai kedaluwarsa dan dimensinya diturunkan
+	// (keputusan #50). Pemeriksaannya memakai data yang SUDAH diambil, jadi
+	// jalur biasa tidak menambah perjalanan ke database sama sekali — sapuan
+	// hanya dijalankan ketika memang ada misi harian yang terlewat.
+	sekarang := content.TanggalHariIni()
+	if adaMisiTerlewat(quests, sekarang) {
+		if _, err := h.Q.SapuMisiKedaluwarsa(c.Context(), dbgen.SapuMisiKedaluwarsaParams{
+			UserID:  id,
+			Penalti: penaltiDimensi,
+		}); err != nil {
+			log.Printf("sapu misi kedaluwarsa gagal: %v", err)
+		} else {
+			for i := range quests {
+				if misiTerlewat(quests[i], sekarang) {
+					quests[i].Status = statusKedaluwarsa
+				}
+			}
+		}
 	}
 
 	// Ringkasan seluruh laporan pengguna diambil sekali, lalu ditempelkan ke

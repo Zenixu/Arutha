@@ -22,7 +22,7 @@ export function StreakCard() {
 
   return (
     <div className="panel panel-glow flex items-center gap-4 p-5">
-      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-harta/25 to-harta/5 text-harta">
+      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-harta/15 text-harta">
         <Flame className="h-7 w-7" />
       </span>
 
@@ -33,6 +33,11 @@ export function StreakCard() {
         <p className="text-2xl font-bold text-white">
           {me.data.streak}{" "}
           <span className="text-sm font-medium text-mist">hari berturut-turut</span>
+        </p>
+        {/* Aturan masa tenggang dijelaskan di sini supaya tidak ada kejutan. */}
+        <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
+          Sehari tidak membuka Arutha tidak menghapus rentetanmu. Rentetan baru kembali ke 0
+          setelah dua hari berturut-turut tidak aktif.
         </p>
       </div>
 

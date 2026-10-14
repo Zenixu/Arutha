@@ -156,7 +156,7 @@ export function LayarMenungguAI({
             sebelum hasil dari server benar-benar tiba. */}
         <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-surface2">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-arcana to-aurum"
+            className="h-full rounded-full bg-arcana"
             initial={{ width: "6%" }}
             animate={{ width: `${Math.min(6 + tahap * 18, 92)}%` }}
             transition={{ duration: 0.9, ease: "easeOut" }}

@@ -79,10 +79,9 @@
       0 18px 40px -24px color-mix(in oklab, var(--color-arcana) 60%, transparent);
   }
   .gold-text {
-    background: linear-gradient(100deg, var(--color-aurum), #fff3cf 45%, var(--color-aurum2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    /* Dulu gradasi; sekarang satu warna emas yang tenang supaya judul tetap
+       tajam dan tidak terlihat seperti teks hiasan. */
+    color: var(--color-aurum);
   }
 }
 

@@ -4,30 +4,88 @@ import { useState } from "react";
 import Image from "next/image";
 import {
   BookOpen,
+  ChevronDown,
   Compass,
   Gem,
   Layers,
-  ScrollText,
+  Lightbulb,
+  ListChecks,
+  Search,
   Sparkles,
   Star,
   Trophy,
+  X,
 } from "lucide-react";
 import { useCodex } from "@/hooks/use-codex";
-import type { Codex, CodexEntry } from "@/lib/types";
+import { DIMENSION_LABEL, type Codex, type CodexEntry } from "@/lib/types";
 
-/** Tab Codex — satu tab untuk satu bagian ensiklopedia. */
+/**
+ * Tab Codex — satu tab untuk satu bagian ensiklopedia.
+ * `hint` menjelaskan isi tab dengan satu kalimat sederhana, supaya pengguna
+ * baru langsung tahu bagian ini berisi apa.
+ */
 const TAB = [
-  { id: "zodiacs", label: "Rasi bintang", icon: Star },
-  { id: "archetypes", label: "Arketipe", icon: Compass },
-  { id: "talents", label: "Bakat", icon: Sparkles },
-  { id: "tarot", label: "Tarot", icon: Layers },
-  { id: "dimensions", label: "Lima dimensi", icon: Gem },
-  { id: "rules", label: "Aturan", icon: ScrollText },
-  { id: "mystic_items", label: "Benda mistis", icon: BookOpen },
-  { id: "achievements", label: "Pencapaian", icon: Trophy },
+  {
+    id: "zodiacs",
+    label: "Rasi bintang",
+    icon: Star,
+    hint: "Rasi bintang ditentukan dari tanggal lahirmu. Setiap rasi memberi tambahan XP pada satu dimensi.",
+  },
+  {
+    id: "archetypes",
+    label: "Arketipe",
+    icon: Compass,
+    hint: "Arketipe adalah gambaran tipe kepribadianmu, ditentukan saat perkenalan.",
+  },
+  {
+    id: "talents",
+    label: "Bakat",
+    icon: Sparkles,
+    hint: "Bakat adalah bonus tambahan yang kamu miliki. Makin langka bakatnya, makin besar bonusnya.",
+  },
+  {
+    id: "tarot",
+    label: "Tarot",
+    icon: Layers,
+    hint: "22 kartu renungan. Satu kartu bisa kamu buka setiap hari, dan hasilnya berbeda untuk tiap orang.",
+  },
+  {
+    id: "dimensions",
+    label: "Lima dimensi",
+    icon: Gem,
+    hint: "Lima sisi kehidupan yang dinilai Arutha: Jiwa, Raga, Harta, Ilmu, dan Karma.",
+  },
+  {
+    id: "glosarium",
+    label: "Istilah",
+    icon: BookOpen,
+    hint: "Arti kata-kata yang sering muncul di Arutha, seperti XP, dimensi, dan rentetan hari.",
+  },
+  {
+    id: "rules",
+    label: "Aturan",
+    icon: ListChecks,
+    hint: "Cara kerja Arutha ditulis apa adanya — apa yang menambah nilai dan apa yang menguranginya.",
+  },
+  {
+    id: "achievements",
+    label: "Pencapaian",
+    icon: Trophy,
+    hint: "Tanda yang kamu dapat setelah mencapai sesuatu.",
+  },
 ] as const;
 
 type TabId = (typeof TAB)[number]["id"];
+
+/** Nama tingkat kelangkaan dalam bahasa Indonesia. */
+const RARITY_LABEL: Record<string, string> = {
+  common: "Umum",
+  uncommon: "Agak langka",
+  rare: "Langka",
+  epic: "Epik",
+  legendary: "Legendaris",
+  mythic: "Mistis",
+};
 
 /** Warna label tingkat kelangkaan (bawaan: kelabu). */
 const RARITY_TONE: Record<string, string> = {
@@ -37,6 +95,15 @@ const RARITY_TONE: Record<string, string> = {
   epic: "bg-arcana/20 text-arcana ring-arcana/30",
   legendary: "bg-aurum/10 text-aurum ring-aurum/20",
   mythic: "bg-karma/10 text-karma ring-karma/20",
+};
+
+/** Arti kode syarat bonus bakat, supaya tidak perlu memahami istilah teknis. */
+const SYARAT: Record<string, string> = {
+  ALWAYS: "setiap saat",
+  MORNING: "kalau dikerjakan pagi",
+  NIGHT: "kalau dikerjakan malam",
+  STREAK_3: "kalau rentetanmu sudah 3 hari",
+  STREAK_7: "kalau rentetanmu sudah 7 hari",
 };
 
 function Lencana({ teks, tone }: { teks: string; tone?: string }) {
@@ -51,20 +118,35 @@ function Lencana({ teks, tone }: { teks: string; tone?: string }) {
   );
 }
 
-/** Satu kartu penjelasan (dipakai untuk dimensi, aturan, benda mistis, pencapaian). */
+/** Baris "Artinya untukmu" — penjelasan sehari-hari di dalam sebuah kartu. */
+function Arti({ teks }: { teks?: string }) {
+  if (!teks) return null;
+  return (
+    <p className="mt-3 flex gap-2 rounded-xl border border-aurum/20 bg-aurum/5 p-3 text-xs leading-relaxed text-mist">
+      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-aurum" />
+      <span>{teks}</span>
+    </p>
+  );
+}
+
+/** Satu kartu penjelasan (dipakai untuk dimensi, aturan, istilah, benda, pencapaian). */
 function KartuEntri({ entri }: { entri: CodexEntry }) {
   const judul = entri.title ?? entri.name ?? "Tanpa judul";
   return (
-    <article className="panel p-4">
+    <article className="panel flex flex-col p-4">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-sm font-semibold text-white">{judul}</h3>
         {entri.rarity ? (
-          <Lencana teks={entri.rarity} tone={RARITY_TONE[entri.rarity.toLowerCase()]} />
+          <Lencana
+            teks={RARITY_LABEL[entri.rarity.toLowerCase()] ?? entri.rarity}
+            tone={RARITY_TONE[entri.rarity.toLowerCase()]}
+          />
         ) : null}
       </div>
       {entri.desc ? (
         <p className="mt-1.5 text-sm leading-relaxed text-mist">{entri.desc}</p>
       ) : null}
+      <Arti teks={entri.arti} />
       {entri.examples ? (
         <p className="mt-2 text-xs leading-relaxed text-mist/70">Contoh: {entri.examples}</p>
       ) : null}
@@ -72,10 +154,27 @@ function KartuEntri({ entri }: { entri: CodexEntry }) {
   );
 }
 
-/** Isi Codex — ensiklopedia dunia Arutha. Datanya datang dari satu endpoint. */
+/** Kisi kartu dengan pesan kosong bila hasil pencarian tidak menemukan apa pun. */
+function Kisi({ children, kosong }: { children: React.ReactNode; kosong: boolean }) {
+  if (kosong) {
+    return (
+      <div className="panel px-6 py-10 text-center">
+        <p className="text-sm font-semibold text-white">Tidak ada yang cocok</p>
+        <p className="mt-1 text-sm text-mist">
+          Coba kata lain, atau hapus dulu isi kotak pencariannya.
+        </p>
+      </div>
+    );
+  }
+  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>;
+}
+
+/** Isi Codex — ensiklopedia Arutha. Datanya datang dari satu endpoint. */
 export function CodexView({ initial }: { initial?: Codex | null }) {
   const { data } = useCodex(initial);
   const [tab, setTab] = useState<TabId>("zodiacs");
+  const [cari, setCari] = useState("");
+  const [panduan, setPanduan] = useState(false);
 
   if (!data) {
     return (
@@ -91,10 +190,30 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
     talents: data.talents.length,
     tarot: data.tarot.length,
     dimensions: data.dimensions.length,
+    glosarium: data.glosarium.length,
     rules: data.rules.length,
-    mystic_items: data.mystic_items.length,
     achievements: data.achievements.length,
   };
+
+  // Pencarian bekerja pada bagian yang sedang dibuka saja, supaya hasilnya
+  // tetap mudah dibaca dan tidak mencampur delapan daftar sekaligus.
+  const kunci = cari.trim().toLowerCase();
+  const cocok = (...teks: (string | undefined)[]) =>
+    kunci === "" || teks.filter(Boolean).join(" ").toLowerCase().includes(kunci);
+
+  const zodiacs = data.zodiacs.filter((z) =>
+    cocok(z.name, z.description, z.arti, z.buff, z.element),
+  );
+  const archetypes = data.archetypes.filter((a) => cocok(a.title, a.desc, a.arti, a.group));
+  const talents = data.talents.filter((t) => cocok(t.name, t.desc, t.rarity));
+  const tarot = data.tarot.filter((k) => cocok(k.name, k.meaning));
+  const dimensions = data.dimensions.filter((e) => cocok(e.name, e.title, e.desc, e.arti, e.examples));
+  const glosarium = data.glosarium.filter((e) => cocok(e.title, e.name, e.desc));
+  const rules = data.rules.filter((e) => cocok(e.title, e.desc, e.arti));
+  const achievements = data.achievements.filter((e) => cocok(e.title, e.desc, e.arti));
+  const benda = data.mystic_items.filter((e) => cocok(e.title, e.desc, e.arti));
+
+  const aktif = TAB.find((t) => t.id === tab) ?? TAB[0];
 
   return (
     <div className="space-y-5">
@@ -102,41 +221,102 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
         <h1 className="text-2xl font-bold text-white sm:text-3xl">
           Codex <span className="gold-text">Arutha</span>
         </h1>
-        <p className="mt-1 text-sm text-mist">
-          Ensiklopedia dunia Arutha: rasi bintang, arketipe, bakat, tarot, lima dimensi, aturan,
-          benda mistis, dan daftar pencapaian.
+        <p className="mt-1 max-w-2xl text-sm text-mist">
+          Buku penjelasan Arutha. Semua istilah dijelaskan dengan bahasa sehari-hari, jadi kamu bisa
+          membacanya tanpa harus paham istilah permainan lebih dulu.
         </p>
       </header>
+
+      {/* Cara pakai: dilipat secara bawaan, tapi bisa dibuka kapan saja. */}
+      <section className="panel anim-rise overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setPanduan((v) => !v)}
+          aria-expanded={panduan}
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-white/5 sm:px-5"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-aurum/10 text-aurum">
+            <Lightbulb className="h-4 w-4" />
+          </span>
+          <span className="mr-auto min-w-0">
+            <span className="block text-sm font-semibold text-white">Cara pakai halaman ini</span>
+            <span className="block text-xs text-mist">
+              Lima langkah singkat, cukup sekali baca.
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-mist transition ${panduan ? "rotate-180" : ""}`}
+          />
+        </button>
+        {panduan ? (
+          <ol className="space-y-2 border-t border-line px-4 py-4 sm:px-5">
+            {data.cara_pakai.map((langkah, i) => (
+              <li key={i} className="flex gap-3 text-sm leading-relaxed text-mist">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-arcana/20 text-[11px] font-bold text-white">
+                  {i + 1}
+                </span>
+                {langkah}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </section>
+
+      {/* Pencarian — bekerja pada bagian yang sedang dibuka. */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-mist" />
+        <input
+          type="search"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder={`Cari di bagian “${aktif.label}”…`}
+          aria-label={`Cari di bagian ${aktif.label}`}
+          className="w-full rounded-xl border border-line bg-void2/60 py-2.5 pr-10 pl-10 text-sm text-white placeholder:text-mist/60 focus:border-arcana/60 focus:outline-none"
+        />
+        {cari ? (
+          <button
+            type="button"
+            onClick={() => setCari("")}
+            aria-label="Hapus pencarian"
+            className="absolute top-1/2 right-2.5 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-mist transition hover:bg-white/5 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bagian Codex">
         {TAB.map((item) => {
           const Icon = item.icon;
-          const aktif = tab === item.id;
+          const aktifTab = tab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               role="tab"
-              aria-selected={aktif}
+              aria-selected={aktifTab}
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
-                aktif
+                aktifTab
                   ? "bg-aurum text-ink shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
                   : "bg-white/5 text-mist hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               {item.label}
-              <span className={aktif ? "text-ink/60" : "text-mist/60"}>{jumlah[item.id]}</span>
+              <span className={aktifTab ? "text-ink/60" : "text-mist/60"}>{jumlah[item.id]}</span>
             </button>
           );
         })}
       </div>
 
+      {/* Penjelasan singkat isi bagian yang sedang dibuka. */}
+      <p className="anim-rise -mt-2 text-xs leading-relaxed text-mist">{aktif.hint}</p>
+
       {tab === "zodiacs" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.zodiacs.map((z) => (
-            <article key={z.id} className="panel anim-rise p-4">
+        <Kisi kosong={zodiacs.length === 0}>
+          {zodiacs.map((z) => (
+            <article key={z.id} className="panel anim-rise flex flex-col p-4">
               <div className="flex items-center gap-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">
                   {z.icon}
@@ -147,49 +327,67 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
                 </div>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-mist">{z.description}</p>
+              <Arti teks={z.arti} />
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <Lencana teks={`+${Math.round(z.xpBoost * 100)}% ${z.dimension}`} tone={RARITY_TONE.legendary} />
+                <Lencana
+                  teks={`+${Math.round(z.xpBoost * 100)}% XP ${DIMENSION_LABEL[z.dimension]}`}
+                  tone={RARITY_TONE.legendary}
+                />
+                <Lencana teks={`Buff: ${z.buff}`} />
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-mist/70">{z.buff}</p>
+              {z.rpgEffect ? (
+                <p className="mt-2 text-xs leading-relaxed text-mist/70">{z.rpgEffect}</p>
+              ) : null}
             </article>
           ))}
-        </div>
+        </Kisi>
       ) : null}
 
       {tab === "archetypes" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.archetypes.map((a) => (
-            <article key={a.id} className="panel anim-rise p-4">
+        <Kisi kosong={archetypes.length === 0}>
+          {archetypes.map((a) => (
+            <article key={a.id} className="panel anim-rise flex flex-col p-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-white">{a.title}</h3>
-                <Lencana teks={a.group} />
+                <Lencana teks={`Golongan ${a.group}`} />
               </div>
               <p className="mt-2 text-sm leading-relaxed text-mist">{a.desc}</p>
+              <Arti teks={a.arti} />
             </article>
           ))}
-        </div>
+        </Kisi>
       ) : null}
 
       {tab === "talents" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.talents.map((t) => (
-            <article key={t.id} className="panel anim-rise p-4">
+        <Kisi kosong={talents.length === 0}>
+          {talents.map((t) => (
+            <article key={t.id} className="panel anim-rise flex flex-col p-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-sm font-semibold text-white">{t.name}</h3>
-                <Lencana teks={t.rarity} tone={RARITY_TONE[t.rarity.toLowerCase()]} />
+                <Lencana
+                  teks={RARITY_LABEL[t.rarity.toLowerCase()] ?? t.rarity}
+                  tone={RARITY_TONE[t.rarity.toLowerCase()]}
+                />
               </div>
               <p className="mt-1.5 text-sm leading-relaxed text-mist">{t.desc}</p>
-              <p className="mt-2 text-xs leading-relaxed text-mist/70">
-                {t.xpBoost.condition} · tambahan {Math.round(t.xpBoost.value * 100)}% XP
-              </p>
+              {t.xpBoost ? (
+                <p className="mt-2 text-xs leading-relaxed text-mist/70">
+                  Bonus +{Math.round(t.xpBoost.value * 100)}% XP{" "}
+                  {SYARAT[t.xpBoost.condition] ?? "saat kondisi tertentu terpenuhi"}.
+                </p>
+              ) : (
+                <p className="mt-2 text-xs leading-relaxed text-mist/70">
+                  Bonus mempercepat kenaikan dimensi terkait.
+                </p>
+              )}
             </article>
           ))}
-        </div>
+        </Kisi>
       ) : null}
 
       {tab === "tarot" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.tarot.map((k, i) => (
+        <Kisi kosong={tarot.length === 0}>
+          {tarot.map((k) => (
             <article key={k.id} className="panel anim-rise flex gap-4 p-4">
               <Image
                 src={k.image}
@@ -201,43 +399,58 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-white">{k.name}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-mist">{k.meaning}</p>
-                <p className="mt-2 text-[11px] text-mist/60">Kartu ke-{i + 1} dari 22</p>
+                <p className="mt-2 text-[11px] text-mist/60">
+                  Kartu ke-{data.tarot.indexOf(k) + 1} dari 22
+                </p>
               </div>
             </article>
           ))}
-        </div>
+        </Kisi>
       ) : null}
 
       {tab === "dimensions" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.dimensions.map((e, i) => (
+        <Kisi kosong={dimensions.length === 0}>
+          {dimensions.map((e, i) => (
             <KartuEntri key={e.id ?? i} entri={e} />
           ))}
-        </div>
+        </Kisi>
+      ) : null}
+
+      {tab === "glosarium" ? (
+        <Kisi kosong={glosarium.length === 0}>
+          {glosarium.map((e, i) => (
+            <KartuEntri key={e.id ?? i} entri={e} />
+          ))}
+        </Kisi>
       ) : null}
 
       {tab === "rules" ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {data.rules.map((e, i) => (
+        <Kisi kosong={rules.length === 0}>
+          {rules.map((e, i) => (
             <KartuEntri key={e.id ?? i} entri={e} />
           ))}
-        </div>
-      ) : null}
-
-      {tab === "mystic_items" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.mystic_items.map((e, i) => (
-            <KartuEntri key={e.id ?? i} entri={e} />
-          ))}
-        </div>
+        </Kisi>
       ) : null}
 
       {tab === "achievements" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.achievements.map((e, i) => (
+        <Kisi kosong={achievements.length === 0}>
+          {achievements.map((e, i) => (
             <KartuEntri key={e.id ?? i} entri={e} />
           ))}
-        </div>
+        </Kisi>
+      ) : null}
+
+      {/* Benda mistis tetap ada di halaman, ditampilkan di bawah tab Aturan
+          supaya informasinya tidak hilang saat tab baru ditambahkan. */}
+      {tab === "rules" && benda.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-white">Fitur pendukung</h2>
+          <Kisi kosong={false}>
+            {benda.map((e, i) => (
+              <KartuEntri key={e.id ?? i} entri={e} />
+            ))}
+          </Kisi>
+        </section>
       ) : null}
     </div>
   );

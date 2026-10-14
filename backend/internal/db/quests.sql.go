@@ -46,7 +46,7 @@ SET status          = 'completed',
     proof_verdict   = $5,
     proof_feedback  = $6
 WHERE id = $1 AND user_id = $2 AND status = 'active'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied
 `
 
 type CompleteQuestParams struct {
@@ -87,6 +87,7 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 		&i.ProofVerdict,
 		&i.ProofFeedback,
 		&i.MinLaporan,
+		&i.PenaltyApplied,
 	)
 	return i, err
 }
@@ -94,7 +95,7 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 const createQuest = `-- name: CreateQuest :one
 INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied
 `
 
 type CreateQuestParams struct {
@@ -132,6 +133,7 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 		&i.ProofVerdict,
 		&i.ProofFeedback,
 		&i.MinLaporan,
+		&i.PenaltyApplied,
 	)
 	return i, err
 }
@@ -156,7 +158,7 @@ func (q *Queries) CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkPara
 }
 
 const getQuestByID = `-- name: GetQuestByID :one
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log WHERE id = $1 AND user_id = $2
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied FROM arutha_quest_log WHERE id = $1 AND user_id = $2
 `
 
 type GetQuestByIDParams struct {
@@ -183,6 +185,7 @@ func (q *Queries) GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (Aru
 		&i.ProofVerdict,
 		&i.ProofFeedback,
 		&i.MinLaporan,
+		&i.PenaltyApplied,
 	)
 	return i, err
 }
@@ -192,9 +195,9 @@ WITH klaim AS (
     UPDATE arutha_quest_log q
     SET status = 'claimed'
     WHERE q.id = $2 AND q.user_id = $1 AND q.status = 'completed'
-    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback, q.min_laporan
+    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback, q.min_laporan, q.penalty_applied
 )
-SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback, k.min_laporan,
+SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback, k.min_laporan, k.penalty_applied,
        u.xp    AS user_xp,
        u.level AS user_level,
        p.zodiac, p.jiwa, p.raga, p.harta, p.ilmu, p.karma
@@ -209,29 +212,30 @@ type KlaimMisiLengkapParams struct {
 }
 
 type KlaimMisiLengkapRow struct {
-	ID            pgtype.UUID        `json:"id"`
-	UserID        pgtype.UUID        `json:"user_id"`
-	Title         string             `json:"title"`
-	Description   pgtype.Text        `json:"description"`
-	Type          string             `json:"type"`
-	Dimension     pgtype.Text        `json:"dimension"`
-	XpReward      int32              `json:"xp_reward"`
-	Status        string             `json:"status"`
-	CompletedAt   pgtype.Timestamptz `json:"completed_at"`
-	CreatedAt     pgtype.Timestamptz `json:"created_at"`
-	Proof         pgtype.Text        `json:"proof"`
-	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
-	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
-	ProofFeedback pgtype.Text        `json:"proof_feedback"`
-	MinLaporan    int32              `json:"min_laporan"`
-	UserXp        pgtype.Int4        `json:"user_xp"`
-	UserLevel     pgtype.Int4        `json:"user_level"`
-	Zodiac        pgtype.Text        `json:"zodiac"`
-	Jiwa          pgtype.Int4        `json:"jiwa"`
-	Raga          pgtype.Int4        `json:"raga"`
-	Harta         pgtype.Int4        `json:"harta"`
-	Ilmu          pgtype.Int4        `json:"ilmu"`
-	Karma         pgtype.Int4        `json:"karma"`
+	ID             pgtype.UUID        `json:"id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	Title          string             `json:"title"`
+	Description    pgtype.Text        `json:"description"`
+	Type           string             `json:"type"`
+	Dimension      pgtype.Text        `json:"dimension"`
+	XpReward       int32              `json:"xp_reward"`
+	Status         string             `json:"status"`
+	CompletedAt    pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	Proof          pgtype.Text        `json:"proof"`
+	ProofImageUrl  pgtype.Text        `json:"proof_image_url"`
+	ProofVerdict   pgtype.Text        `json:"proof_verdict"`
+	ProofFeedback  pgtype.Text        `json:"proof_feedback"`
+	MinLaporan     int32              `json:"min_laporan"`
+	PenaltyApplied bool               `json:"penalty_applied"`
+	UserXp         pgtype.Int4        `json:"user_xp"`
+	UserLevel      pgtype.Int4        `json:"user_level"`
+	Zodiac         pgtype.Text        `json:"zodiac"`
+	Jiwa           pgtype.Int4        `json:"jiwa"`
+	Raga           pgtype.Int4        `json:"raga"`
+	Harta          pgtype.Int4        `json:"harta"`
+	Ilmu           pgtype.Int4        `json:"ilmu"`
+	Karma          pgtype.Int4        `json:"karma"`
 }
 
 // Mengambil misi yang siap diklaim SEKALIGUS data pengguna dan lima dimensinya,
@@ -256,6 +260,7 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 		&i.ProofVerdict,
 		&i.ProofFeedback,
 		&i.MinLaporan,
+		&i.PenaltyApplied,
 		&i.UserXp,
 		&i.UserLevel,
 		&i.Zodiac,
@@ -269,7 +274,7 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 }
 
 const listQuestsByUser = `-- name: ListQuestsByUser :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied FROM arutha_quest_log
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
@@ -299,6 +304,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 			&i.ProofVerdict,
 			&i.ProofFeedback,
 			&i.MinLaporan,
+			&i.PenaltyApplied,
 		); err != nil {
 			return nil, err
 		}
@@ -311,7 +317,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 }
 
 const listQuestsByUserAndType = `-- name: ListQuestsByUserAndType :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied FROM arutha_quest_log
 WHERE user_id = $1 AND type = $2
 ORDER BY created_at DESC
 `
@@ -346,6 +352,7 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 			&i.ProofVerdict,
 			&i.ProofFeedback,
 			&i.MinLaporan,
+			&i.PenaltyApplied,
 		); err != nil {
 			return nil, err
 		}

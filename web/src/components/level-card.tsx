@@ -14,7 +14,6 @@ export function LevelCard() {
 
   return (
     <div className="panel panel-glow relative overflow-hidden p-5 sm:p-6">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-arcana/20 blur-3xl" />
 
       <div className="relative flex items-center gap-5">
         <div className="relative grid h-20 w-20 shrink-0 place-items-center">

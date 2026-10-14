@@ -9,7 +9,7 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-gradient-to-b from-aurum to-aurum2 text-void font-semibold shadow-[0_12px_30px_-14px_rgba(242,200,91,0.85)] hover:brightness-110",
+    "bg-aurum text-void font-semibold hover:bg-aurum2",
   outline: "border border-line bg-surface2/60 text-white hover:border-arcana/60 hover:bg-surface2",
   ghost: "text-mist hover:bg-white/5 hover:text-white",
   danger: "border border-raga/40 text-raga hover:bg-raga/10",
