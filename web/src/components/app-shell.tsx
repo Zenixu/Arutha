@@ -9,6 +9,7 @@ import {
   Settings,
   Sparkles,
   Swords,
+  Trophy,
   UserRound,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import { Term } from "./ui/term";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/quests", label: "Misi", icon: Swords },
+  { href: "/leaderboard", label: "Peringkat", icon: Trophy },
   { href: "/companion", label: "Pendamping", icon: Sparkles },
   { href: "/profile", label: "Karakter", icon: UserRound },
   { href: "/settings", label: "Pengaturan", icon: Settings },
@@ -181,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] font-medium transition",
+                  "flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-medium whitespace-nowrap transition",
                   active ? "text-aurum" : "text-mist hover:text-white",
                 )}
               >

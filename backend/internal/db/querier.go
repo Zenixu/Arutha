@@ -75,6 +75,25 @@ type Querier interface {
 	// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 	// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	// Papan peringkat untuk satu kategori, dalam SATU perjalanan ke database.
+	//
+	// Kategori "level" mengurutkan total XP (level mengikuti XP, jadi urutannya
+	// sama dengan level lalu XP); kategori dimensi (jiwa, raga, harta, ilmu,
+	// karma) mengurutkan nilai dimensi itu, dengan level dan XP sebagai pemecah
+	// seri. Kolom `id` di ujung urutan membuat hasilnya selalu sama untuk nilai
+	// yang seri, sehingga peringkat tidak berubah-ubah sendiri.
+	//
+	// Angka pengurut yang sama dipakai untuk kolom `skor_dimensi` yang dikirim ke
+	// antarmuka, jadi peserta melihat angka yang benar-benar dipakai mengurutkan.
+	//
+	// Peringkat TIDAK dihitung di dalam SQL (fungsi jendela belum dikenali sqlc
+	// saat dipakai lewat CTE). Karena barisnya sudah tersusun dari yang tertinggi,
+	// nomor urut cukup dihitung sekali saat membentuk balasan — tetap satu
+	// perjalanan ke database, tanpa query kedua.
+	//
+	// `total_peserta` ikut diambil sebagai sub-query skalar supaya jumlah peserta
+	// tidak perlu perjalanan tambahan.
+	PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) ([]PapanPeringkatRow, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
 	// pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan

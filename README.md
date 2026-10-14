@@ -17,7 +17,7 @@ Dibangun untuk **Traspac Competition 2027** (bidang **Web/Mobile Apps**).
 ## Struktur
 ```
 arutha/
-├── backend/     # API Go (cmd, internal, migrations, queries)
+├── backend/     # API Go (cmd, internal, migrations, queries, seed)
 ├── web/         # Aplikasi web Next.js (App Router, src/)
 │   ├── scripts/ # build-native.mjs (ekspor statis untuk Android)
 │   └── android/ # proyek native Capacitor
@@ -162,6 +162,13 @@ Di halaman **Pengaturan** ada dua bagian:
 - **Nama Panggilan** — dibatasi **3 kali per 7 hari**. Batas ditegakkan **di server** dengan menghitung riwayat `arutha_name_change` pada 7 hari terakhir (jendela berjalan), jadi jatah kembali **satu per satu** tepat 7 hari setelah tiap pemakaian. Sisa jatah tampil di halaman ini dan ikut dikirim di `GET /me` (`name_change`); pergantian ke-4 dijawab **429**.
 - **Pegangan Akun** — username (bebas diubah, lewat `PATCH /me`).
 
+### Papan peringkat
+Halaman **Peringkat** (`/leaderboard`) menampilkan seluruh peserta yang sudah melewati perkenalan, dengan enam kategori: **Level** (total XP) dan lima dimensi (**Jiwa, Raga, Harta, Ilmu, Karma**). Ringkasan posisi sendiri selalu tampil di atas, dan baris pengguna ditandai **KAMU**.
+
+- **Satu kueri per kategori** (`PapanPeringkat`): baris terurut diambil beserta jumlah peserta (sub-query skalar); **nomor peringkat dihitung saat menyusun balasan**, jadi tidak ada kueri kedua.
+- **Berpindah tab tanpa memuat ulang**: data tiap kategori disimpan di cache React Query, dan daftar lama tetap tampil (diredupkan) sampai data kategori baru tiba — tidak ada kerangka memuat yang berkedip.
+- **Data contoh** ada di `backend/seed/peserta-demo.sql`: delapan akun berdomain `@arutha.example` (tanpa kata sandi, jelas bukan pengguna sungguhan) supaya papan bisa langsung diperagakan. Hapus semuanya dengan `delete from arutha_user where email like '%@arutha.example';`.
+
 ### Aplikasi Android
 Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
 dibungkus Capacitor menjadi APK. Karena di dalam APK tidak ada server, aplikasi
@@ -267,6 +274,13 @@ ada di server — aplikasi tidak pernah memegangnya.
       gerbang **`NativeGate`** di perangkat. Layar tunggu berupa animasi singkat,
       bukan kerangka (skeleton). APK debug terbukti ter-build
       (`web/android/app/build/outputs/apk/debug/app-debug.apk`).
+- [x] **Papan peringkat (backend + halaman)**: `GET /leaderboard?kategori=…` dengan enam
+      kategori (Level/total XP + lima dimensi) dalam **satu kueri** — jumlah peserta lewat
+      sub-query skalar dan **nomor peringkat dihitung saat menyusun balasan**, jadi tidak ada
+      kueri kedua. Halaman **`/leaderboard`** punya tab kategori, ringkasan posisi sendiri,
+      dan menandai baris pengguna dengan **KAMU**; masuk ke navigasi utama (sidebar & bawah).
+      Data contoh peserta ada di `backend/seed/peserta-demo.sql`. Terukur: halaman **±0,39 detik**,
+      endpoint **±0,33 detik**; tidak ada kerangka memuat (skeleton) di HTML mana pun.
 
 ### Halaman web
 | Path | Isi |
@@ -278,6 +292,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi, keadaan mesin AI |
 | `/profile` | Karakter: radar lima dimensi + grafik perkembangan |
+| `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |
 | `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah |
 
 ### Endpoint API
@@ -304,6 +319,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | POST | `/streak/claim` | Bearer |
 | GET | `/stats` | Bearer |
 | GET | `/stats/history?limit=20` | Bearer |
+| GET | `/leaderboard?kategori=level\|jiwa\|raga\|harta\|ilmu\|karma&batas=20` | Bearer |
 | POST | `/quests/refresh` | Bearer |
 | POST | `/ai/chat` | Bearer |
 | GET | `/ai/history?limit=20` | Bearer |

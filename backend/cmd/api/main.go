@@ -87,6 +87,7 @@ func main() {
 	api.Post("/streak/claim", h.ClaimStreak)
 	api.Get("/stats", h.GetStats)
 	api.Get("/stats/history", h.GetStatsHistory)
+	api.Get("/leaderboard", h.PapanPeringkat)
 	api.Post("/quests/refresh", h.RefreshQuests)
 	api.Post("/ai/chat", h.Chat)
 	api.Get("/ai/history", h.ChatHistory)

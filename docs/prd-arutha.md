@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Rencana produk — spesifikasi aplikasi yang akan dibangun |
 | **Versi aplikasi** | 1.0 |
-| **Versi dokumen** | 1.5 |
+| **Versi dokumen** | 1.6 |
 | **Tanggal** | 14 Oktober 2026 |
 | **Jenis dokumen** | PRD produk untuk kompetisi **Web/Mobile Apps** |
 | **Pemilik produk** | Aruthtale (pengembang tunggal / solo developer) |
@@ -204,7 +204,7 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 | Streak | `POST /streak/claim` | Klaim streak harian |
 | Bakat | `GET /talents`, `POST /talents/select` | Daftar & pilih bakat |
 | Statistik | `GET /stats`, `GET /stats/history` | Stat & riwayat |
-| Leaderboard | `GET /leaderboard?category=...` | Papan peringkat |
+| Leaderboard | `GET /leaderboard?kategori=level\|jiwa\|raga\|harta\|ilmu\|karma` | Papan peringkat seluruh peserta (kategori bawaan `level`) |
 | Mood | `GET /mood`, `POST /mood` | Jurnal mood |
 | Chat AI | `POST /ai/chat` (mode: arbiter / soulguard), `GET /ai/history`, `GET /ai/status` | Chat dengan AI + riwayat + status penyedia |
 | Mental | `POST /ai/mental-check` | Analisis kondisi mental |
@@ -587,7 +587,7 @@ Target: **aplikasi terasa instan.** Skeleton loading dihapus seluruhnya, tetapi 
 Skeleton muncul karena **data belum ada saat layar tampil**. Solusinya: **pastikan data sudah ada sebelum layar tampil.** Lima teknik:
 
 1. **Server-Side Rendering (web).** Halaman dirender di server dengan data yang sudah diambil → saat pengguna melihat layar, isinya sudah lengkap. Tidak ada momen "kotak abu-abu".
-2. **Prefetch (ambil lebih dulu).** Saat pengguna berada di Dashboard, aplikasi **sudah** mengambil data Profil & Leaderboard di latar belakang → saat diklik, langsung tampil.
+2. **Ambil lebih dulu (prefetch) + cache di sisi klien.** Tautan navigasi di-prefetch oleh Next.js, dan data yang sudah pernah dimuat disimpan di **cache React Query** — berpindah tab kategori di papan peringkat, atau kembali ke halaman yang pernah dibuka, tampil seketika tanpa memuat ulang dan tanpa kotak abu-abu.
 3. **Cache lokal persisten.** Data terakhir disimpan di perangkat → saat dibuka lagi, langsung tampil dari cache, lalu disegarkan diam-diam.
 4. **Pembaruan optimistis.** Saat pengguna menyelesaikan misi, UI **langsung** menampilkan XP bertambah, lalu menyinkronkan ke server. Tidak menunggu.
 5. **App shell instan (Android).** Kerangka aplikasi (navbar, tema) langsung tampil; konten menyusul dari cache/API dalam milidetik.
@@ -797,7 +797,7 @@ WHERE id = $1;
 | Kebutuhan | Pola |
 |---|---|
 | Ambil pengguna + profil | **Satu kueri** (`GetMe`): `arutha_user` di-`LEFT JOIN` dengan `character_profile`, lalu profil dirakit jadi JSON di dalam kueri |
-| Leaderboard | `ORDER BY level DESC, xp DESC LIMIT $1` (+ filter per dimensi) |
+| Leaderboard | **Satu kueri** (`PapanPeringkat`): CTE `nilai` (pengguna yang sudah onboarding di-`LEFT JOIN` dengan `character_profile`), lalu diurutkan `CASE kategori` → dimensi atau total XP, dengan `level`, `xp`, dan `id` sebagai pemecah seri. Jumlah peserta diambil sebagai sub-query skalar di kueri yang sama; **nomor peringkat dihitung saat menyusun balasan** (fungsi jendela belum dikenali `sqlc`), jadi tetap satu perjalanan |
 | Naik level | **Satu kueri** (`KlaimMisiLengkap`): kunci baris misi, hitung XP & level baru, dan tandai misi selesai dalam satu pernyataan ber-CTE |
 | Selesaikan misi | **Satu kueri** (`TerapkanHadiahMisi`): tambah XP, naikkan dimensi (tanpa melewati 100), dan tulis `stat_history` sekaligus |
 | Simpan onboarding | **Dua kueri**: `SimpanHasilOnboarding` (pengguna + profil) dan `SimpanJawabanOnboarding` (10 jawaban lewat `jsonb_array_elements`, `ON CONFLICT` bila diulang) |
@@ -811,12 +811,14 @@ WHERE id = $1;
 - **Index** ditambahkan pada kolom yang sering di-query: `arutha_user.email`, `arutha_quest_log.user_id`, `chat_logs.user_id`, `arutha_mail.user_id`, `arutha_name_change (user_id, changed_at DESC)`, dan `stat_history (user_id, created_at DESC)`.
 - **Batasan unik** `onboarding_answer (user_id, question_id)` menjamin satu jawaban per pertanyaan per pengguna, sekaligus membuat penyimpanan ulang cukup satu pernyataan `ON CONFLICT … DO UPDATE` (tanpa menghapus lalu menulis ulang).
 - **Satu alur = satu kueri.** Kueri berurutan digabung memakai CTE supaya satu aksi pengguna tidak menempuh berkali-kali perjalanan ke database (§6.6).
+- **Data contoh peserta papan peringkat** ada di `backend/seed/peserta-demo.sql` — akun berdomain `@arutha.example` (jelas bukan pengguna sungguhan, tanpa kata sandi) supaya papan peringkat bisa langsung diperagakan. Satu perintah `delete` di berkas itu menghapus semuanya.
 - **Transaksi** dipakai untuk operasi yang mengubah beberapa tabel sekaligus agar data konsisten.
 
 ## 8.6 Yang Bisa Dijelaskan Saat Presentasi
 
 - Mengapa memilih `sqlc`/SQL eksplisit → menunjukkan pemahaman query nyata.
-- Bagaimana index mempercepat leaderboard.
+- Bagaimana index mempercepat pencarian pengguna & riwayat.
+- **Mengapa peringkat papan peringkat dihitung saat menyusun balasan**, bukan lewat kueri kedua atau fungsi jendela: hasilnya sudah tersusun, jadi satu perjalanan ke database cukup.
 - **Mengapa kueri digabung:** database berada di Sydney (±290 ms per perjalanan), jadi menambah indeks tidak menolong sebanyak mengurangi jumlah perjalanan.
 - **Bagaimana batas ganti nama ditegakkan di dalam `WHERE`**, sehingga tidak ada celah balapan antara memeriksa jatah dan menulis nama baru.
 - Bagaimana transaksi & CTE menjaga konsistensi saat menyelesaikan misi.
@@ -1063,6 +1065,7 @@ Kerangka yang disarankan:
 | 40 | Satu alur = **satu kueri**, bukan rangkaian permintaan | Kueri berurutan digabung memakai CTE: `GetMe`, `SimpanHasilOnboarding`, `SimpanJawabanOnboarding`, `CreateQuestsBulk`, `KlaimMisiLengkap`, `TerapkanHadiahMisi`, `GantiNamaBersyarat`, `StatusGantiNama`, `CreateNameChange` | Database berada di Sydney, jadi **satu perjalanan bolak-balik ±290 ms**. Mempercepat kueri tidak menolong; mengurangi jumlah perjalanan menolong. Onboarding turun dari 14 permintaan menjadi 2, pengisian misi bawaan dari 10 menjadi 1 |
 | 41 | Pemeriksaan koneksi pooler hanya setelah menganggur **>3 menit** | `pgxpool` disetel lewat `cfg.ShouldPing`. Uji koneksi tunggal menunjukkan koneksi tetap hidup setelah menganggur 5 menit tanpa satu pun kegagalan, jadi pemeriksaan jarang masih aman | Bawaan pgxpool memeriksa setiap koneksi yang menganggur **lebih dari satu detik** — satu perjalanan penuh ke database setiap kali pengguna berhenti sejenak. Terukur: `GET /me` setelah jeda 2,5 detik **1.382 ms → 273 ms** (§6.6) |
 | 42 | Kueri yang tidak terpakai **dihapus**, bukan disimpan | `AddXP`, `SetLevel`, `CompleteOnboarding`, `UpdateCharacterStats`, `SetCharacterIdentity`, `CreateStatHistory`, `CreateOnboardingAnswer`, `DeleteOnboardingAnswers`, `SetUserName`, `CountNameChangesSince` beserta fungsi pembantunya dihapus dari `queries/` setelah jalur penggantinya terpasang | Dua jalan menuju satu kolom yang sama adalah sumber bug dan membuat pembaca kode ragu mana yang berlaku. Kode yang tinggal hanya yang benar-benar dipakai |
+| 43 | Papan peringkat: **peringkat dihitung saat menyusun balasan**, bukan di SQL | Kueri `PapanPeringkat` mengambil baris yang **sudah terurut** beserta `total_peserta` sebagai sub-query skalar; nomor urut diberikan di handler. Kategori: `level` (total XP) dan lima dimensi; kolom `id` jadi pemecah seri terakhir supaya urutan tidak berubah sendiri | Fungsi jendela (`ROW_NUMBER() OVER`) tidak dikenali `sqlc` bila dipakai lewat CTE. Menghitungnya di Go tetap **satu perjalanan ke database** — tidak ada kueri kedua hanya untuk nomor urut. Angka yang dipakai mengurutkan ikut dikirim sebagai `nilai`, jadi pengguna melihat angka yang sama dengan yang menentukan posisinya |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1228,5 +1231,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 | 1.3 | 14 Oktober 2026 | **Kurva XP & level baru** — 1.000 XP untuk level pertama, bertambah 500 setiap kenaikan berikutnya (#31); **statistik awal maksimal 50** (#32); **pagar waktu analisis perkenalan 90 detik** (#33); **tutorial dasar sekali seumur akun** dengan sorotan bercahaya, balon percakapan gaya komik, dan tombol lain yang terkunci (#34). Migrasi `000004_tutorial` menambah kolom `arutha_user.tutorial_at`; total **34 keputusan** terkunci |
 | 1.4 | 14 Oktober 2026 | **Bukti misi wajib, gambar opsional** — catatan minimal 15 huruf, gambar maksimal 5 MB dengan tipe diperiksa dari isinya (#35, #36); **bukti yang tidak sesuai misi membuat misi DITOLAK (422) dan tetap berjalan**, bukan sekadar memotong XP — perilaku `SetQuestXP` dihapus (#37, memperbarui #17); **ganti nama panggilan dibatasi 3 kali per 7 hari** dengan jendela berjalan (#38) dan **dipisah dari username** (#39, memperbarui #30). Migrasi `000005_bukti_dan_ganti_nama` menambah kolom bukti di `arutha_quest_log` + tabel `arutha_name_change`; §4 (aturan bukti misi), §8.2, dan §11.1 diperbarui; total **39 keputusan** terkunci |
 | 1.5 | 14 Oktober 2026 | **Fase 4 selesai: jumlah perjalanan ke database dipangkas.** Kueri berurutan digabung jadi satu kueri per alur (#40) — onboarding 14 → 2 permintaan, misi bawaan 10 → 1; **pemeriksaan koneksi pooler hanya setelah menganggur >3 menit** (#41) sehingga `GET /me` setelah jeda 2,5 detik turun **1.382 ms → 273 ms**; kueri yang tidak terpakai dihapus (#42). Migrasi `000006_performa_kueri` menambah indeks `uq_onboarding_answer_user_question` + `idx_stat_history_user_time`; **§6.6 baru berisi hasil pengukuran**; §6.3 dan §11.1 diperbarui; total **42 keputusan** terkunci |
+| 1.6 | 14 Oktober 2026 | **Papan peringkat selesai (backend + halaman).** Endpoint `GET /leaderboard?kategori=…` dengan enam kategori (Level/total XP + lima dimensi) dalam **satu kueri** — jumlah peserta lewat sub-query skalar dan **nomor peringkat dihitung saat menyusun balasan** (#43). Halaman `/leaderboard` menampilkan tab kategori, ringkasan posisi sendiri, dan menandai baris pengguna; masuk ke navigasi utama. Data contoh peserta ada di `backend/seed/peserta-demo.sql` (akun `@arutha.example`); §5, §6.2, §8.4, §8.5, §8.6, dan tabel endpoint diperbarui; total **43 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

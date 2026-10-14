@@ -4,6 +4,8 @@ import type {
   AiStatus,
   CharacterStats,
   ChatLog,
+  Leaderboard,
+  LeaderboardCategory,
   Me,
   Quest,
   QuestType,
@@ -110,6 +112,19 @@ export async function fetchAiStatus(): Promise<AiStatus | null> {
   if (!token) return null;
   try {
     return await goGet<AiStatus>("/ai/status", token);
+  } catch {
+    return null;
+  }
+}
+
+/** Papan peringkat satu kategori (bawaan "level"). */
+export async function fetchLeaderboard(
+  kategori: LeaderboardCategory = "level",
+): Promise<Leaderboard | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<Leaderboard>(`/leaderboard?kategori=${kategori}`, token);
   } catch {
     return null;
   }

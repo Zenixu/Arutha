@@ -10,6 +10,8 @@ import type {
   ChatTurn,
   CompanionMode,
   CompleteQuestResult,
+  Leaderboard,
+  LeaderboardCategory,
   Me,
   MentalCheck,
   NameChangeQuota,
@@ -288,6 +290,10 @@ export const api = {
 
   statsHistory: (limit = 30) =>
     request<{ history: StatHistoryEntry[] | null }>(`/stats/history?limit=${limit}`),
+
+  /** Papan peringkat satu kategori (bawaan "level"). */
+  leaderboard: (kategori: LeaderboardCategory = "level", batas = 20) =>
+    request<Leaderboard>(`/leaderboard?kategori=${kategori}&batas=${batas}`),
 
   /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
   chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>

@@ -293,3 +293,54 @@ export const COMPANION_MODES: { value: CompanionMode; label: string; tagline: st
 
 /** Pilihan suasana hati untuk cek kondisi emosi. */
 export const MOODS = ["Tenang", "Bersemangat", "Biasa saja", "Lelah", "Cemas", "Sedih", "Marah"] as const;
+
+// ── Papan peringkat ───────────────────────────────────────────────────────
+
+/** Kategori papan peringkat: `level` (total XP) atau salah satu dimensi. */
+export type LeaderboardCategory = "level" | Dimension;
+
+/** Satu baris papan peringkat. */
+export interface LeaderboardEntry {
+  peringkat: number;
+  id: string;
+  nama: string;
+  username: string;
+  avatar_url?: string;
+  level: number;
+  xp: number;
+  streak: number;
+  /** Angka pengurut baris ini: total XP (kategori `level`) atau nilai dimensi. */
+  nilai: number;
+  /** `true` bila baris ini milik pengguna yang sedang membuka halaman. */
+  saya: boolean;
+}
+
+/** Respons GET /leaderboard. */
+export interface Leaderboard {
+  kategori: LeaderboardCategory;
+  /** Jumlah peserta yang ikut dihitung (sudah melewati perkenalan). */
+  total_peserta: number;
+  /** Peringkat pengguna; 0 berarti di luar daftar teratas yang diambil. */
+  peringkat_saya: number;
+  baris: LeaderboardEntry[];
+}
+
+/** Kategori papan peringkat untuk tab, urut sesuai tampilan. */
+export const LEADERBOARD_CATEGORIES: { value: LeaderboardCategory; label: string; hint: string }[] = [
+  { value: "level", label: "Level", hint: "Total XP terbanyak" },
+  { value: "jiwa", label: "Jiwa", hint: "Kesehatan mental & ketenangan batin" },
+  { value: "raga", label: "Raga", hint: "Kesehatan fisik & energi tubuh" },
+  { value: "harta", label: "Harta", hint: "Keuangan & kemandirian ekonomi" },
+  { value: "ilmu", label: "Ilmu", hint: "Pengetahuan & keterampilan" },
+  { value: "karma", label: "Karma", hint: "Kebaikan & kontribusi sosial" },
+];
+
+/** Label angka pengurut pada satu kategori (untuk kolom nilai). */
+export const LEADERBOARD_VALUE_LABEL: Record<LeaderboardCategory, string> = {
+  level: "XP",
+  jiwa: "Jiwa",
+  raga: "Raga",
+  harta: "Harta",
+  ilmu: "Ilmu",
+  karma: "Karma",
+};
