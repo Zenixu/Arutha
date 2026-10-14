@@ -49,7 +49,7 @@ export function TarotCard({ initial }: { initial?: TarotHariIni | null }) {
             className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover ring-1 ring-white/10"
           />
           <div className="min-w-0">
-            <p className="gold-text text-lg font-bold">{kartu.name}</p>
+            <p className="text-aurum text-lg font-bold">{kartu.name}</p>
             <p className="mt-1 text-sm leading-relaxed text-mist">{kartu.meaning}</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-mist">
               <Sparkles className="h-3 w-3" />

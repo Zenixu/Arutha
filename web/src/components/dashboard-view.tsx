@@ -88,7 +88,7 @@ export function DashboardView({
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">
-          {greeting()}, <span className="gold-text">{namaTampil(me)}</span>
+          {greeting()}, <span className="text-aurum">{namaTampil(me)}</span>
         </h1>
         <p className="mt-1 text-sm text-mist">
           Ini ringkasan perjalananmu hari ini. Kerjakan satu misi kecil saja — itu sudah cukup.

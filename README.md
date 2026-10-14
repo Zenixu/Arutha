@@ -406,6 +406,13 @@ ada di server — aplikasi tidak pernah memegangnya.
       pemisah garis tipis dan tombol **Tampilkan semua**; panel Identitas jadi **dua kolom** dengan
       penjelasan panjang di balik tombol buka-tutup `<details>`. Tinggi halaman turun **18–19 %**;
       diperiksa pada **360/390/768/1024/1440 px** tanpa geser horizontal dan tanpa teks terpotong.
+- [x] **Beranda dirapikan**: lima dimensi, fitur, dan cara kerja tidak lagi berupa deretan kotak
+      seragam — lima dimensi jadi **satu panel berbaris** dengan pemisah garis tipis, fitur jadi
+      **daftar tanpa kotak** (ikon kecil sebagai penanda), dan cara kerja jadi **satu panel tiga
+      kolom**. Kotak berbingkai di beranda turun **18 → 5** dan panel **16 → 4**; kartu-di-dalam-kartu
+      dihapus, animasi mengapung terus-menerus dihapus, dan kartu ilustrasi diberi keterangan
+      **"contoh tampilan aplikasi — bukan data pengguna"**. Tinggi beranda turun **10–23 %**
+      (360 px: 5.452 → 4.206 px; 1440 px: 2.787 → 2.512 px).
 - [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
       ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, dan siaran admin.
       Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan server tetap menjawab

@@ -219,7 +219,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">
-          Codex <span className="gold-text">Arutha</span>
+          Codex <span className="text-aurum">Arutha</span>
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-mist">
           Buku penjelasan Arutha. Semua istilah dijelaskan dengan bahasa sehari-hari, jadi kamu bisa
