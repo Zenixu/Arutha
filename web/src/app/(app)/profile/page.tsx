@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { CharacterPanel } from "@/components/character-panel";
-import {
-  CatatanPerkembangan,
-  KartuAngkaKarakter,
-  KartuKarakter,
-} from "@/components/profile-cards";
+import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile-cards";
 import { IdentityPanel } from "@/components/profile-summary";
 import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Karakter" };
 
+/**
+ * Halaman Karakter.
+ *
+ * Urutannya menurut kepentingan: identitas dan level, ringkasan angka, lima
+ * dimensi beserta perkembangannya, lalu rasi/arketipe dan riwayat perubahan
+ * sebagai rincian. Judul halaman tidak lagi diikuti deskripsi panjang yang
+ * mengulang isi kartu di bawahnya.
+ */
 export default async function ProfilePage() {
   // Di Android tidak ada render server — data diambil di perangkat.
   const [stats, history] = NATIVE
@@ -21,21 +25,22 @@ export default async function ProfilePage() {
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Karakter</h1>
-        <p className="mt-1 max-w-2xl text-sm text-mist">
-          Perkembanganmu sebagai sebuah karakter: level, pengalaman, dan lima dimensi kehidupan.
-        </p>
+        <p className="mt-1 text-sm text-mist">Level, pengalaman, dan lima dimensi kehidupanmu.</p>
       </header>
 
-      {/* Kartu utama: identitas + level + rentetan hari dalam satu tampilan. */}
+      {/* Satu kelompok: avatar, nama, level, dan rentetan hari. */}
       <KartuKarakter />
 
-      {/* Deretan angka ringkas. */}
-      <KartuAngkaKarakter initialHistory={history} />
+      {/* Empat angka pendukung dalam satu deretan, bukan empat kartu. */}
+      <RingkasanKarakter initialHistory={history} />
 
-      <IdentityPanel />
-
+      {/* Radar (bentuk), bilah (angka), grafik (arah) — satu panel. */}
       <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
 
+      {/* Rasi bintang dan arketipe, ringkas dengan penjelasan yang bisa dibuka. */}
+      <IdentityPanel />
+
+      {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />
     </div>
   );

@@ -1,9 +1,17 @@
 import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
 import { DIMENSION_HEX } from "./dimension-radar";
 
-const W = 660;
-const H = 240;
-const PAD = { left: 34, right: 14, top: 16, bottom: 30 };
+/**
+ * Ukuran kanvas grafik.
+ *
+ * Sengaja dipilih 360×200 (dulu 660×240) supaya saat ditampilkan selebar ±290 px
+ * di ponsel, gambarnya menyusut hanya sedikit — teks sumbu ikut menyusut bersama
+ * gambar, jadi label tetap terbaca alih-alih mengecil jadi 5 px. Di layar lebar
+ * lebarnya dibatasi 440 px agar garis tidak ikut membengkak.
+ */
+const W = 360;
+const H = 200;
+const PAD = { left: 34, right: 10, top: 12, bottom: 26 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
@@ -46,8 +54,8 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
 
   if (rows.length < 2) {
     return (
-      <div className="grid h-[220px] place-items-center rounded-2xl border border-dashed border-line px-6 text-center text-sm text-mist">
-        Grafik muncul setelah ada dua perubahan atau lebih. Selesaikan dan klaim misi berikutnya
+      <div className="grid h-[150px] place-items-center rounded-xl border border-dashed border-line px-5 text-center text-xs text-mist">
+        Grafik muncul setelah ada dua perubahan atau lebih. Selesaikan lalu klaim misi berikutnya
         untuk melihat garisnya terbentuk.
       </div>
     );
@@ -68,10 +76,10 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="anim-rise h-auto w-full"
+        className="anim-rise h-auto w-full max-w-[440px]"
         role="img"
         aria-label="Grafik perkembangan lima dimensi"
       >
@@ -87,11 +95,11 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
               strokeDasharray={value === 0 ? undefined : "3 5"}
             />
             <text
-              x={PAD.left - 8}
+              x={PAD.left - 7}
               y={yFor(value)}
               textAnchor="end"
               dominantBaseline="middle"
-              fontSize={10}
+              fontSize={13}
               fill="#a8a3cc"
             >
               {value}
@@ -131,10 +139,10 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
           );
         })}
 
-        <text x={PAD.left} y={H - 8} fontSize={10} fill="#a8a3cc">
+        <text x={PAD.left} y={H - 8} fontSize={13} fill="#a8a3cc">
           {shortStamp(rows[0].at)}
         </text>
-        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={10} fill="#a8a3cc">
+        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={13} fill="#a8a3cc">
           {shortStamp(rows[rows.length - 1].at)}
         </text>
       </svg>
@@ -150,6 +158,10 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
           </li>
         ))}
       </ul>
+
+      <p className="text-[11px] text-mist">
+        Skala tetap 0–100, jadi perubahan beberapa poin saja terlihat landai.
+      </p>
     </div>
   );
 }

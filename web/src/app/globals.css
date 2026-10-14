@@ -119,4 +119,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .anim-float, .anim-glow, .anim-rise, .shimmer { animation: none !important; }
+  /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

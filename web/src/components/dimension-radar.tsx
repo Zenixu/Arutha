@@ -8,10 +8,20 @@ export const DIMENSION_HEX: Record<Dimension, string> = {
   karma: "#34d399",
 };
 
-const SIZE = 260;
+/**
+ * Kanvas radar.
+ *
+ * Digambar pada kanvas 300 px, bukan 260 px seperti sebelumnya, supaya label
+ * dimensi di kiri dan kanan (JIWA dan HARTA) tidak lagi terpotong oleh tepi
+ * gambar — dulu titik tengah label terjauh ada di 15,8 px dari tepi, sedangkan
+ * lebarnya sekitar 34 px.
+ */
+const SIZE = 300;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
-const RADIUS = 96;
+const RADIUS = 100;
+/** Jarak label dari ujung jari-jari terluar. */
+const JARAK_LABEL = 1.16;
 
 function point(index: number, ratio: number) {
   const angle = (Math.PI * 2 * index) / DIMENSIONS.length - Math.PI / 2;
@@ -55,7 +65,7 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
       })}
 
       {DIMENSIONS.map((d, i) => {
-        const [x, y] = point(i, 1.19);
+        const [x, y] = point(i, JARAK_LABEL);
         return (
           <text
             key={d}

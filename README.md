@@ -398,6 +398,14 @@ ada di server — aplikasi tidak pernah memegangnya.
 - [x] **Halaman Karakter & Dashboard ditata ulang**: Karakter jadi **kumpulan kartu** (identitas,
       level, lima dimensi, catatan perkembangan); dashboard memakai **campuran** kartu besar, baris
       ringkas, dan panel — bukan deretan kotak seragam.
+- [x] **Halaman Karakter dirapikan (hasil audit tampilan)**: empat angka pendukung (rata-rata
+      dimensi, tanggal lahir, jumlah perubahan, perubahan terakhir) digabung jadi **satu deretan
+      ringkasan** — kotak berbingkai di halaman itu turun **20 → 6** dan panel **9 → 5**. Grafik
+      perkembangan **menempel** di panel Lima Dimensi (dipisah garis tipis) alih-alih jadi panel
+      sendiri. Riwayat perubahan menampilkan **selisih (+1/−2) di samping nilai saat itu** dengan
+      pemisah garis tipis dan tombol **Tampilkan semua**; panel Identitas jadi **dua kolom** dengan
+      penjelasan panjang di balik tombol buka-tutup `<details>`. Tinggi halaman turun **18–19 %**;
+      diperiksa pada **360/390/768/1024/1440 px** tanpa geser horizontal dan tanpa teks terpotong.
 - [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
       ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, dan siaran admin.
       Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan server tetap menjawab
@@ -416,7 +424,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
 | `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
-| `/profile` | Karakter: radar lima dimensi + grafik perkembangan |
+| `/profile` | Karakter: identitas & level, ringkasan angka, radar lima dimensi + grafik perkembangan, identitas rasi/arketipe, dan riwayat perubahan |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
