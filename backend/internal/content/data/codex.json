@@ -70,6 +70,14 @@
     {
       "title": "Peringkat",
       "desc": "Daftar perbandingan dengan peserta lain berdasarkan level, dimensi, atau XP."
+    },
+    {
+      "title": "The Arbiter (pendamping)",
+      "desc": "Pendamping di halaman Pendamping yang menemanimu menyusun strategi dan langkah nyata. Jawabannya lugas dan menantang, tetapi tidak menghakimi."
+    },
+    {
+      "title": "Soul Guard (pendamping)",
+      "desc": "Pendamping di halaman Pendamping yang menemanimu saat lelah atau cemas. Ia lebih banyak mendengarkan dan merapikan perasaanmu pelan-pelan."
     }
   ],
   "dimensions": [

@@ -1,6 +1,11 @@
-// Glosarium istilah "RPG" Arutha.
-// Istilah tematik dipertahankan demi rasa "game", tetapi selalu diberi
-// penjelasan singkat berbahasa Indonesia (lihat tooltip <Term/>).
+// Penjelasan singkat istilah "RPG" Arutha untuk tooltip di dalam halaman
+// (lihat komponen <Term/>). Istilah tematik tetap dipakai demi rasa "game",
+// tetapi selalu bisa dibuka artinya sekali sentuh.
+//
+// Kamus lengkap yang dibaca pengguna ada di Kodex bagian Istilah (datanya dari
+// backend, `content/data/codex.json`), supaya hanya ada satu daftar istilah
+// yang perlu dirawat. Berkas ini hanya memuat istilah yang benar-benar muncul
+// sebagai kata di antarmuka.
 
 export interface GlossaryEntry {
   term: string;
@@ -44,11 +49,6 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     label: "Misi Khusus",
     desc: "Misi acara atau tantangan khusus dengan hadiah lebih besar.",
   },
-  oracle: {
-    term: "Oracle",
-    label: "Pesan Harian",
-    desc: "Pesan singkat berisi arahan atau renungan untuk hari ini.",
-  },
   arbiter: {
     term: "The Arbiter",
     label: "Sang Penengah",
@@ -63,16 +63,6 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: "Codex",
     label: "Panduan & Ensiklopedia",
     desc: "Kumpulan penjelasan istilah, bakat, dan aturan di dalam Arutha.",
-  },
-  ascension: {
-    term: "Ascension Phase",
-    label: "Fase Kenaikan",
-    desc: "Tahap ketika karakter berkembang ke tingkatan berikutnya.",
-  },
-  decay: {
-    term: "Decay",
-    label: "Peluruhan",
-    desc: "Penurunan nilai dimensi bila lama tidak aktif — pengingat agar tetap konsisten.",
   },
   talent: {
     term: "Talent",

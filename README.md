@@ -193,7 +193,8 @@ Halaman **Kotak Surat** (`/mail`) menampung surat dari sistem dan pengumuman adm
 
 ### Tarot harian & Codex
 - **Kartu tarot hari ini** tampil di dasbor dan **tidak terbuka sendiri**: pengguna menekan **"Buka kartu hari ini"**, lalu server **mengundi** kartunya (`POST /tarot/buka`) dan **menyimpannya** di `arutha_tarot_draw` (`UNIQUE (user_id, tanggal)`). Sebelum dibuka, `GET /tarot/hari-ini` hanya mengirim `{tanggal, terbuka: false}` — **isi kartunya tidak dikirim**, jadi hasilnya tidak bisa diketahui lebih dulu. Setelah dibuka, kartunya **sama sepanjang hari** dan berganti esok hari; zona harinya tetap **WIB (UTC+7)**. Ditampilkan sebagai hiburan singkat; tidak ada klaim ramalan.
-- **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), **istilah (16)**, aturan (14), pencapaian (4). Datanya dari `GET /codex` — **publik, bisa dibaca tanpa login** — dan dirender di server sehingga langsung terisi.
+- **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), **istilah (18)**, aturan (14), pencapaian (4). Datanya dari `GET /codex` (endpoint **publik** — bisa dibaca tanpa token) dan dirender di server sehingga langsung terisi; halaman `/codex` sendiri dibuka dari dalam aplikasi, tamu diarahkan masuk lebih dulu.
+- **Kamus Istilah tinggal di Codex → Istilah** — satu daftar istilah untuk seluruh aplikasi (18 entri), jadi tidak ada dua daftar yang bisa saling menyimpang. Tautan **`/codex?bagian=glosarium`** membuka Codex langsung pada bagian itu; halaman **Pengaturan** hanya memuat satu pintasan ringkas ke sana (satu ketuk, juga nyaman di ponsel). Istilah yang muncul sebagai kata di antarmuka (XP, Level, Streak) tetap bisa dibuka artinya **di tempat** lewat tooltip `<Term/>`.
 - Setiap istilah berat diberi **penjelasan bahasa sehari-hari**: rasi bintang & arketipe punya baris **"Artinya untukmu"**, dan halaman diawali **"Cara pakai halaman ini"** (5 langkah) supaya orang awam tidak perlu paham istilah permainan lebih dulu.
 - Gambar 22 kartu tarot disimpan **di dalam repo** (`web/public/tarot/`) supaya tidak bergantung pada layanan luar dan tetap tampil walau tanpa internet.
 
@@ -487,7 +488,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
-| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, **Keluar dari akun**, dan siaran admin (hanya untuk admin) |
+| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, pintasan **Kamus Istilah** (satu ketuk ke Kodex → Istilah), **Keluar dari akun**, dan siaran admin (hanya untuk admin) |
 | `/admin` | **Dasbor admin** (khusus peran `admin`): ringkasan pemakaian, daftar pengguna terbaru, dan siaran |
 
 ### Endpoint API

@@ -174,9 +174,14 @@ function Kisi({ children, kosong }: { children: React.ReactNode; kosong: boolean
 }
 
 /** Isi Codex — ensiklopedia Arutha. Datanya datang dari satu endpoint. */
-export function CodexView({ initial }: { initial?: Codex | null }) {
+export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?: string }) {
   const { data } = useCodex(initial);
-  const [tab, setTab] = useState<TabId>("zodiacs");
+  // `?bagian=` dipakai tautan dari halaman lain supaya pembaca langsung
+  // mendarat di bagian yang dimaksud (mis. Kamus Istilah dari Pengaturan).
+  // Nama bagian yang tidak dikenal diabaikan, jadi tautan lama tetap aman.
+  const [tab, setTab] = useState<TabId>(() =>
+    TAB.some((t) => t.id === bagian) ? (bagian as TabId) : "zodiacs",
+  );
   const [cari, setCari] = useState("");
   const [panduan, setPanduan] = useState(false);
 

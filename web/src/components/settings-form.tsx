@@ -1,20 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Check, LogOut, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
-import { GLOSSARY } from "@/lib/terms";
 import type { Me } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "./admin-broadcast";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-
-const GLOSSARY_ENTRIES = Object.values(GLOSSARY);
 
 export function SettingsForm() {
   const me = useMe();
@@ -213,22 +211,25 @@ export function SettingsForm() {
         </Button>
       </section>
 
-      <section className="panel p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-white">Kamus Istilah</h2>
-        <p className="mt-1 text-xs text-mist">
-          Arutha memakai istilah bernuansa game. Berikut artinya dalam bahasa sehari-hari.
-        </p>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-          {GLOSSARY_ENTRIES.map((entry) => (
-            <div key={entry.term} className="rounded-xl border border-line bg-void2/50 p-3.5">
-              <dt className="text-xs font-bold text-aurum">
-                {entry.term} <span className="font-medium text-mist">· {entry.label}</span>
-              </dt>
-              <dd className="mt-1 text-xs leading-relaxed text-mist">{entry.desc}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <Link
+        href="/codex?bagian=glosarium"
+        className="panel group flex items-center justify-between gap-4 p-5 transition hover:border-arcana/50 sm:p-6"
+      >
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm font-semibold text-white">
+            <BookOpen className="h-4 w-4 text-ilmu" aria-hidden />
+            Kamus Istilah
+          </span>
+          <span className="mt-1 block text-xs text-mist">
+            Arti istilah bernuansa game — XP, rentetan hari, bukti misi, dan lainnya — ada di Kodex
+            bagian Istilah.
+          </span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface2/60 px-3.5 py-2 text-sm font-medium text-white transition group-hover:border-arcana/60 group-hover:bg-surface2">
+          Buka di Kodex
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </span>
+      </Link>
     </div>
   );
 }
