@@ -223,9 +223,12 @@ Misi **`daily`** yang masih berjalan padahal dibuat **sebelum hari ini** (zona W
 ### Dasbor admin
 Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint** `GET /admin/ringkasan` (satu kueri ke database):
 
-- **Ringkasan** jumlah pengguna, yang aktif 7 hari terakhir, pendaftar baru, rata-rata level, jumlah misi (berjalan/selesai/diklaim/terlewat), laporan harian, kartu tarot yang dibuka, ganti nama, dan surat belum dibaca.
+- **Peserta** — empat kartu bersebelahan: total pengguna (dengan bilah "sudah perkenalan"), aktif 7 hari (dengan bilah "dari seluruh pengguna"), pendaftar baru, dan rata-rata level. Di ponsel kartunya **dua kolom**, di layar lebar empat kolom — lebarnya selalu sama.
+- **Misi** — satu panel: total misi, **bilah bertumpuk** empat keadaan (berjalan · menunggu klaim · diklaim · terlewat) yang jumlahnya sama dengan totalnya, plus laporan harian sebagai syarat misi mingguan/bulanan.
+- **Aktivitas lain** — tiga baris ringkas, bukan kartu: kartu tarot dibuka, ganti nama, dan surat belum dibaca.
 - **Daftar pengguna terbaru** (30 terakhir) dengan level, XP, rentetan hari, tanggal aktif, dan lima dimensinya.
 - **Siaran admin** untuk mengirim pesan ke semua pengguna.
+- **Satu angka, satu tempat**: "menunggu klaim" (status `completed` — bukti sudah lolos, XP belum diambil) dibedakan dari "diklaim" (`claimed`), dan jumlah kartu tarot tidak lagi menempel pada kartu laporan harian.
 - Keadaan mesin AI (penyedia, kunci, cache) **sengaja tidak ditampilkan** di antarmuka: yang penting aplikasi menjawab, bukan mesin apa yang menjawab. Datanya tetap bisa diperiksa lewat `GET /ai/status`.
 - Menu ini **hanya muncul untuk admin**; halaman mengalihkan pengguna biasa ke `/dashboard`, dan server tetap menjawab **403** lewat `RequireAdmin` — menyembunyikan menu bukan pengamanan.
 
