@@ -45,7 +45,7 @@ function KartuAngka({
       <div className="min-w-0">
         <p className="text-xs text-mist">{label}</p>
         <p className="mt-0.5 text-xl leading-none font-bold text-white">{value}</p>
-        {hint ? <p className="mt-1 text-[11px] text-mist/70">{hint}</p> : null}
+        {hint ? <p className="mt-1 text-[11px] text-mist">{hint}</p> : null}
       </div>
     </div>
   );
@@ -99,9 +99,9 @@ function BarisPengguna({ p }: { p: PenggunaAdmin }) {
       </div>
 
       <div className="shrink-0 text-right text-[11px] text-mist lg:w-32">
-        <p className="text-mist/60">aktif</p>
+        <p className="text-mist">aktif</p>
         <p>{p.terakhir_aktif || "belum pernah"}</p>
-        <p className="mt-0.5 text-mist/60">gabung {tanggalSingkat(p.dibuat)}</p>
+        <p className="mt-0.5 text-mist">gabung {tanggalSingkat(p.dibuat)}</p>
       </div>
     </li>
   );
@@ -240,7 +240,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
 
       <AdminBroadcast />
 
-      <p className="text-[11px] leading-relaxed text-mist/70">
+      <p className="text-[11px] leading-relaxed text-mist">
         Catatan: angka di atas dihitung langsung dari database saat halaman dibuka, jadi selalu
         mengikuti keadaan terbaru. Tanggal &quot;aktif&quot; memakai tanggal terakhir pengguna
         membuka Arutha.

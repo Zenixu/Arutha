@@ -148,7 +148,7 @@ function KartuEntri({ entri }: { entri: CodexEntry }) {
       ) : null}
       <Arti teks={entri.arti} />
       {entri.examples ? (
-        <p className="mt-2 text-xs leading-relaxed text-mist/70">Contoh: {entri.examples}</p>
+        <p className="mt-2 text-xs leading-relaxed text-mist">Contoh: {entri.examples}</p>
       ) : null}
     </article>
   );
@@ -271,7 +271,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
           onChange={(e) => setCari(e.target.value)}
           placeholder={`Cari di bagian “${aktif.label}”…`}
           aria-label={`Cari di bagian ${aktif.label}`}
-          className="w-full rounded-xl border border-line bg-void2/60 py-2.5 pr-10 pl-10 text-sm text-white placeholder:text-mist/60 focus:border-arcana/60 focus:outline-none"
+          className="w-full rounded-xl border border-line bg-void2/60 py-2.5 pr-10 pl-10 text-sm text-white placeholder:text-mist focus:border-arcana/60 focus:outline-none"
         />
         {cari ? (
           <button
@@ -304,7 +304,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
             >
               <Icon className="h-3.5 w-3.5" />
               {item.label}
-              <span className={aktifTab ? "text-ink/60" : "text-mist/60"}>{jumlah[item.id]}</span>
+              <span className={aktifTab ? "text-ink/60" : "text-mist"}>{jumlah[item.id]}</span>
             </button>
           );
         })}
@@ -336,7 +336,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
                 <Lencana teks={`Buff: ${z.buff}`} />
               </div>
               {z.rpgEffect ? (
-                <p className="mt-2 text-xs leading-relaxed text-mist/70">{z.rpgEffect}</p>
+                <p className="mt-2 text-xs leading-relaxed text-mist">{z.rpgEffect}</p>
               ) : null}
             </article>
           ))}
@@ -371,12 +371,12 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
               </div>
               <p className="mt-1.5 text-sm leading-relaxed text-mist">{t.desc}</p>
               {t.xpBoost ? (
-                <p className="mt-2 text-xs leading-relaxed text-mist/70">
+                <p className="mt-2 text-xs leading-relaxed text-mist">
                   Bonus +{Math.round(t.xpBoost.value * 100)}% XP{" "}
                   {SYARAT[t.xpBoost.condition] ?? "saat kondisi tertentu terpenuhi"}.
                 </p>
               ) : (
-                <p className="mt-2 text-xs leading-relaxed text-mist/70">
+                <p className="mt-2 text-xs leading-relaxed text-mist">
                   Bonus mempercepat kenaikan dimensi terkait.
                 </p>
               )}
@@ -399,7 +399,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-white">{k.name}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-mist">{k.meaning}</p>
-                <p className="mt-2 text-[11px] text-mist/60">
+                <p className="mt-2 text-[11px] text-mist">
                   Kartu ke-{data.tarot.indexOf(k) + 1} dari 22
                 </p>
               </div>

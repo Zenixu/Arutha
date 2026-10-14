@@ -174,7 +174,7 @@ export function LayarMenungguAI({
                     "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold",
                     selesai && "border-aurum bg-aurum text-void",
                     aktif && "border-arcana bg-arcana/25 text-aurum",
-                    !selesai && !aktif && "border-line bg-surface2/60 text-mist/50",
+                    !selesai && !aktif && "border-line bg-surface2/60 text-mist",
                   )}
                   aria-hidden
                 >
@@ -183,7 +183,7 @@ export function LayarMenungguAI({
                 <span
                   className={cn(
                     "transition-colors",
-                    aktif ? "font-semibold text-white" : selesai ? "text-mist" : "text-mist/50",
+                    aktif ? "font-semibold text-white" : selesai ? "text-mist" : "text-mist",
                   )}
                 >
                   {nama}

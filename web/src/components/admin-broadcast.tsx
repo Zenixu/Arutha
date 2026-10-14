@@ -100,9 +100,9 @@ export function AdminBroadcast() {
             onChange={(e) => setIsi(e.target.value)}
             rows={5}
             placeholder="Tulis kabar atau pengumuman untuk seluruh peserta…"
-            className="w-full resize-y rounded-xl border border-line bg-void2/70 px-3.5 py-3 text-sm leading-relaxed text-white placeholder:text-mist/50 transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30"
+            className="w-full resize-y rounded-xl border border-line bg-void2/70 px-3.5 py-3 text-sm leading-relaxed text-white placeholder:text-mist transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30"
           />
-          <p className="text-xs text-mist/70">
+          <p className="text-xs text-mist">
             {isi.trim().length}/{ISI_MAKS} huruf — baris baru akan tampil apa adanya di surat.
           </p>
         </div>

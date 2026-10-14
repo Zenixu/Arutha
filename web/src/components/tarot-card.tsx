@@ -51,7 +51,7 @@ export function TarotCard({ initial }: { initial?: TarotHariIni | null }) {
           <div className="min-w-0">
             <p className="gold-text text-lg font-bold">{kartu.name}</p>
             <p className="mt-1 text-sm leading-relaxed text-mist">{kartu.meaning}</p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-mist/70">
+            <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-mist">
               <Sparkles className="h-3 w-3" />
               Kartu ini berganti esok hari
             </p>

@@ -28,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-11 w-full rounded-xl border bg-void2/70 px-3.5 text-sm text-white placeholder:text-mist/50",
+          "h-11 w-full rounded-xl border bg-void2/70 px-3.5 text-sm text-white placeholder:text-mist",
           "transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30",
           error ? "border-raga/60" : "border-line",
           className,
@@ -40,7 +40,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {error}
         </p>
       ) : hint ? (
-        <p id={`${inputId}-hint`} className="text-xs text-mist/70">
+        <p id={`${inputId}-hint`} className="text-xs text-mist">
           {hint}
         </p>
       ) : null}

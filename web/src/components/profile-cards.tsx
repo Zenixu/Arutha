@@ -40,7 +40,7 @@ function KartuAngka({
       <div className="min-w-0">
         <p className="text-xs text-mist">{label}</p>
         <p className="mt-0.5 truncate text-lg font-bold text-white">{value}</p>
-        {hint ? <p className="mt-0.5 text-[11px] text-mist/70">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[11px] text-mist">{hint}</p> : null}
       </div>
     </div>
   );
@@ -49,9 +49,10 @@ function KartuAngka({
 /**
  * Kartu utama karakter.
  *
- * Semua yang paling sering dilihat dikumpulkan di satu kartu — identitas, level
- * beserta kemajuannya, dan rentetan hari — supaya halaman ini terbaca sebagai
- * satu profil, bukan tumpukan kotak yang terpisah-pisah.
+ * Disusun bertingkat supaya tetap rapi di layar ponsel selebar 360 px: baris
+ * pertama hanya berisi avatar dan nama — tidak ada elemen lain yang berebut
+ * lebar, sehingga nama panjang tetap terbaca utuh. Baris kedua memuat label
+ * rasi bintang dan arketipe, baris ketiga kemajuan level.
  */
 export function KartuKarakter() {
   const { data: me } = useMe();
@@ -63,59 +64,59 @@ export function KartuKarakter() {
 
   return (
     <section className="panel panel-glow anim-rise overflow-hidden">
-      <div className="relative flex flex-wrap items-center gap-4 p-5 sm:p-6">
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-aurum text-2xl font-black text-void">
+      <div className="flex items-center gap-3.5 p-4 sm:gap-4 sm:p-6">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-aurum text-xl font-black text-void sm:h-16 sm:w-16 sm:text-2xl">
           {inisial}
         </span>
-
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xl font-bold text-white">{nama}</p>
-          <p className="truncate text-sm text-mist">@{me.username}</p>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {me.zodiac ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white">
-                <span aria-hidden>{me.zodiac.icon}</span>
-                {me.zodiac.name}
-              </span>
-            ) : null}
-            {me.archetype ? (
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                  gayaArketipe(me.archetype).garis,
-                  gayaArketipe(me.archetype).latar,
-                  gayaArketipe(me.archetype).teks,
-                )}
-              >
-                {me.archetype.title}
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-harta/40 bg-harta/10 px-3 py-2 text-sm font-bold text-harta">
-            <Flame className="h-4 w-4" />
-            {me.streak}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-aurum/40 bg-aurum/10 px-3 py-2 text-sm font-bold text-aurum">
-            <Sparkles className="h-4 w-4" />
-            {formatNumber(me.xp)}
-          </span>
+          <p className="text-lg leading-snug font-bold text-balance text-white sm:text-xl">{nama}</p>
+          <p className="truncate text-xs text-mist sm:text-sm">@{me.username}</p>
         </div>
       </div>
 
-      <div className="border-t border-line px-5 py-4 sm:px-6">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] text-mist">
-          <span>
+      {me.zodiac || me.archetype ? (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-6 sm:pb-5">
+          {me.zodiac ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <span aria-hidden>{me.zodiac.icon}</span>
+              {me.zodiac.name}
+            </span>
+          ) : null}
+          {me.archetype ? (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                gayaArketipe(me.archetype).garis,
+                gayaArketipe(me.archetype).latar,
+                gayaArketipe(me.archetype).teks,
+              )}
+            >
+              {me.archetype.title}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="border-t border-line px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <span className="text-xs text-mist">
             <Term name="level" /> {me.level} → {me.level + 1}
           </span>
-          <span className="font-semibold text-white">
+          <span className="text-xs font-semibold text-white">
             {formatNumber(into)}/{formatNumber(needed)} XP
           </span>
         </div>
         <Progress value={percent} label="Kemajuan menuju level berikutnya" />
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-mist">
+          <span className="inline-flex items-center gap-1.5">
+            <Flame className="h-3.5 w-3.5 text-harta" aria-hidden />
+            <span className="font-semibold text-white">{me.streak}</span> hari berturut-turut
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-aurum" aria-hidden />
+            <span className="font-semibold text-white">{formatNumber(me.xp)}</span> XP terkumpul
+          </span>
+        </div>
       </div>
     </section>
   );

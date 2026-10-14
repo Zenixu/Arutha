@@ -496,7 +496,7 @@ export function OnboardingFlow({
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-white">{hasil.summary}</p>
                   {hasil.fallback ? (
-                    <p className="mt-3 text-xs text-mist/70">
+                    <p className="mt-3 text-xs text-mist">
                       Dibaca dengan perhitungan bawaan karena seluruh penyedia AI sedang sibuk.
                     </p>
                   ) : null}

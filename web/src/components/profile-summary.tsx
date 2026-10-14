@@ -44,7 +44,7 @@ export function IdentityPanel() {
               {DIMENSION_LABEL[zodiac.dimension]}
             </p>
             <p className="mt-3 text-xs text-mist">{zodiac.buff}</p>
-            <p className="mt-1 text-xs text-mist/70">{zodiac.rpgEffect}</p>
+            <p className="mt-1 text-xs text-mist">{zodiac.rpgEffect}</p>
           </div>
         ) : null}
 

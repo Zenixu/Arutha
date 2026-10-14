@@ -56,7 +56,7 @@ export function MentalCheck() {
         rows={3}
         maxLength={1000}
         placeholder="Opsional: apa yang membuatmu merasa begitu? (mis. banyak tugas menumpuk)"
-        className="w-full resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-jiwa/60"
+        className="w-full resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist focus:border-jiwa/60"
       />
 
       <div className="flex items-center justify-between gap-3">
@@ -91,7 +91,7 @@ export function MentalCheck() {
                 <p className="mt-0.5 text-sm leading-relaxed text-mist">{check.data.suggestion}</p>
               </div>
             </div>
-            <p className="text-[10px] text-mist/70">
+            <p className="text-[10px] text-mist">
               {check.data.fallback ? "tanggapan cadangan" : `ditanggapi ${check.data.provider}`}
               {check.data.model ? ` · ${check.data.model}` : ""}
             </p>

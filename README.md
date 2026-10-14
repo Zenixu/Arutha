@@ -251,6 +251,23 @@ Alamat API ditentukan saat build (bawaan `http://10.0.2.2:8080` untuk emulator):
 NEXT_PUBLIC_API_URL=https://api.arutha.id pnpm android:apk
 ```
 
+Untuk **ponsel sungguhan**, alamat itu harus menunjuk ke IP komputer di jaringan
+yang sama (ponsel dan komputer harus satu Wi-Fi), karena `10.0.2.2` hanya berlaku
+di emulator:
+
+```bash
+cd web
+NEXT_PUBLIC_API_URL=http://192.168.18.89:8080 pnpm android:sync   # IP komputer
+cd android && ./gradlew assembleDebug
+```
+
+> Setelah halaman web diubah, **jalankan `pnpm android:sync` lagi** sebelum
+> membangun APK — kalau tidak, APK masih berisi tampilan versi lama (aset di
+> `android/app/src/main/assets/public` tidak ikut berubah sendiri).
+>
+> Bila ponsel tidak bisa menghubungi API, buka port 8080 di firewall:
+> `sudo firewall-cmd --add-port=8080/tcp` (Fedora).
+
 > Build Android memerlukan **JDK 21** (Gradle 8.11 belum mendukung JDK 25) dan
 > Android SDK dengan platform 35.
 

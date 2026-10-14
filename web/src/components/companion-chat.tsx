@@ -240,7 +240,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             rows={2}
             maxLength={4000}
             placeholder={`Tulis pesan untuk ${aktif.label}… (Enter kirim, Shift+Enter baris baru)`}
-            className="min-h-[52px] flex-1 resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
+            className="min-h-[52px] flex-1 resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
           />
           <Button
             onClick={() => kirim(pesan)}

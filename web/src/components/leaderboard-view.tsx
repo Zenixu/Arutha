@@ -78,7 +78,9 @@ function Baris({
       <Avatar entry={entry} />
 
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 truncate text-sm font-semibold text-white">
+        {/* `truncate` hanya dipasang pada namanya, bukan pada barisnya —
+            kalau barisnya yang dipotong, penanda "KAMU" ikut hilang. */}
+        <p className="flex items-center gap-2 text-sm font-semibold text-white">
           <span className="truncate">{entry.nama || entry.username}</span>
           {entry.saya ? (
             <span className="shrink-0 rounded-md bg-aurum/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-aurum">
@@ -86,8 +88,12 @@ function Baris({
             </span>
           ) : null}
         </p>
-        <p className="truncate text-[11px] text-mist">
-          @{entry.username} · <Term name="level" /> {entry.level}
+        {/* Nama pengguna boleh dipotong, tetapi levelnya selalu terlihat. */}
+        <p className="flex items-center gap-1 text-[11px] text-mist">
+          <span className="truncate">@{entry.username}</span>
+          <span className="shrink-0">
+            · <Term name="level" /> {entry.level}
+          </span>
         </p>
       </div>
 

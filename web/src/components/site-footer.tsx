@@ -72,7 +72,7 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-mist/70">
+            <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-mist">
               <BookOpen className="h-3.5 w-3.5" />
               Bahasa Indonesia
             </p>
@@ -81,7 +81,7 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-line/60 pt-6 text-xs text-mist sm:flex-row sm:items-center sm:justify-between">
           <p>© {tahun} Arutha — dibuat untuk Traspac Competition 2027.</p>
-          <p className="text-mist/70">Next.js · Go · PostgreSQL · AI multi-penyedia</p>
+          <p className="text-mist">Next.js · Go · PostgreSQL · AI multi-penyedia</p>
         </div>
       </div>
     </footer>

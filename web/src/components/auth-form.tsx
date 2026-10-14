@@ -226,7 +226,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {googleLoading ? (
         <p className="mt-2 text-center text-xs text-mist">Menghubungkan ke Google…</p>
       ) : null}
-      <p className="mt-3 text-center text-xs text-mist/70">
+      <p className="mt-3 text-center text-xs text-mist">
         Masuk dengan Google tidak memerlukan kata sandi — Arutha hanya menerima nama dan emailmu.
       </p>
 

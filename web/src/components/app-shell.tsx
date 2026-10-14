@@ -72,9 +72,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { into, needed } = levelProgress(me.data.xp);
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
-  // Di dashboard, level dan rentetan hari sudah ditampilkan besar di halamannya
-  // sendiri, jadi penanda kecil di bilah atas tidak perlu diulang di sana.
-  const diDashboard = pathname === "/dashboard";
+  // Halaman yang sudah menampilkan level & rentetan hari secara besar
+  // (dasbor dan Karakter) tidak perlu mengulanginya lagi di bilah atas —
+  // di layar ponsel tempatnya juga tidak cukup.
+  const sembunyikanPenanda = pathname === "/dashboard" || pathname === "/profile";
   // Menu admin hanya muncul untuk akun admin; server tetap memeriksa sendiri.
   const nav = me.data.role === "admin" ? [...NAV, ...NAV_ADMIN] : NAV;
 
@@ -98,13 +99,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [terbuka]);
 
   const brand = (
-    <Link href="/dashboard" className="flex items-center gap-3">
+    <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-aurum text-base font-black text-void">
         A
       </span>
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
-        <span className="block text-[11px] text-mist">Pengembangan diri</span>
+        {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}
+        <span className="hidden text-[11px] text-mist sm:block">Pengembangan diri</span>
       </span>
     </Link>
   );
@@ -113,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       {/* ── Bilah atas: satu tombol menu, lalu hal-hal yang sering dilihat ── */}
       <header className="sticky top-0 z-40 border-b border-line bg-void/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <button
             type="button"
             onClick={() => bukaLaci()}
@@ -121,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-expanded={terbuka}
             aria-controls="laci-menu"
             data-tour="nav"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -155,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/mail"
               aria-label={belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"}
               data-tour="kotak-surat"
-              className="relative grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
+              className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
             >
               <Mail className="h-4 w-4" />
               {belumDibaca > 0 ? (
@@ -165,18 +167,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
             </Link>
 
-            {/* Level & rentetan hari tidak diulang di halaman dashboard. */}
-            {!diDashboard ? (
+            {/* Level & rentetan hari tidak diulang di halaman yang sudah
+                menampilkannya besar. */}
+            {!sembunyikanPenanda ? (
               <>
                 <span
                   title={`Rentetan hari: ${me.data.streak}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1.5 text-xs font-semibold text-harta"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2 py-1 text-[11px] font-semibold text-harta sm:px-2.5 sm:py-1.5 sm:text-xs"
                 >
                   <Flame className="h-3.5 w-3.5" />
                   {me.data.streak}
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2.5 py-1.5 text-xs font-semibold text-aurum">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2 py-1 text-[11px] font-semibold text-aurum sm:px-2.5 sm:py-1.5 sm:text-xs">
                   <Term name="level" /> {me.data.level}
                 </span>
               </>

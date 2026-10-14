@@ -137,7 +137,7 @@ export function QuestCard({
         <DimensionBadge dimension={quest.dimension} />
         <StatusBadge status={quest.status} />
         {quest.completed_at ? (
-          <span className="text-[11px] text-mist/70">selesai {relativeTime(quest.completed_at)}</span>
+          <span className="text-[11px] text-mist">selesai {relativeTime(quest.completed_at)}</span>
         ) : null}
       </div>
 
@@ -213,7 +213,7 @@ export function QuestCard({
                       ? "Mis. hari ini latihan kekuatan 25 menit: push up 3 set dan plank 1 menit."
                       : "Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
                   }
-                  className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
+                  className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
                 />
                 <p className="text-[11px] text-mist">
                   {cukup
