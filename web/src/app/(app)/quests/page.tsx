@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BuatMisiAI } from "@/components/buat-misi-ai";
 import { QuestsView } from "@/components/quests-view";
+import { TutorialGate } from "@/components/tutorial-tour";
 import { Term } from "@/components/ui/term";
 import { fetchQuests } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
@@ -20,7 +21,7 @@ export default async function QuestsPage() {
               saringan bisa memakai lebar penuh; di layar lebar ia kembali ke
               baris saringan (lihat `QuestsView`). Deskripsi di bawahnya tetap
               selebar halaman. */}
-          <BuatMisiAI className="sm:hidden" />
+          <BuatMisiAI className="sm:hidden" tour="misi-ai" />
         </div>
         <p className="mt-1 max-w-2xl text-sm text-mist">
           Setiap misi memberi <Term name="xp" /> dan menaikkan satu dimensimu — selesaikan, lalu
@@ -29,6 +30,9 @@ export default async function QuestsPage() {
       </header>
 
       <QuestsView initial={quests} />
+
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      <TutorialGate halaman="misi" />
     </div>
   );
 }

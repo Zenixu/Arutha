@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <>
                 <span
                   title={`Rentetan hari: ${me.data.streak}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2 py-1 text-[11px] font-semibold text-harta sm:px-2.5 sm:py-1.5 sm:text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2 py-1 text-[11px] font-semibold text-streak sm:px-2.5 sm:py-1.5 sm:text-xs"
                 >
                   <Flame className="h-3.5 w-3.5" />
                   {me.data.streak}

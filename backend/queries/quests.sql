@@ -24,9 +24,23 @@ SELECT EXISTS (
 ) AS ada;
 
 -- name: CreateQuest :one
-INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
-VALUES ($1, $2, $3, $4, $5, $6)
+-- `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
+-- 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
+INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
+
+-- name: MisiAiHariIni :one
+-- Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
+-- Hitungannya per hari menurut zona Arutha (WIB), sama seperti tarot, laporan
+-- harian, dan kedaluwarsa misi — jadi pergantian harinya terjadi bersamaan.
+SELECT EXISTS (
+    SELECT 1 FROM arutha_quest_log q
+    WHERE q.user_id = sqlc.arg(user_id)
+      AND q.sumber = 'ai'
+      AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+          = (now() AT TIME ZONE 'Asia/Jakarta')::date
+) AS terpakai;
 
 -- name: CompleteQuest :one
 -- Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter

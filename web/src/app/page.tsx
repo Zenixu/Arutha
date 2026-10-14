@@ -180,7 +180,7 @@ export default async function LandingPage() {
                     <p className="truncate text-sm font-semibold text-white">Penjelajah Muda</p>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1 text-xs font-semibold text-harta">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 py-1 text-xs font-semibold text-streak">
                   <Flame className="h-3.5 w-3.5" aria-hidden /> 12
                 </span>
               </div>

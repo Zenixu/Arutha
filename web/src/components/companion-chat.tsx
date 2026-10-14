@@ -115,9 +115,13 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
   const kosong = bubbles.length === 0;
 
   return (
-    <div className="panel flex flex-col overflow-hidden">
+    <div className="panel flex flex-col overflow-hidden" data-tour="pendamping-chat">
       {/* Pilihan mode */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:p-4" role="tablist">
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:p-4"
+        role="tablist"
+        data-tour="pendamping-mode"
+      >
         {COMPANION_MODES.map((m) => {
           const dipilih = m.value === mode;
           return (
@@ -126,6 +130,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
               type="button"
               role="tab"
               aria-selected={dipilih}
+              data-tour={`pendamping-${m.value}`}
               onClick={() => setMode(m.value)}
               className={cn(
                 "flex-1 rounded-xl border px-3 py-2.5 text-left transition",

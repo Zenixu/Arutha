@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LeaderboardView } from "@/components/leaderboard-view";
+import { TutorialGate } from "@/components/tutorial-tour";
 import { Term } from "@/components/ui/term";
 import { fetchLeaderboard } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
@@ -22,6 +23,9 @@ export default async function LeaderboardPage() {
       </header>
 
       <LeaderboardView initial={papan} />
+
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      <TutorialGate halaman="peringkat" />
     </div>
   );
 }

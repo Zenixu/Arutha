@@ -11,6 +11,7 @@ import type {
   Codex,
   CompanionMode,
   CompleteQuestResult,
+  HalamanTutorial,
   Leaderboard,
   LeaderboardCategory,
   Mailbox,
@@ -26,6 +27,7 @@ import type {
   RefreshQuestsResult,
   StatHistoryEntry,
   TarotHariIni,
+  TutorialPerHalaman,
   User,
 } from "./types";
 
@@ -203,9 +205,17 @@ export const api = {
 
   me: () => request<Me>("/me"),
 
-  /** Tandai tutorial dasar sudah selesai (dijalani maupun dilewati). */
-  selesaikanTutorial: () =>
-    request<{ tutorial_done: boolean }>("/me/tutorial", { method: "POST" }),
+  /**
+   * Tandai tutorial SATU halaman sudah selesai (dijalani maupun dilewati).
+   *
+   * Setiap halaman punya tutorialnya sendiri, jadi penandanya menyebut halaman
+   * yang mana. Halaman yang tidak dikenal diabaikan server (dianggap dashboard).
+   */
+  selesaikanTutorial: (halaman: HalamanTutorial) =>
+    request<{ tutorial_done: boolean; tutorial: TutorialPerHalaman }>("/me/tutorial", {
+      method: "POST",
+      body: JSON.stringify({ halaman }),
+    }),
 
   /**
    * Ubah pegangan (username) akun.

@@ -1,23 +1,25 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Compass, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { meKey, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import type { Me } from "@/lib/types";
+import type { HalamanTutorial, Me, TutorialPerHalaman } from "@/lib/types";
+import { HALAMAN_TUTORIAL } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
 /**
- * Tutorial dasar Arutha.
+ * Tutorial tiap halaman.
  *
- * Muncul sekali saja di akun (kolom `tutorial_at` di server): pengguna baru
- * diberi pilihan **Ikuti** atau **Lewati**. Saat diikuti, layar diredupkan,
- * hanya satu bagian yang disorot dengan cahaya, dan bagian lain tidak bisa
- * diklik sama sekali — jadi pemula benar-benar mengikuti alurnya.
+ * Muncul sekali saja PER HALAMAN (kolom `arutha_tutorial` di server, satu baris
+ * untuk setiap halaman yang sudah diperkenalkan): pengguna baru diberi pilihan
+ * **Ikuti** atau **Lewati**. Saat diikuti, layar diredupkan, hanya satu bagian
+ * yang disorot dengan cahaya, dan bagian lain tidak bisa diklik sama sekali —
+ * jadi pemula benar-benar mengikuti alurnya.
  *
  * Bahasanya sengaja dibuat sangat sederhana supaya orang yang belum pernah
  * memakai aplikasi seperti ini tetap paham.
@@ -30,43 +32,197 @@ type Langkah = {
   teks: string;
 };
 
-const LANGKAH: Langkah[] = [
-  {
-    target: "ringkasan",
-    judul: "Ringkasan harianmu",
-    teks: "Tiga kotak ini menunjukkan misi yang sedang berjalan, hadiah yang menunggu diambil, dan misi yang sudah selesai hari ini.",
-  },
-  {
-    target: "level",
-    judul: "Naik level butuh XP",
-    teks: "Setiap misi yang selesai memberi XP. Level 2 butuh 1.000 XP, lalu setiap level berikutnya bertambah 500 XP — supaya kemajuanmu terasa berarti.",
-  },
-  {
-    target: "streak",
-    judul: "Rentetan hari (streak)",
-    teks: "Buka Arutha setiap hari lalu tekan tombol \u201cKlaim hari ini\u201d. Makin panjang rentetannya, makin besar bonus yang kamu dapat.",
-  },
-  {
-    target: "dimensi",
-    judul: "Lima dimensi hidupmu",
-    teks: "JIWA, RAGA, HARTA, ILMU, dan KARMA. Saat mulai, nilainya paling tinggi 50 — sisanya kamu raih lewat misi nyata.",
-  },
-  {
-    target: "misi",
-    judul: "Kerjakan satu misi dulu",
-    teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. The Arbiter menilai buktimu lalu memberi XP.",
-  },
-  {
-    target: "nav",
-    judul: "Semua menu ada di sini",
-    teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Peringkat, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
-  },
-  {
-    target: null,
-    judul: "Selesai! Mulai dari satu misi kecil",
-    teks: "Tidak perlu buru-buru — satu misi sehari sudah cukup membuat kemajuan. Kalau bingung, buka Pendamping dan tanya The Arbiter.",
-  },
-];
+/**
+ * Langkah tutorial untuk SETIAP halaman (keputusan #73).
+ *
+ * Dulu hanya dasbor yang punya perkenalan; halaman lain dibuka tanpa penjelasan
+ * apa pun. Sekarang tiap halaman memperkenalkan bagiannya sendiri — dan hanya
+ * sekali, karena penandanya disimpan per halaman di server.
+ *
+ * Isinya sengaja pendek (3–4 langkah): satu langkah untuk satu hal yang benar-
+ * benar perlu diketahui agar halaman itu bisa dipakai, bukan penjelasan semua
+ * tombol. Langkah terakhir tanpa sorotan selalu jadi penutup yang menenangkan,
+ * sesuai semangat Arutha: satu langkah kecil sehari sudah cukup.
+ */
+const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
+  dashboard: [
+    {
+      target: "ringkasan",
+      judul: "Ringkasan harianmu",
+      teks: "Tiga kotak ini menunjukkan misi yang sedang berjalan, hadiah yang menunggu diambil, dan misi yang sudah selesai hari ini.",
+    },
+    {
+      target: "level",
+      judul: "Naik level butuh XP",
+      teks: "Setiap misi yang selesai memberi XP. Level 2 butuh 1.000 XP, lalu setiap level berikutnya bertambah 500 XP — supaya kemajuanmu terasa berarti.",
+    },
+    {
+      target: "streak",
+      judul: "Rentetan hari (streak)",
+      teks: "Buka Arutha setiap hari lalu tekan tombol \u201cKlaim hari ini\u201d. Makin panjang rentetannya, makin besar bonus yang kamu dapat.",
+    },
+    {
+      target: "dimensi",
+      judul: "Lima dimensi hidupmu",
+      teks: "JIWA, RAGA, HARTA, ILMU, dan KARMA. Saat mulai, nilainya paling tinggi 50 — sisanya kamu raih lewat misi nyata.",
+    },
+    {
+      target: "misi",
+      judul: "Kerjakan satu misi dulu",
+      teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. The Arbiter menilai buktimu lalu memberi XP.",
+    },
+    {
+      target: "nav",
+      judul: "Semua menu ada di sini",
+      teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Peringkat, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
+    },
+    {
+      target: null,
+      judul: "Selesai! Mulai dari satu misi kecil",
+      teks: "Tidak perlu buru-buru — satu misi sehari sudah cukup membuat kemajuan. Kalau bingung, buka Pendamping dan tanya The Arbiter.",
+    },
+  ],
+
+  misi: [
+    {
+      target: "misi-saring",
+      judul: "Empat jenis misi",
+      teks: "Harian untuk langkah kecil tiap hari, Mingguan dan Bulanan untuk tujuan yang lebih panjang (keduanya minta laporan harian dulu), dan Spesial untuk momen tertentu.",
+    },
+    {
+      target: "misi-ai",
+      judul: "Buat misi dengan AI",
+      teks: "Bingung mau berbuat apa? Tekan tombol ini dan AI menyusun tiga misi harian baru untukmu. Jatahnya satu kali sehari, jadi pakai saat memang perlu.",
+    },
+    {
+      target: "misi-daftar",
+      judul: "Kerjakan, lalu kirim bukti",
+      teks: "Buka satu kartu, kerjakan misinya di dunia nyata, lalu tulis catatan apa yang kamu lakukan — catatan ini wajib. Foto bukti opsional, tetapi sangat membantu. The Arbiter memeriksa dan memberi XP.",
+    },
+    {
+      target: null,
+      judul: "Kalau ada misi yang terlewat",
+      teks: "Tidak ada hukuman berat di Arutha. Kalau misi harian terlewat, kamu hanya mendapat satu misi tambahan yang ringan — bisa selesai dalam beberapa menit, tanpa alat apa pun. Santai saja.",
+    },
+  ],
+
+  peringkat: [
+    {
+      target: "peringkat-kategori",
+      judul: "Enam cara melihat peringkat",
+      teks: "Level (total XP) atau lima dimensi: Jiwa, Raga, Harta, Ilmu, dan Karma. Setiap pilihan punya warnanya sendiri, jadi tidak perlu dibaca satu per satu.",
+    },
+    {
+      target: "peringkat-mode",
+      judul: "Mau lihat sampai berapa?",
+      teks: "Bawaannya 10 Besar. Kalau ingin melihat papan yang lebih luas, pilih 1–100. Posisimu sendiri selalu ikut ditampilkan, di mana pun kamu berada.",
+    },
+    {
+      target: "peringkat-saya",
+      judul: "Posisimu selalu terlihat",
+      teks: "Kotak ini menunjukkan peringkat dan angkamu tanpa perlu menggulir. Di bawah daftar, barismu disematkan lagi supaya bisa langsung dibandingkan dengan yang di atasmu.",
+    },
+    {
+      target: null,
+      judul: "Naik peringkat itu bonus, bukan beban",
+      teks: "Papan ini hanya untuk melihat arah. Yang penting adalah dimensi hidupmu naik sedikit demi sedikit — bukan posisinya.",
+    },
+  ],
+
+  codex: [
+    {
+      target: "codex-cari",
+      judul: "Cari dengan cepat",
+      teks: "Tulis kata kuncinya di sini untuk menyaring isi bagian yang sedang kamu buka. Tidak perlu menggulir panjang-panjang.",
+    },
+    {
+      target: "codex-bagian",
+      judul: "Beberapa bagian",
+      teks: "Isi Codex dikelompokkan — misalnya rasi bintang, bakat, dan penjelasan istilah. Pilih bagiannya untuk berpindah.",
+    },
+    {
+      target: "codex-daftar",
+      judul: "Isi bagiannya",
+      teks: "Setiap kartu menjelaskan satu hal dengan bahasa sederhana. Klik kartunya untuk membaca penjelasan lengkapnya.",
+    },
+    {
+      target: null,
+      judul: "Codex itu bahan bacaan, bukan tugas",
+      teks: "Buka saat penasaran atau butuh istilah yang belum kamu kenal. Semuanya bisa dibaca berulang kali.",
+    },
+  ],
+
+  pendamping: [
+    {
+      target: "pendamping-mode",
+      judul: "Dua pendamping",
+      teks: "Ada dua teman bicara di halaman ini dan kamu bisa berganti kapan saja. Dua langkah berikutnya menjelaskan singkat masing-masing.",
+    },
+    {
+      target: "pendamping-arbiter",
+      judul: "The Arbiter",
+      teks: "Penasihat tegas. Cocok saat kamu butuh strategi dan langkah nyata — dia menantang dengan lugas, tapi tidak menghakimi.",
+    },
+    {
+      target: "pendamping-soulguard",
+      judul: "Soul Guard",
+      teks: "Pendamping tenang. Cocok saat kamu lelah atau cemas — dia menemani dan merapikan perasaanmu pelan-pelan.",
+    },
+    {
+      target: "pendamping-chat",
+      judul: "Tulis apa saja",
+      teks: "Tidak ada pertanyaan yang terlalu sepele. Ceritakan keadaanmu hari ini, lalu tekan Enter untuk mengirim — Shift+Enter untuk baris baru.",
+    },
+    {
+      target: "pendamping-cek",
+      judul: "Cek suasana hati",
+      teks: "Kadang kita sendiri tidak sadar sedang lelah. Isi cek singkat di sini secara berkala supaya Pendamping bisa menyesuaikan sarannya.",
+    },
+    {
+      target: null,
+      judul: "Pendamping itu teman bicara",
+      teks: "Tidak harus ada masalah untuk membukanya. Kadang sekadar menuliskan rencana sudah membuat harimu lebih ringan.",
+    },
+  ],
+
+  karakter: [
+    {
+      target: "karakter-identitas",
+      judul: "Kartu karakterku",
+      teks: "Nama, level, dan rentetan harimu ada di sini. Namanya bisa diganti di Pengaturan, paling banyak tiga kali dalam seminggu.",
+    },
+    {
+      target: "karakter-ringkasan",
+      judul: "Angka pendukung",
+      teks: "Empat angka ini merangkum perjalananmu: XP, misi yang selesai, dan lain-lain. Angka kecil di sampingnya menunjukkan perubahan terakhir.",
+    },
+    {
+      target: "karakter-dimensi",
+      judul: "Lima dimensi hidupmu",
+      teks: "Bentuk jaring, bilah angka, dan grafik arah. Bentuk jaring menunjukkan mana yang sudah tinggi dan mana yang perlu dinaikkan — bukan untuk dihakimi.",
+    },
+    {
+      target: null,
+      judul: "Karakter tumbuh pelan-pelan",
+      teks: "Dimensi naik dari misi yang benar-benar kamu kerjakan, jadi tidak ada jalan pintas. Itu justru bagus: yang kamu lihat di sini nyata.",
+    },
+  ],
+};
+
+/** Nama halaman untuk kalimat pembuka tawaran tutorial. */
+const NAMA_HALAMAN: Record<HalamanTutorial, string> = {
+  dashboard: "Dasbor",
+  misi: "Misi",
+  peringkat: "Peringkat",
+  codex: "Kodex",
+  pendamping: "Pendamping",
+  karakter: "Karakter",
+};
+
+/** Halaman yang tawarannya sudah pernah dibuka di sesi halaman ini. Menahan
+ *  tawaran agar tidak muncul ulang kalau komponen sempat dipasang kembali
+ *  sebelum catatan server terbaca. */
+const sudahDitawarkan = new Set<HalamanTutorial>();
 
 const JARAK_SOROT = 8;
 /** Jarak balon percakapan dari bagian yang sedang disorot. */
@@ -74,9 +230,10 @@ const JARAK_BALON = 14;
 /** Tebakan tinggi balon sebelum tinggi sebenarnya terukur. */
 const TINGGI_BALON_AWAL = 190;
 
-export function TutorialGate() {
+export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
   const me = useMe();
   const qc = useQueryClient();
+  const langkahHalaman = LANGKAH[halaman];
 
   const [mode, setMode] = useState<"tutup" | "tanya" | "jalan">("tutup");
   const [tahap, setTahap] = useState(0);
@@ -87,15 +244,22 @@ export function TutorialGate() {
   const sudahDitanya = useRef(false);
   const balonRef = useRef<HTMLDivElement | null>(null);
 
-  const belumTutorial = me.data?.tutorial_done === false;
+  // Halaman ini dianggap belum diperkenalkan bila server mengirim `false`.
+  // Cadangannya `tutorial_done` untuk dasbor, supaya data lama (yang belum
+  // memuat daftar per halaman) tetap terbaca benar.
+  const nilaiHalaman = me.data?.tutorial?.[halaman];
+  const belumTutorial =
+    nilaiHalaman === false ||
+    (nilaiHalaman === undefined && halaman === "dashboard" && me.data?.tutorial_done === false);
 
-  // Tanya sekali saja saat dasbor pertama kali dibuka.
+  // Tanya sekali saja saat halaman ini pertama kali dibuka.
   useEffect(() => {
-    if (belumTutorial && !sudahDitanya.current) {
+    if (belumTutorial && !sudahDitanya.current && !sudahDitawarkan.has(halaman)) {
       sudahDitanya.current = true;
+      sudahDitawarkan.add(halaman);
       setMode("tanya");
     }
-  }, [belumTutorial]);
+  }, [belumTutorial, halaman]);
 
   // Ukuran layar (untuk menaruh balon percakapan).
   useEffect(() => {
@@ -105,15 +269,25 @@ export function TutorialGate() {
     return () => window.removeEventListener("resize", ukur);
   }, []);
 
-  const langkah = mode === "jalan" ? LANGKAH[tahap] : null;
+  const langkah = mode === "jalan" ? langkahHalaman[tahap] : null;
 
   // Ikuti posisi elemen yang sedang disorot (ikut bergerak saat halaman digeser).
   useEffect(() => {
     if (!langkah) return;
     if (!langkah.target) return;
 
-    const cari = () =>
-      document.querySelector<HTMLElement>(`[data-tour="${langkah.target}"]`);
+    // Satu jangkar bisa dipasang lebih dari sekali untuk hal yang sama — mis. satu
+    // di baris judul (ponsel) dan satu di baris saringan (layar lebar). Yang
+    // dipakai adalah salinan yang benar-benar terlihat, bukan yang disembunyikan
+    // lebar layar; kalau tidak, sorotannya jadi kotak kosong berukuran nol.
+    const cari = () => {
+      const semua = document.querySelectorAll<HTMLElement>(`[data-tour="${langkah.target}"]`);
+      for (const el of semua) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return el;
+      }
+      return semua[0] ?? null;
+    };
 
     const ukur = () => {
       const el = cari();
@@ -162,13 +336,31 @@ export function TutorialGate() {
     setMode("tutup");
     setRect(null);
     setTahap(0);
-    qc.setQueryData<Me>(meKey, (lama) => (lama ? { ...lama, tutorial_done: true } : lama));
+    // Tandai halaman INI sudah diperkenalkan. Halaman lain dilengkapi dari
+    // daftarnya (yang belum disebut server berarti belum diperkenalkan), jadi
+    // menutup tutorial di sini tidak ikut menutup tutorial halaman lain.
+    qc.setQueryData<Me>(meKey, (lama) => {
+      if (!lama) return lama;
+      const tutorial: TutorialPerHalaman = { ...lama.tutorial } as TutorialPerHalaman;
+      for (const h of HALAMAN_TUTORIAL) {
+        if (tutorial[h] === undefined) tutorial[h] = false;
+      }
+      tutorial[halaman] = true;
+      return {
+        ...lama,
+        tutorial_done: halaman === "dashboard" ? true : lama.tutorial_done,
+        tutorial,
+      };
+    });
     try {
-      await api.selesaikanTutorial();
+      await api.selesaikanTutorial(halaman);
     } catch {
       // Kalau gagal, tutorial akan ditawarkan lagi lain kali — tidak fatal.
     }
-  }, [qc]);
+    // Samakan dengan catatan server, supaya tawaran tidak muncul lagi walau
+    // jawaban awal server sempat terbaca sebelum penanda tersimpan.
+    void qc.invalidateQueries({ queryKey: meKey });
+  }, [qc, halaman]);
 
   const lewati = useCallback(() => {
     if (sibuk) return;
@@ -177,12 +369,12 @@ export function TutorialGate() {
   }, [sibuk, tandaiSelesai]);
 
   const lanjut = useCallback(() => {
-    if (tahap >= LANGKAH.length - 1) {
+    if (tahap >= langkahHalaman.length - 1) {
       lewati();
       return;
     }
     setTahap((n) => n + 1);
-  }, [tahap, lewati]);
+  }, [tahap, lewati, langkahHalaman.length]);
 
   const mulai = useCallback(() => {
     setTahap(0);
@@ -303,52 +495,45 @@ export function TutorialGate() {
   const gayaBalon: CSSProperties = penempatan.gaya;
   const arah = penempatan.arah;
 
-  const terakhir = tahap === LANGKAH.length - 1;
+  const terakhir = tahap === langkahHalaman.length - 1;
 
   return (
     <>
-      {/* Tawaran ikut / lewati */}
-      <AnimatePresence>
-        {mode === "tanya" && (
-          <motion.div
-            className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Tawaran tutorial dasar"
-          >
-            <motion.div
-              className="panel w-full max-w-md p-6"
-              initial={{ opacity: 0, y: 14, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            >
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-aurum/15 text-aurum">
-                <Compass className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-center text-lg font-bold text-white">
-                Mau ikut tutorial singkat?
-              </h2>
-              <p className="mt-2 text-center text-sm leading-relaxed text-mist">
-                Kami pandu 7 langkah singkat — cara naik level, menjaga rentetan hari, dan mengerjakan
-                misi pertama. Kurang dari satu menit, dan bisa dilewati kapan saja.
-              </p>
-              <div className="mt-5 grid gap-2">
-                <Button onClick={mulai}>Ikuti tutorial</Button>
-                <Button variant="ghost" onClick={lewati} disabled={sibuk}>
-                  Lewati saja
-                </Button>
-              </div>
-              <p className="mt-3 text-center text-[11px] text-mist">
-                Tutorial ini hanya muncul sekali di akunmu.
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Tawaran ikut / lewati.
+          Sengaja tanpa AnimatePresence: animasi keluar berbasis permintaan
+          gambar berhenti saat tab tidak aktif, sehingga lapisan tawaran bisa
+          tertinggal di layar. Animasi masuk saja sudah cukup. */}
+      {mode === "tanya" && (
+        <div
+          className="anim-fade fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tawaran tutorial dasar"
+        >
+          <div className="panel anim-sheet w-full max-w-md p-6">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-aurum/15 text-aurum">
+              <Compass className="h-6 w-6" />
+            </div>
+            <h2 className="mt-4 text-center text-lg font-bold text-white">
+              Mau ikut tutorial singkat?
+            </h2>
+            <p className="mt-2 text-center text-sm leading-relaxed text-mist">
+              Halaman {NAMA_HALAMAN[halaman]} punya {langkahHalaman.length} langkah pengenalan
+              singkat — apa saja yang ada di sini dan mana yang perlu kamu tekan lebih dulu.
+              Kurang dari satu menit, dan bisa dilewati kapan saja.
+            </p>
+            <div className="mt-5 grid gap-2">
+              <Button onClick={mulai}>Ikuti tutorial</Button>
+              <Button variant="ghost" onClick={lewati} disabled={sibuk}>
+                Lewati saja
+              </Button>
+            </div>
+            <p className="mt-3 text-center text-[11px] text-mist">
+              Tutorial halaman ini hanya muncul sekali.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Sorotan + balon */}
       {mode === "jalan" && langkah && (
@@ -412,7 +597,7 @@ export function TutorialGate() {
             transition={{ type: "spring", stiffness: 300, damping: 26 }}
             role="dialog"
             aria-modal="true"
-            aria-label={`Langkah ${tahap + 1} dari ${LANGKAH.length}: ${langkah.judul}`}
+            aria-label={`Langkah ${tahap + 1} dari ${langkahHalaman.length}: ${langkah.judul}`}
           >
             <div className="relative rounded-2xl border-2 border-aurum/60 bg-void2 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
               {lubang ? (
@@ -429,7 +614,7 @@ export function TutorialGate() {
 
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-aurum">
                 <Sparkles className="h-3.5 w-3.5" />
-                Langkah {tahap + 1} dari {LANGKAH.length}
+                Langkah {tahap + 1} dari {langkahHalaman.length}
               </div>
 
               <h3 className="mt-1.5 text-sm font-bold text-white">{langkah.judul}</h3>

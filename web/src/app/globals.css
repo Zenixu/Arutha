@@ -14,11 +14,21 @@
   --color-arcana: #8b5cf6;
   --color-arcana2: #6d3ff0;
 
+  /* Lima dimensi. Warnanya sengaja disebar merata pada roda warna supaya enam
+     pilihan di papan peringkat (Level + lima dimensi) bisa dibedakan sekilas.
+     HARTA dulu kuning-oranye — nyaris kembar dengan emas Arutha, jadi ia
+     berpindah ke hijau limau: tetap terasa "harta", tetapi jelas berbeda dari
+     emas (Level) maupun hijau zamrud (KARMA). */
   --color-jiwa: #a78bfa;
   --color-raga: #fb7185;
-  --color-harta: #fbbf24;
+  --color-harta: #a3e635;
   --color-ilmu: #38bdf8;
   --color-karma: #34d399;
+
+  /* Rentetan hari (streak): oranye api. Sengaja BUKAN salah satu warna dimensi
+     maupun emas Arutha, supaya lencana rentetan tidak pernah tertukar dengan
+     dimensi atau level. */
+  --color-streak: #fb923c;
 
   /* Poppins untuk seluruh antarmuka; daftar setelahnya hanya cadangan bila
      berkas font gagal dimuat. */

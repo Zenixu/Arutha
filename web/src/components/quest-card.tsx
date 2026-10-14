@@ -39,6 +39,7 @@ export function QuestCard({
   onComplete,
   onReport,
   completing = false,
+  tour,
 }: {
   quest: Quest;
   /** Mengirim bukti penyelesaian. Panel bukti hanya menutup bila janji ini tidak gagal. */
@@ -46,6 +47,8 @@ export function QuestCard({
   /** Mengirim laporan harian misi mingguan/bulanan. */
   onReport?: (id: string, proof: string, proofImageUrl?: string) => Promise<unknown>;
   completing?: boolean;
+  /** Nama jangkar tutorial, bila kartu ini yang disorot saat perkenalan halaman. */
+  tour?: string;
 }) {
   // Panel catatan dipakai untuk dua hal: menyelesaikan misi dan mengirim
   // laporan harian. `mode` menentukan mana yang sedang terbuka.
@@ -142,7 +145,7 @@ export function QuestCard({
 
   return (
     <>
-      <article className="panel-soft anim-rise flex flex-col p-4">
+      <article className="panel-soft anim-rise flex flex-col p-4" data-tour={tour}>
         {/* XP diletakkan menempel pada judul, bukan didorong ke ujung kanan
             kartu: dengan begitu tidak ada jarak kosong lebar antara judul
             pendek dan lencana XP-nya. */}

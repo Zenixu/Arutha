@@ -76,10 +76,21 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"streak_claimed_today": streakClaimedToday,
 		"onboarded":            row.OnboardedAt.Valid,
 		"tutorial_done":        row.TutorialAt.Valid,
-		"name_change":          kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
-		"mail_belum_dibaca":    row.MailBelumDibaca,
-		"zodiac":               zodiac,
-		"archetype":            arketipe,
+		// Tutorial per halaman (keputusan #73): setiap halaman punya penandanya
+		// sendiri, dan halaman yang belum ada di daftar ini berarti belum
+		// pernah memperkenalkan diri — itulah saat tutorialnya ditampilkan.
+		"tutorial":             petaTutorial(row.TutorialSelesai),
+		// Jatah "Buat misi dengan AI" (keputusan #70). Dikirim bersama profil
+		// supaya tombolnya tahu harus aktif atau tidak tanpa permintaan
+		// tambahan ke server.
+		"misi_ai": fiber.Map{
+			"boleh":      !row.MisiAiTerpakai,
+			"berikutnya": content.TengahMalamBerikutnya(time.Now()).Format(time.RFC3339),
+		},
+		"name_change":       kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
+		"mail_belum_dibaca": row.MailBelumDibaca,
+		"zodiac":            zodiac,
+		"archetype":         arketipe,
 		"character": fiber.Map{
 			"jiwa":  row.Jiwa,
 			"raga":  row.Raga,
@@ -88,6 +99,39 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 			"karma": row.Karma,
 		},
 	})
+}
+
+// HalamanTutorial adalah daftar halaman yang punya tutorial sendiri. Urutannya
+// mengikuti urutan menu supaya mudah dibandingkan dengan tampilan.
+//
+// Halaman di luar daftar ini diabaikan, jadi permintaan yang mengirim nama
+// halaman sembarangan tidak bisa menambah baris di basis data.
+var HalamanTutorial = []string{"dashboard", "misi", "peringkat", "codex", "pendamping", "karakter"}
+
+// petaTutorial mengubah daftar halaman yang sudah selesai menjadi peta
+// halaman → sudah dilihat, lengkap untuk semua halaman yang dikenal.
+func petaTutorial(selesai []string) map[string]bool {
+	hasil := make(map[string]bool, len(HalamanTutorial))
+	for _, h := range HalamanTutorial {
+		hasil[h] = false
+	}
+	for _, h := range selesai {
+		if _, dikenal := hasil[h]; dikenal {
+			hasil[h] = true
+		}
+	}
+	return hasil
+}
+
+// halamanTutorialDikenal memeriksa apakah nama halaman termasuk yang punya
+// tutorial.
+func halamanTutorialDikenal(h string) bool {
+	for _, dikenal := range HalamanTutorial {
+		if h == dikenal {
+			return true
+		}
+	}
+	return false
 }
 
 // UpdateMe — ubah pegangan (username) akun.
@@ -229,18 +273,49 @@ func (h *Handler) GantiNama(c *fiber.Ctx) error {
 	})
 }
 
-// TutorialDone — tandai tutorial dasar sudah dilihat (dijalani atau dilewati).
-// Dipanggil sekali saat pengguna pertama kali membuka dashboard.
+// TutorialDone — tandai tutorial SATU halaman sudah dilihat (dijalani atau
+// dilewati). Dipanggil saat pengguna pertama kali membuka halaman itu
+// (keputusan #73).
+//
+// Nama halaman datang dari isi permintaan; halaman yang tidak dikenal
+// diabaikan dan dianggap dashboard, sehingga penanda tidak bisa dipakai untuk
+// menulis halaman sembarangan. Permintaannya aman diulang: barisnya hanya
+// dibuat sekali.
 func (h *Handler) TutorialDone(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
 		return err
 	}
-	user, err := h.Q.MarkTutorialDone(c.Context(), id)
-	if err != nil {
+
+	var in struct {
+		Halaman string `json:"halaman"`
+	}
+	_ = c.BodyParser(&in)
+	halaman := strings.ToLower(strings.TrimSpace(in.Halaman))
+	if !halamanTutorialDikenal(halaman) {
+		halaman = "dashboard"
+	}
+
+	if err := h.Q.TandaiTutorial(c.Context(), dbgen.TandaiTutorialParams{
+		UserID:  id,
+		Halaman: halaman,
+	}); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan status tutorial")
 	}
+
+	// Kolom `tutorial_at` yang lama tetap diisi ketika dashboard selesai,
+	// supaya jawaban `tutorial_done` pada GET /me tidak pernah bertentangan.
+	if halaman == "dashboard" {
+		if user, err := h.Q.MarkTutorialDone(c.Context(), id); err == nil {
+			return c.JSON(fiber.Map{
+				"halaman":       halaman,
+				"tutorial_done": user.TutorialAt.Valid,
+			})
+		}
+	}
+
 	return c.JSON(fiber.Map{
-		"tutorial_done": user.TutorialAt.Valid,
+		"halaman":       halaman,
+		"tutorial_done": true,
 	})
 }

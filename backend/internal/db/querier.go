@@ -34,6 +34,8 @@ type Querier interface {
 	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (AruthaUser, error)
 	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
 	CreateNameChange(ctx context.Context, arg CreateNameChangeParams) (AruthaNameChange, error)
+	// `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
+	// 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
 	CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error)
 	// Membuat banyak misi sekaligus dalam SATU perjalanan ke database.
 	// Sepuluh misi bawaan untuk pengguna baru sebelumnya berarti sepuluh perjalanan
@@ -98,7 +100,14 @@ type Querier interface {
 	ListStatHistory(ctx context.Context, arg ListStatHistoryParams) ([]StatHistory, error)
 	// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 	// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
+	//
+	// Penanda per halaman ada di `arutha_tutorial` (keputusan #73); kolom ini
+	// disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	// Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
+	// Hitungannya per hari menurut zona Arutha (WIB), sama seperti tarot, laporan
+	// harian, dan kedaluwarsa misi — jadi pergantian harinya terjadi bersamaan.
+	MisiAiHariIni(ctx context.Context, userID pgtype.UUID) (bool, error)
 	// Papan peringkat untuk satu kategori, dalam SATU perjalanan ke database.
 	//
 	// Kategori "level" mengurutkan total XP (level mengikuti XP, jadi urutannya
@@ -118,6 +127,19 @@ type Querier interface {
 	// `total_peserta` ikut diambil sebagai sub-query skalar supaya jumlah peserta
 	// tidak perlu perjalanan tambahan.
 	PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) ([]PapanPeringkatRow, error)
+	// Posisi SATU pengguna pada satu kategori, lengkap dengan nomor peringkatnya
+	// dan jumlah peserta (keputusan #72).
+	//
+	// Dipakai hanya ketika baris pengguna tidak ikut terambil pada daftar teratas
+	// — misalnya ia di peringkat 42 sementara yang diambil 10 besar. Jadi jalur
+	// biasa (pengguna ada di 10 besar) tetap satu perjalanan ke database, dan
+	// halaman peringkat tidak perlu mengambil 100 baris hanya untuk mencari satu.
+	//
+	// Urutannya persis sama dengan PapanPeringkat: skor, lalu level, lalu xp, lalu
+	// id sebagai pemecah seri yang tetap. Nomor peringkat = 1 + jumlah peserta yang
+	// urutannya berada di atas pengguna, jadi angkanya tidak mungkin berbeda dari
+	// daftar yang dilihat pengguna.
+	PeringkatSaya(ctx context.Context, arg PeringkatSayaParams) (PeringkatSayaRow, error)
 	// Kueri untuk dasbor admin (khusus role 'admin').
 	//
 	// Semua angka diambil dalam SATU perjalanan ke database memakai sub-query
@@ -127,8 +149,9 @@ type Querier interface {
 	// supaya daftar misi cukup satu perjalanan tambahan ke database.
 	RingkasanLaporanPengguna(ctx context.Context, userID pgtype.UUID) ([]RingkasanLaporanPenggunaRow, error)
 	// Menandai SEMUA misi harian yang terlewat milik satu pengguna, menurunkan
-	// dimensi yang sesuai, dan mencatat riwayat statistiknya — semuanya dalam SATU
-	// perjalanan ke database (keputusan #50).
+	// dimensi yang sesuai, mencatat riwayat statistiknya, dan memberi SATU misi
+	// tambahan ringan — semuanya dalam SATU perjalanan ke database (keputusan #50
+	// dan #71).
 	//
 	// Dijalankan hanya ketika daftar misi benar-benar menemukan misi harian yang
 	// terlewat, sehingga jalur biasa tidak menambah perjalanan apa pun.
@@ -139,6 +162,13 @@ type Querier interface {
 	// Penurunan dibatasi `penalti` per dimensi untuk satu sapuan, jadi beberapa
 	// misi harian yang terlewat pada hari yang sama tidak menumpuk menjadi
 	// penurunan besar yang mengejutkan.
+	//
+	// Misi tambahan (`tambahan`) dibuat hanya bila yang terlewat adalah misi biasa:
+	// misi tambahan yang terlewat tidak menurunkan dimensi dan tidak melahirkan
+	// misi tambahan baru, supaya hukumannya tidak berantai. Paling banyak satu yang
+	// berjalan pada satu waktu, dan pilihannya diundi dari daftar di Go
+	// (content.KandidatMisiTambahan) memakai tanggal sebagai pengundi — jadi
+	// misinya berganti-ganti tanpa perlu tabel undian.
 	SapuMisiKedaluwarsa(ctx context.Context, arg SapuMisiKedaluwarsaParams) (SapuMisiKedaluwarsaRow, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
@@ -161,6 +191,9 @@ type Querier interface {
 	// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
 	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
 	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)
+	// Menandai tutorial SATU halaman sudah dilihat. Aman dipanggil berkali-kali:
+	// barisnya hanya dibuat sekali (keputusan #73).
+	TandaiTutorial(ctx context.Context, arg TandaiTutorialParams) error
 	// Membaca kartu tarot hari ini TANPA mengundi. Tidak menemukan baris berarti
 	// pengguna belum membuka kartunya hari ini.
 	TarotDrawHariIni(ctx context.Context, arg TarotDrawHariIniParams) (int32, error)
@@ -173,6 +206,8 @@ type Querier interface {
 	// perjalanan ke database (satu transaksi). Level dihitung di Go supaya rumusnya
 	// tetap satu sumber kebenaran, lalu dikirim sebagai $3.
 	TerapkanHadiahMisi(ctx context.Context, arg TerapkanHadiahMisiParams) (TerapkanHadiahMisiRow, error)
+	// Daftar halaman yang tutorialnya sudah dilihat pengguna ini.
+	TutorialSelesai(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
 	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)

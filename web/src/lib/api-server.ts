@@ -109,14 +109,15 @@ export async function fetchAiHistory(limit = 12): Promise<ChatLog[]> {
   }
 }
 
-/** Papan peringkat satu kategori (bawaan "level"). */
+/** Papan peringkat satu kategori (bawaan "level", 10 besar). */
 export async function fetchLeaderboard(
   kategori: LeaderboardCategory = "level",
+  batas = 10,
 ): Promise<Leaderboard | null> {
   const token = await getAccessToken();
   if (!token) return null;
   try {
-    return await goGet<Leaderboard>(`/leaderboard?kategori=${kategori}`, token);
+    return await goGet<Leaderboard>(`/leaderboard?kategori=${kategori}&batas=${batas}`, token);
   } catch {
     return null;
   }

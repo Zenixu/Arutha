@@ -3,11 +3,13 @@ package handlers
 import (
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/ai"
+	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
 
@@ -232,6 +234,24 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 		return err
 	}
 
+	// Jatah "Buat misi dengan AI" berlaku SEKALI SEHARI (keputusan #70).
+	// Diperiksa di server, bukan hanya di tampilan, supaya tidak bisa dilewati
+	// dengan memanggil API berkali-kali. Hitungan harinya memakai zona Arutha
+	// (WIB), sama seperti tarot, laporan harian, dan kedaluwarsa misi.
+	terpakai, err := h.Q.MisiAiHariIni(c.Context(), uid)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa jatah misi AI")
+	}
+	if terpakai {
+		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+			"error": "Jatah buat misi dengan AI hari ini sudah dipakai. Jatahnya kembali besok.",
+			"misi_ai": fiber.Map{
+				"boleh":      false,
+				"berikutnya": content.TengahMalamBerikutnya(time.Now()).Format(time.RFC3339),
+			},
+		})
+	}
+
 	var in struct {
 		Count int      `json:"count"`
 		Types []string `json:"types"`
@@ -337,6 +357,9 @@ func (h *Handler) simpanMisi(c *fiber.Ctx, uid pgtype.UUID, g generatedQuest, ex
 		Type:        qt,
 		Dimension:   pgtype.Text{String: dim, Valid: true},
 		XpReward:    xp,
+		// Misi dari tombol "Buat misi dengan AI" — penandanya dipakai untuk
+		// menegakkan jatah sehari sekali (keputusan #70).
+		Sumber: "ai",
 	})
 	if err != nil {
 		return dbgen.AruthaQuestLog{}, false

@@ -127,3 +127,90 @@ func (q *Queries) PapanPeringkat(ctx context.Context, arg PapanPeringkatParams) 
 	}
 	return items, nil
 }
+
+const peringkatSaya = `-- name: PeringkatSaya :one
+WITH nilai AS (
+    SELECT
+        u.id AS user_id, u.name, u.username, u.avatar_url, u.level, u.xp, u.streak,
+        u.last_active,
+        (CASE $1::text
+            WHEN 'jiwa'  THEN COALESCE(p.jiwa, 0)
+            WHEN 'raga'  THEN COALESCE(p.raga, 0)
+            WHEN 'harta' THEN COALESCE(p.harta, 0)
+            WHEN 'ilmu'  THEN COALESCE(p.ilmu, 0)
+            WHEN 'karma' THEN COALESCE(p.karma, 0)
+            ELSE u.xp
+        END)::int AS skor
+    FROM arutha_user u
+    LEFT JOIN character_profile p ON p.user_id = u.id
+    WHERE u.onboarded_at IS NOT NULL
+),
+saya AS (
+    SELECT user_id, name, username, avatar_url, level, xp, streak, last_active, skor FROM nilai WHERE user_id = $2
+),
+di_atas AS (
+    -- Berapa peserta yang urutannya berada di atas pengguna. Dihitung sebagai
+    -- satu baris tersendiri supaya kueri ini tidak perlu merujuk baris luar.
+    SELECT count(*)::int AS jumlah
+    FROM nilai n, saya t
+    WHERE (n.skor, n.level, n.xp) > (t.skor, t.level, t.xp)
+       OR ((n.skor, n.level, n.xp) = (t.skor, t.level, t.xp) AND n.user_id < t.user_id)
+)
+SELECT
+    s.user_id AS id,
+    s.name, s.username, s.avatar_url, s.level, s.xp, s.streak, s.last_active,
+    s.skor AS skor_dimensi,
+    (1 + (SELECT jumlah FROM di_atas))::int AS peringkat,
+    (SELECT count(*)::int FROM nilai) AS total_peserta
+FROM saya s
+`
+
+type PeringkatSayaParams struct {
+	Kategori string      `json:"kategori"`
+	UserID   pgtype.UUID `json:"user_id"`
+}
+
+type PeringkatSayaRow struct {
+	ID           pgtype.UUID `json:"id"`
+	Name         pgtype.Text `json:"name"`
+	Username     string      `json:"username"`
+	AvatarUrl    pgtype.Text `json:"avatar_url"`
+	Level        int32       `json:"level"`
+	Xp           int32       `json:"xp"`
+	Streak       int32       `json:"streak"`
+	LastActive   pgtype.Date `json:"last_active"`
+	SkorDimensi  int32       `json:"skor_dimensi"`
+	Peringkat    int32       `json:"peringkat"`
+	TotalPeserta int32       `json:"total_peserta"`
+}
+
+// Posisi SATU pengguna pada satu kategori, lengkap dengan nomor peringkatnya
+// dan jumlah peserta (keputusan #72).
+//
+// Dipakai hanya ketika baris pengguna tidak ikut terambil pada daftar teratas
+// — misalnya ia di peringkat 42 sementara yang diambil 10 besar. Jadi jalur
+// biasa (pengguna ada di 10 besar) tetap satu perjalanan ke database, dan
+// halaman peringkat tidak perlu mengambil 100 baris hanya untuk mencari satu.
+//
+// Urutannya persis sama dengan PapanPeringkat: skor, lalu level, lalu xp, lalu
+// id sebagai pemecah seri yang tetap. Nomor peringkat = 1 + jumlah peserta yang
+// urutannya berada di atas pengguna, jadi angkanya tidak mungkin berbeda dari
+// daftar yang dilihat pengguna.
+func (q *Queries) PeringkatSaya(ctx context.Context, arg PeringkatSayaParams) (PeringkatSayaRow, error) {
+	row := q.db.QueryRow(ctx, peringkatSaya, arg.Kategori, arg.UserID)
+	var i PeringkatSayaRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Username,
+		&i.AvatarUrl,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.SkorDimensi,
+		&i.Peringkat,
+		&i.TotalPeserta,
+	)
+	return i, err
+}

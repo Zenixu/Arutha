@@ -121,7 +121,7 @@ export function SummaryPanel({ quests }: { quests?: Quest[] }) {
           data-tour="streak"
           className="flex items-center gap-3 lg:w-72 lg:shrink-0 lg:border-l lg:border-line lg:pl-6"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-harta/15 text-harta">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-streak/15 text-streak">
             <Flame className="h-4 w-4" />
           </span>
           <p className="min-w-0 flex-1 text-sm leading-tight font-bold text-white">

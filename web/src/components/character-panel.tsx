@@ -41,7 +41,7 @@ export function CharacterPanel({
   );
 
   return (
-    <section className="panel p-4 sm:p-5">
+    <section className="panel p-4 sm:p-5" data-tour="karakter-dimensi">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-sm font-semibold text-white">Lima Dimensi</h2>
         <p className="text-xs text-mist">

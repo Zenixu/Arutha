@@ -16,6 +16,14 @@ func TanggalHariIni() time.Time { return time.Now().In(zonaArutha) }
 // Hari mengubah sebuah waktu menjadi tanggal "2006-01-02" menurut zona Arutha.
 func Hari(t time.Time) string { return t.In(zonaArutha).Format("2006-01-02") }
 
+// TengahMalamBerikutnya mengembalikan awal hari berikutnya menurut zona Arutha.
+// Dipakai untuk memberi tahu pengguna kapan jatah harian kembali — misalnya
+// jatah "Buat misi dengan AI" yang berlaku sehari sekali (keputusan #70).
+func TengahMalamBerikutnya(t time.Time) time.Time {
+	lokal := t.In(zonaArutha)
+	return time.Date(lokal.Year(), lokal.Month(), lokal.Day(), 0, 0, 0, 0, zonaArutha).AddDate(0, 0, 1)
+}
+
 // NomorHari mengubah sebuah waktu menjadi jumlah hari sejak 1970 menurut zona
 // Arutha. Selisih dua NomorHari menyatakan selisih hari kalender — dipakai
 // untuk aturan masa tenggang streak dan kedaluwarsa misi harian, tanpa perlu

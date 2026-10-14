@@ -112,7 +112,11 @@ export function useLaporQuest() {
   });
 }
 
-/** Minta AI menyusun misi baru (POST /quests/refresh). */
+/** Minta AI menyusun misi baru (POST /quests/refresh).
+ *
+ *  Jatahnya satu kali sehari (keputusan #70), jadi jawaban 429 bukan kegagalan
+ *  tak terduga: pesannya ditampilkan apa adanya dan data `/me` disegarkan
+ *  supaya tombolnya langsung tahu jatahnya sudah habis. */
 export function useRefreshQuests() {
   const queryClient = useQueryClient();
   const push = useToast((s) => s.push);
@@ -126,19 +130,22 @@ export function useRefreshQuests() {
         title: jumlah > 0 ? `${jumlah} misi baru dibuat AI` : "Belum ada misi baru",
         desc:
           jumlah > 0
-            ? `Disusun oleh ${data.provider}${data.model ? ` · ${data.model}` : ""}.`
+            ? `Disusun oleh ${data.provider}${data.model ? ` · ${data.model}` : ""}. Jatahnya kembali besok.`
             : "Coba lagi sebentar lagi.",
       });
     },
     onError: (error) => {
+      const jatahHabis = error instanceof ApiError && error.status === 429;
       push({
-        kind: "error",
-        title: "Gagal membuat misi baru",
+        kind: jatahHabis ? "info" : "error",
+        title: jatahHabis ? "Jatah AI hari ini sudah dipakai" : "Gagal membuat misi baru",
         desc: errorMessage(error, "Coba lagi sebentar lagi."),
       });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: questKey });
+      // Jatah ikut berubah begitu misi AI dibuat, jadi `/me` disegarkan juga.
+      queryClient.invalidateQueries({ queryKey: meKey });
     },
   });
 }

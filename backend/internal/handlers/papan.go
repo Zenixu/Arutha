@@ -108,11 +108,43 @@ func (h *Handler) PapanPeringkat(c *fiber.Ctx) error {
 		}
 	}
 
+	// Pengguna yang berada di luar daftar teratas tetap perlu tahu posisinya
+	// (keputusan #72). Barisnya diambil terpisah HANYA bila ia tidak ikut
+	// terambil, jadi jalur biasa — pengguna ada di daftar — tetap satu
+	// perjalanan ke database, dan halaman tidak perlu mengambil 100 baris
+	// hanya untuk menemukan satu orang.
+	var barisSaya *barisPapan
+	if peringkatSaya == 0 {
+		if r, err := h.Q.PeringkatSaya(c.Context(), dbgen.PeringkatSayaParams{
+			Kategori: kategori,
+			UserID:   id,
+		}); err == nil {
+			nomor := int(r.Peringkat)
+			total = r.TotalPeserta
+			peringkatSaya = nomor
+			barisSaya = &barisPapan{
+				Peringkat: nomor,
+				ID:        uuidString(r.ID),
+				Nama:      r.Name.String,
+				Username:  r.Username,
+				AvatarURL: r.AvatarUrl.String,
+				Level:     r.Level,
+				XP:        r.Xp,
+				Streak:    streakBerlaku(r.Streak, r.LastActive, sekarang),
+				Nilai:     r.SkorDimensi,
+				Saya:      true,
+			}
+		}
+	}
+
 	return c.JSON(fiber.Map{
 		"kategori":      kategori,
 		"total_peserta": total,
 		// 0 berarti pengguna berada di luar daftar teratas yang diambil.
 		"peringkat_saya": peringkatSaya,
-		"baris":          baris,
+		// Baris lengkap pengguna bila ia tidak ikut pada daftar teratas;
+		// null bila ia memang sudah ada di daftar itu.
+		"saya":  barisSaya,
+		"baris": baris,
 	})
 }

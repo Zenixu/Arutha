@@ -11,6 +11,47 @@ export type QuestStatus = "active" | "completed" | "claimed" | "expired";
 
 export type Role = "user" | "admin";
 
+/**
+ * Halaman yang punya tutorial sendiri.
+ *
+ * Setiap halaman memperkenalkan dirinya sekali saja; penandanya dikirim server
+ * di `Me.tutorial`, jadi tidak ada tutorial yang muncul dua kali.
+ */
+export type HalamanTutorial =
+  | "dashboard"
+  | "misi"
+  | "peringkat"
+  | "codex"
+  | "pendamping"
+  | "karakter";
+
+/** Halaman yang tutorialnya sudah dilihat (respons GET /me). */
+export type TutorialPerHalaman = Record<HalamanTutorial, boolean>;
+
+/**
+ * Daftar halaman bertutorial, urut sesuai menu.
+ *
+ * Dipakai untuk melengkapi peta tutorial di sisi klien: halaman yang belum
+ * disebut server dianggap `false` (belum diperkenalkan), bukan dianggap sudah
+ * pernah dilihat.
+ */
+export const HALAMAN_TUTORIAL: HalamanTutorial[] = [
+  "dashboard",
+  "misi",
+  "peringkat",
+  "codex",
+  "pendamping",
+  "karakter",
+];
+
+/** Jatah "Buat misi dengan AI" — satu kali sehari. */
+export interface JatahMisiAi {
+  /** `true` = jatah hari ini masih ada. */
+  boleh: boolean;
+  /** Waktu (ISO) jatah kembali, yaitu tengah malam menurut zona waktu Arutha. */
+  berikutnya: string;
+}
+
 export interface User {
   id: string;
   username: string;
@@ -140,6 +181,10 @@ export interface Me extends User {
   zodiac?: Zodiac | null;
   /** Arketipe lengkap, `null` bila perkenalan belum dijalankan. */
   archetype?: Archetype | null;
+  /** Tutorial tiap halaman: `false` = halaman itu belum memperkenalkan diri. */
+  tutorial?: TutorialPerHalaman;
+  /** Jatah "Buat misi dengan AI" hari ini. */
+  misi_ai?: JatahMisiAi;
 }
 
 export interface Quest {
@@ -321,6 +366,12 @@ export interface Leaderboard {
   total_peserta: number;
   /** Peringkat pengguna; 0 berarti di luar daftar teratas yang diambil. */
   peringkat_saya: number;
+  /**
+   * Baris lengkap pengguna bila ia TIDAK ikut pada daftar yang diambil —
+   * misalnya ia di peringkat 42 sementara yang diambil 10 besar. `null` bila
+   * barisnya memang sudah ada di `baris`.
+   */
+  saya?: LeaderboardEntry | null;
   baris: LeaderboardEntry[];
 }
 
@@ -332,6 +383,53 @@ export const LEADERBOARD_CATEGORIES: { value: LeaderboardCategory; label: string
   { value: "harta", label: "Harta", hint: "Keuangan & kemandirian ekonomi" },
   { value: "ilmu", label: "Ilmu", hint: "Pengetahuan & keterampilan" },
   { value: "karma", label: "Karma", hint: "Kebaikan & kontribusi sosial" },
+];
+
+/**
+ * Warna tiap kategori papan peringkat.
+ *
+ * Enam pilihan ini dulu semuanya abu-abu dan baru berwarna setelah diklik,
+ * sehingga harus dibaca satu per satu. Sekarang setiap kategori punya warnanya
+ * sendiri sejak awal: emas untuk Level, lalu lima warna dimensi yang sudah
+ * dipakai di seluruh Arutha. Warnanya disebar merata pada roda warna, jadi
+ * tidak ada dua pilihan yang tampak kembar.
+ */
+export const LEADERBOARD_CATEGORY_TONE: Record<
+  LeaderboardCategory,
+  { tab: string; teks: string; titik: string }
+> = {
+  level: { tab: "border-aurum/60 bg-aurum/15 text-white", teks: "text-aurum", titik: "bg-aurum" },
+  jiwa: { tab: "border-jiwa/60 bg-jiwa/15 text-white", teks: "text-jiwa", titik: "bg-jiwa" },
+  raga: { tab: "border-raga/60 bg-raga/15 text-white", teks: "text-raga", titik: "bg-raga" },
+  harta: { tab: "border-harta/60 bg-harta/15 text-white", teks: "text-harta", titik: "bg-harta" },
+  ilmu: { tab: "border-ilmu/60 bg-ilmu/15 text-white", teks: "text-ilmu", titik: "bg-ilmu" },
+  karma: { tab: "border-karma/60 bg-karma/15 text-white", teks: "text-karma", titik: "bg-karma" },
+};
+
+/** Mode tampilan papan peringkat. */
+export type LeaderboardMode = "top10" | "seratus";
+
+/**
+ * Dua cara melihat papan peringkat.
+ *
+ * `top10` adalah tampilan bawaan: sepuluh teratas PLUS baris posisi sendiri
+ * yang selalu disematkan di bawah, jadi pengguna tahu posisinya tanpa
+ * menggulir. `seratus` membuka daftar 1–100 untuk melihat papan secara
+ * keseluruhan.
+ */
+export const LEADERBOARD_MODES: {
+  value: LeaderboardMode;
+  label: string;
+  batas: number;
+  hint: string;
+}[] = [
+  {
+    value: "top10",
+    label: "10 Besar",
+    batas: 10,
+    hint: "Sepuluh teratas, ditambah posisimu sendiri",
+  },
+  { value: "seratus", label: "1–100", batas: 100, hint: "Seratus peserta teratas" },
 ];
 
 /** Label angka pengurut pada satu kategori (untuk kolom nilai). */

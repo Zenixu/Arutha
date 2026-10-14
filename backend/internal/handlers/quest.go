@@ -75,21 +75,39 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil misi")
 	}
 
-	// Misi harian yang terlewat ditandai kedaluwarsa dan dimensinya diturunkan
-	// (keputusan #50). Pemeriksaannya memakai data yang SUDAH diambil, jadi
-	// jalur biasa tidak menambah perjalanan ke database sama sekali — sapuan
-	// hanya dijalankan ketika memang ada misi harian yang terlewat.
+	// Misi harian yang terlewat ditandai kedaluwarsa, dimensinya diturunkan, dan
+	// pengguna mendapat satu misi tambahan ringan (keputusan #50 dan #71).
+	// Pemeriksaannya memakai data yang SUDAH diambil, jadi jalur biasa tidak
+	// menambah perjalanan ke database sama sekali — sapuan hanya dijalankan
+	// ketika memang ada misi harian yang terlewat.
 	sekarang := content.TanggalHariIni()
 	if adaMisiTerlewat(quests, sekarang) {
-		if _, err := h.Q.SapuMisiKedaluwarsa(c.Context(), dbgen.SapuMisiKedaluwarsaParams{
-			UserID:  id,
-			Penalti: penaltiDimensi,
-		}); err != nil {
+		hasil, err := h.Q.SapuMisiKedaluwarsa(c.Context(), dbgen.SapuMisiKedaluwarsaParams{
+			UserID:   id,
+			Penalti:  penaltiDimensi,
+			Kandidat: []byte(content.KandidatMisiTambahan()),
+			Hari:     content.Hari(sekarang),
+		})
+		if err != nil {
 			log.Printf("sapu misi kedaluwarsa gagal: %v", err)
 		} else {
 			for i := range quests {
 				if misiTerlewat(quests[i], sekarang) {
 					quests[i].Status = statusKedaluwarsa
+				}
+			}
+			// Misi tambahan baru saja dibuat dan belum ikut pada daftar yang
+			// diambil tadi. Daftar diambil ulang SEKALI supaya misi itu
+			// langsung terlihat pengguna, bukan baru muncul saat halaman
+			// dibuka lagi. Ini hanya terjadi pada hari setelah misi terlewat.
+			if hasil.MisiTambahan > 0 {
+				log.Printf("misi tambahan diberikan kepada %s karena misi harian terlewat", id)
+				if qt == "" {
+					if lagi, e := h.Q.ListQuestsByUser(c.Context(), id); e == nil {
+						quests = lagi
+					}
+				} else if lagi, e := h.Q.ListQuestsByUserAndType(c.Context(), dbgen.ListQuestsByUserAndTypeParams{UserID: id, Type: qt}); e == nil {
+					quests = lagi
 				}
 			}
 		}

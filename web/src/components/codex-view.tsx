@@ -166,7 +166,11 @@ function Kisi({ children, kosong }: { children: React.ReactNode; kosong: boolean
       </div>
     );
   }
-  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tour="codex-daftar">
+      {children}
+    </div>
+  );
 }
 
 /** Isi Codex — ensiklopedia Arutha. Datanya datang dari satu endpoint. */
@@ -263,7 +267,7 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
       </section>
 
       {/* Pencarian — bekerja pada bagian yang sedang dibuka. */}
-      <div className="relative">
+      <div className="relative" data-tour="codex-cari">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-mist" />
         <input
           type="search"
@@ -285,7 +289,12 @@ export function CodexView({ initial }: { initial?: Codex | null }) {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bagian Codex">
+      <div
+        className="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Bagian Codex"
+        data-tour="codex-bagian"
+      >
         {TAB.map((item) => {
           const Icon = item.icon;
           const aktifTab = tab === item.id;

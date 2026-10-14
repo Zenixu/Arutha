@@ -43,7 +43,7 @@ export function KartuKarakter() {
   const inisial = nama.charAt(0).toUpperCase();
 
   return (
-    <section className="panel panel-glow anim-rise overflow-hidden">
+    <section className="panel panel-glow anim-rise overflow-hidden" data-tour="karakter-identitas">
       <div className="flex items-center gap-3.5 p-4 sm:gap-4 sm:p-6">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-aurum text-xl font-black text-void sm:h-16 sm:w-16 sm:text-2xl">
           {inisial}
@@ -66,7 +66,7 @@ export function KartuKarakter() {
         <Progress value={percent} label="Kemajuan menuju level berikutnya" />
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-mist">
           <span className="inline-flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 text-harta" aria-hidden />
+            <Flame className="h-3.5 w-3.5 text-streak" aria-hidden />
             <span className="font-semibold text-white">{me.streak}</span> hari berturut-turut
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -151,7 +151,11 @@ export function RingkasanKarakter({ initialHistory = [] }: { initialHistory?: St
   const garis = ["border-r border-b sm:border-b-0", "border-b sm:border-r sm:border-b-0", "border-r", ""];
 
   return (
-    <section className="panel anim-rise grid grid-cols-2 sm:grid-cols-4" aria-label="Ringkasan karakter">
+    <section
+      className="panel anim-rise grid grid-cols-2 sm:grid-cols-4"
+      aria-label="Ringkasan karakter"
+      data-tour="karakter-ringkasan"
+    >
       {kotak.map((item, index) => (
         <div key={item.label} className={cn("border-line", garis[index])}>
           <KotakRingkasan {...item} />

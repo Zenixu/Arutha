@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CompanionChat } from "@/components/companion-chat";
 import { MentalCheck } from "@/components/mental-check";
+import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchAiHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
@@ -27,6 +28,9 @@ export default async function CompanionPage() {
           <MentalCheck />
         </div>
       </div>
+
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      <TutorialGate halaman="pendamping" />
     </div>
   );
 }

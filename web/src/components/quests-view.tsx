@@ -60,6 +60,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
         <div
           role="tablist"
           aria-label="Saring misi"
+          data-tour="misi-saring"
           className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-34px),transparent)]"
         >
           {FILTERS.map((item) => {
@@ -92,7 +93,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
           })}
         </div>
 
-        <BuatMisiAI className="hidden sm:inline-flex" />
+        <BuatMisiAI className="hidden sm:inline-flex" tour="misi-ai" />
       </div>
 
       {pendingClaim > 0 ? (

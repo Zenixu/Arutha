@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CharacterPanel } from "@/components/character-panel";
 import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile-cards";
 import { IdentityPanel } from "@/components/profile-summary";
+import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
@@ -42,6 +43,9 @@ export default async function ProfilePage() {
 
       {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />
+
+      {/* Perkenalan halaman ini, muncul sekali saja (keputusan #73). */}
+      <TutorialGate halaman="karakter" />
     </div>
   );
 }

@@ -105,7 +105,7 @@ export function DashboardView({
         <CharacterPanel initialStats={stats ?? me.character} />
       </div>
 
-      <TutorialGate />
+      <TutorialGate halaman="dashboard" />
     </div>
   );
 }

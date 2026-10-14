@@ -1,7 +1,8 @@
 -- name: SapuMisiKedaluwarsa :one
 -- Menandai SEMUA misi harian yang terlewat milik satu pengguna, menurunkan
--- dimensi yang sesuai, dan mencatat riwayat statistiknya — semuanya dalam SATU
--- perjalanan ke database (keputusan #50).
+-- dimensi yang sesuai, mencatat riwayat statistiknya, dan memberi SATU misi
+-- tambahan ringan — semuanya dalam SATU perjalanan ke database (keputusan #50
+-- dan #71).
 --
 -- Dijalankan hanya ketika daftar misi benar-benar menemukan misi harian yang
 -- terlewat, sehingga jalur biasa tidak menambah perjalanan apa pun.
@@ -12,6 +13,13 @@
 -- Penurunan dibatasi `penalti` per dimensi untuk satu sapuan, jadi beberapa
 -- misi harian yang terlewat pada hari yang sama tidak menumpuk menjadi
 -- penurunan besar yang mengejutkan.
+--
+-- Misi tambahan (`tambahan`) dibuat hanya bila yang terlewat adalah misi biasa:
+-- misi tambahan yang terlewat tidak menurunkan dimensi dan tidak melahirkan
+-- misi tambahan baru, supaya hukumannya tidak berantai. Paling banyak satu yang
+-- berjalan pada satu waktu, dan pilihannya diundi dari daftar di Go
+-- (content.KandidatMisiTambahan) memakai tanggal sebagai pengundi — jadi
+-- misinya berganti-ganti tanpa perlu tabel undian.
 WITH lewat AS (
     UPDATE arutha_quest_log q
     SET status = 'expired', penalty_applied = true
@@ -21,12 +29,12 @@ WITH lewat AS (
       AND q.penalty_applied = false
       AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
           < (now() AT TIME ZONE 'Asia/Jakarta')::date
-    RETURNING q.dimension
+    RETURNING q.dimension, q.sumber
 ),
 hitung AS (
     SELECT DISTINCT dimension
     FROM lewat
-    WHERE dimension IS NOT NULL
+    WHERE dimension IS NOT NULL AND sumber <> 'penalti'
 ),
 turun AS (
     UPDATE character_profile cp
@@ -53,6 +61,24 @@ riwayat AS (
     FROM hitung h
     CROSS JOIN turun t
     RETURNING id
+),
+tambahan AS (
+    INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber)
+    SELECT sqlc.arg(user_id), k.judul, k.deskripsi, 'special',
+           COALESCE((SELECT h.dimension FROM hitung h LIMIT 1), 'karma'),
+           k.xp, 'penalti'
+    FROM jsonb_to_recordset(sqlc.arg(kandidat)::jsonb) AS k(judul text, deskripsi text, xp int)
+    WHERE EXISTS (SELECT 1 FROM hitung)
+      AND NOT EXISTS (
+          SELECT 1 FROM arutha_quest_log q2
+          WHERE q2.user_id = sqlc.arg(user_id)
+            AND q2.sumber = 'penalti'
+            AND q2.status = 'active'
+      )
+    ORDER BY md5(k.judul || sqlc.arg(hari)::text)
+    LIMIT 1
+    RETURNING id
 )
-SELECT (SELECT count(*)::int FROM hitung)  AS dimensi_terdampak,
-       (SELECT count(*)::int FROM riwayat) AS riwayat_tercatat;
+SELECT (SELECT count(*)::int FROM hitung)   AS dimensi_terdampak,
+       (SELECT count(*)::int FROM riwayat)  AS riwayat_tercatat,
+       (SELECT count(*)::int FROM tambahan) AS misi_tambahan;

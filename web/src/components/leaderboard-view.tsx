@@ -6,20 +6,28 @@ import { useState } from "react";
 import { useLeaderboard } from "@/hooks/use-leaderboard";
 import {
   LEADERBOARD_CATEGORIES,
+  LEADERBOARD_CATEGORY_TONE,
+  LEADERBOARD_MODES,
   LEADERBOARD_VALUE_LABEL,
   type Leaderboard,
   type LeaderboardCategory,
   type LeaderboardEntry,
+  type LeaderboardMode,
 } from "@/lib/types";
 import { cn, formatNumber, initials } from "@/lib/utils";
 import { Memuat } from "./ui/memuat";
 import { Term } from "./ui/term";
 
-/** Warna lencana untuk tiga peringkat teratas. */
+/**
+ * Warna lencana tiga peringkat teratas: emas, perak, perunggu.
+ *
+ * Perunggu ditulis langsung sebagai warna (bukan memakai warna dimensi) supaya
+ * tidak ada dimensi yang tampak sama dengan medali.
+ */
 const MEDAL: Record<number, string> = {
   1: "bg-aurum text-void",
   2: "bg-slate-300 text-void",
-  3: "bg-harta text-void",
+  3: "bg-[#cd7f32] text-void",
 };
 
 function Avatar({ entry }: { entry: LeaderboardEntry }) {
@@ -51,6 +59,7 @@ function Baris({
   index: number;
 }) {
   const juara = entry.peringkat <= 3;
+  const warna = LEADERBOARD_CATEGORY_TONE[kategori];
   return (
     <motion.li
       initial={{ opacity: 0, y: 8 }}
@@ -97,13 +106,17 @@ function Baris({
         </p>
       </div>
 
-      <span className="hidden items-center gap-1 text-xs font-medium text-harta sm:inline-flex">
+      <span className="hidden items-center gap-1 text-xs font-medium text-streak sm:inline-flex">
         <Flame className="h-3.5 w-3.5" />
         {entry.streak}
       </span>
 
+      {/* Angka nilainya memakai warna kategorinya sendiri, jadi dari warnanya
+          saja sudah kelihatan halaman ini sedang mengurutkan ukuran apa. */}
       <span className="w-16 shrink-0 text-right leading-tight">
-        <span className="block text-sm font-bold text-aurum">{formatNumber(entry.nilai)}</span>
+        <span className={cn("block text-sm font-bold", warna.teks)}>
+          {formatNumber(entry.nilai)}
+        </span>
         <span className="block text-[10px] font-medium text-mist">
           {LEADERBOARD_VALUE_LABEL[kategori]}
         </span>
@@ -115,6 +128,15 @@ function Baris({
 /**
  * Papan peringkat peserta.
  *
+ * Ada dua hal yang bisa dipilih:
+ *
+ * 1. **Kategori** — Level (total XP) atau salah satu dari lima dimensi. Setiap
+ *    kategori punya warnanya sendiri sejak tabnya belum dipilih, jadi keenam
+ *    pilihan bisa dibedakan sekilas tanpa membaca labelnya satu per satu.
+ * 2. **Berapa baris** — `10 Besar` (bawaan) atau `1–100`. Pada mode 10 besar,
+ *    baris posisi sendiri selalu disematkan di bawah daftar, jadi pengguna tahu
+ *    posisinya tanpa menggulir dan tanpa membuka mode 1–100.
+ *
  * Tab kategori bekerja seperti penyaring di halaman misi: kategori yang sedang
  * dibuka diambil dari server, sedangkan tab yang sudah pernah dibuka tetap
  * tersimpan di cache sehingga kembali ke sana terasa seketika. Saat berpindah
@@ -125,41 +147,91 @@ function Baris({
  */
 export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
   const [kategori, setKategori] = useState<LeaderboardCategory>("level");
-  const { data, isLoading, isPlaceholderData } = useLeaderboard(kategori, initial);
+  const [mode, setMode] = useState<LeaderboardMode>("top10");
+  const batas = LEADERBOARD_MODES.find((m) => m.value === mode)?.batas ?? 10;
+  const { data, isLoading, isPlaceholderData } = useLeaderboard(kategori, batas, initial);
 
   if (isLoading || !data) return <Memuat label="Menyiapkan papan peringkat…" />;
 
   const baris = data.baris ?? [];
-  const saya = baris.find((b) => b.saya);
   const aktif = LEADERBOARD_CATEGORIES.find((c) => c.value === kategori);
+  const warna = LEADERBOARD_CATEGORY_TONE[kategori];
+  const saya = data.saya ?? baris.find((b) => b.saya) ?? null;
+  const sayaAdaDiDaftar = baris.some((b) => b.saya);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Pilih kategori papan peringkat">
-        {LEADERBOARD_CATEGORIES.map((item) => {
-          const active = kategori === item.value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKategori(item.value)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition",
-                active
-                  ? "border-arcana/60 bg-arcana/15 text-white"
-                  : "border-line bg-surface2/50 text-mist hover:text-white",
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+    <div className="space-y-4">
+      {/* Kategori di kiri, pilihan jumlah baris di kanan. Di layar sempit
+          keduanya turun ke baris masing-masing supaya tidak ada yang terpotong. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Pilih kategori papan peringkat"
+          data-tour="peringkat-kategori"
+        >
+          {LEADERBOARD_CATEGORIES.map((item) => {
+            const active = kategori === item.value;
+            const nada = LEADERBOARD_CATEGORY_TONE[item.value];
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setKategori(item.value)}
+                title={item.hint}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition",
+                  active
+                    ? nada.tab
+                    : "border-line bg-surface2/50 text-mist hover:border-white/25 hover:text-white",
+                )}
+              >
+                {/* Titik warna selalu tampil, termasuk saat tabnya belum
+                    dipilih — inilah yang membuat enam pilihan langsung
+                    terbaca sebagai enam hal berbeda. */}
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", nada.titik)} aria-hidden />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="inline-flex shrink-0 rounded-xl border border-line bg-surface2/50 p-1"
+          role="radiogroup"
+          data-tour="peringkat-mode"
+          aria-label="Berapa baris yang ditampilkan"
+        >
+          {LEADERBOARD_MODES.map((m) => {
+            const active = mode === m.value;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setMode(m.value)}
+                title={m.hint}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  active ? "bg-arcana text-white" : "text-mist hover:text-white",
+                )}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Ringkasan posisi sendiri — selalu terlihat tanpa perlu menggulir. */}
-      <section className="panel panel-glow p-4 sm:p-5" aria-label="Posisimu di papan peringkat">
+      <section
+        className="panel panel-glow p-4 sm:p-5"
+        aria-label="Posisimu di papan peringkat"
+        data-tour="peringkat-saya"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-aurum text-void">
@@ -169,13 +241,15 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
               <p className="text-sm font-semibold text-white">
                 {data.peringkat_saya > 0
                   ? `Kamu peringkat ${data.peringkat_saya} dari ${data.total_peserta} peserta`
-                  : `Kamu belum masuk ${baris.length} besar dari ${data.total_peserta} peserta`}
+                  : `Kamu belum masuk ${batas} besar dari ${data.total_peserta} peserta`}
               </p>
               <p className="text-xs text-mist">
                 {aktif?.hint ?? "Papan peringkat"} ·{" "}
-                {saya
-                  ? `${LEADERBOARD_VALUE_LABEL[kategori]} ${formatNumber(saya.nilai)}`
-                  : "selesaikan misi untuk naik"}
+                <span className={warna.teks}>
+                  {saya
+                    ? `${LEADERBOARD_VALUE_LABEL[kategori]} ${formatNumber(saya.nilai)}`
+                    : "selesaikan misi untuk naik"}
+                </span>
               </p>
             </div>
           </div>
@@ -203,7 +277,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
           </div>
 
           <motion.ol
-            key={kategori}
+            key={`${kategori}-${mode}`}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25 }}
@@ -213,6 +287,26 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
               <Baris key={entry.id} entry={entry} kategori={kategori} index={index} />
             ))}
           </motion.ol>
+
+          {/* Baris posisi sendiri disematkan di bawah daftar bila ia tidak ikut
+              terambil (misalnya ia peringkat 42 sementara yang ditampilkan
+              hanya 10 besar). Pemisahnya menandakan masih ada peserta lain di
+              antara daftar dan baris ini. */}
+          {!sayaAdaDiDaftar && saya ? (
+            <div className="mt-2">
+              <p
+                className="flex items-center gap-2 px-1 py-1 text-[11px] font-medium text-mist"
+                aria-hidden
+              >
+                <span className="h-px flex-1 bg-line" />
+                <span>posisimu</span>
+                <span className="h-px flex-1 bg-line" />
+              </p>
+              <ol>
+                <Baris entry={saya} kategori={kategori} index={0} />
+              </ol>
+            </div>
+          ) : null}
 
           {isPlaceholderData ? (
             <p className="mt-3 flex items-center justify-center gap-2 text-xs text-mist">

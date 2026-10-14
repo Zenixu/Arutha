@@ -77,6 +77,7 @@ type AruthaQuestLog struct {
 	ProofFeedback  pgtype.Text        `json:"proof_feedback"`
 	MinLaporan     int32              `json:"min_laporan"`
 	PenaltyApplied bool               `json:"penalty_applied"`
+	Sumber         string             `json:"sumber"`
 }
 
 type AruthaQuestReport struct {
@@ -97,6 +98,13 @@ type AruthaTarotDraw struct {
 	Tanggal   pgtype.Date        `json:"tanggal"`
 	Nomor     int32              `json:"nomor"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type AruthaTutorial struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Halaman     string             `json:"halaman"`
+	SelesaiPada pgtype.Timestamptz `json:"selesai_pada"`
 }
 
 type AruthaUser struct {

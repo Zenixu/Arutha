@@ -84,10 +84,11 @@ export function QuestBoard({
         <section className="space-y-3">
           {judul("Perlu dikerjakan")}
           <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {aktif.map((quest) => (
+            {aktif.map((quest, index) => (
               <QuestCard
                 key={quest.id}
                 quest={quest}
+                tour={index === 0 ? "misi-daftar" : undefined}
                 onComplete={(id, proof, proofImageUrl) =>
                   complete.mutateAsync({ id, proof, proofImageUrl })
                 }

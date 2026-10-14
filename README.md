@@ -133,12 +133,22 @@ Setiap pengguna baru melewati alur **tentang dirimu → 10 pertanyaan → analis
 
 > **Nama tampil:** yang dipakai di seluruh halaman adalah **nama panggilan**. `username` hanya pegangan akun — saat mendaftar dengan email & kata sandi, username dibuat otomatis dari email. Keduanya bisa diubah di `/settings`.
 
-### Tutorial dasar (sekali seumur akun)
-Saat pertama kali membuka dasbor, pengguna ditawari **Ikuti tutorial** atau **Lewati saja**:
+### Tutorial per halaman (masing-masing sekali)
+Setiap halaman utama menawarkan **Ikuti tutorial** atau **Lewati saja** saat pertama kali dibuka — bukan hanya dasbor:
 
-- Bila diikuti, layar **diredupkan** dan hanya satu bagian yang **bercahaya**; penjelasannya berupa **balon percakapan gaya komik** di dekat bagian itu. Tujuh langkah: ringkasan harian → kartu level → streak → peta dimensi → daftar misi → menu utama → penutup.
+| Halaman | Langkah | Yang diperkenalkan |
+|---|---|---|
+| **Dasbor** | 7 | ringkasan harian → kartu level → streak → peta dimensi → daftar misi → menu utama → penutup |
+| **Misi** | 4 | empat jenis misi → tombol buat misi AI → mengerjakan & mengirim bukti → misi yang terlewat |
+| **Peringkat** | 4 | enam kategori → mode 10 Besar / 1–100 → kotak posisimu → penutup |
+| **Kodex** | 4 | pencarian & kisi kodeks → membuka satu entri → membaca tabnya → penutup |
+| **Pendamping** | 6 | dua pendamping → **The Arbiter** → **Soul Guard** → ruang obrolan → cek suasana hati → penutup |
+| **Karakter** | 4 | kartu karakterku → angka pendukung → lima dimensi → penutup |
+
+- Bila diikuti, layar **diredupkan** dan hanya satu bagian yang **bercahaya**; penjelasannya berupa **balon percakapan gaya komik** di dekat bagian itu.
 - **Tombol lain tidak bisa diklik** selama tutorial berjalan (empat lapis peredup menutupi seluruh layar kecuali bagian yang disorot), jadi pemula tidak tersesat ke halaman lain.
-- Selesai atau dilewati, Arutha menandainya lewat **`POST /me/tutorial`** (kolom `arutha_user.tutorial_at`); flag `tutorial_done` ikut dikirim di respons autentikasi dan `GET /me`, sehingga tawaran itu **tidak muncul lagi**.
+- Selesai atau dilewati, Arutha menandai **halaman itu** lewat **`POST /me/tutorial`** dengan isi `{halaman}` (tabel `arutha_tutorial`, `UNIQUE (user_id, halaman)`); peta `tutorial` per halaman ikut dikirim di `GET /me`, sehingga tawaran itu **tidak muncul lagi** — sementara tutorial halaman lain tetap muncul saat pertama kali dibuka.
+- Penandanya **di server**, bukan di penyimpanan peramban, jadi membersihkan data situs tidak mengembalikannya. Kolom lama `arutha_user.tutorial_at` tetap diisi saat tutorial dasbor selesai agar data lama tetap terbaca.
 
 > **Kurva XP & level:** level 1 mulai dari 0 XP; naik ke level 2 butuh **1.000 XP**, lalu **setiap level berikutnya bertambah 500 XP**. Aturan ini sama persis di backend Go (`kebutuhanLevel`, `xpUntukLevel`) dan di web (`xpNaikLevel`, `xpUntukLevel`).
 
@@ -228,7 +238,9 @@ Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint*
 ### Papan peringkat
 Halaman **Peringkat** (`/leaderboard`) menampilkan seluruh peserta yang sudah melewati perkenalan, dengan enam kategori: **Level** (total XP) dan lima dimensi (**Jiwa, Raga, Harta, Ilmu, Karma**). Ringkasan posisi sendiri selalu tampil di atas, dan baris pengguna ditandai **KAMU**.
 
-- **Satu kueri per kategori** (`PapanPeringkat`): baris terurut diambil beserta jumlah peserta (sub-query skalar); **nomor peringkat dihitung saat menyusun balasan**, jadi tidak ada kueri kedua.
+- **Dua mode tampilan**: bawaannya **10 Besar + posisimu** — sepuluh baris teratas, lalu bila kamu ada di luar daftar, baris posisimu **disematkan di bawah** dengan pemisah *posisimu*; pilihan kedua **1–100** menampilkan sampai seratus baris dalam satu daftar. `batas` ikut menjadi bagian kunci cache supaya berpindah mode tidak menampilkan hasil mode sebelumnya.
+- **Warna kategori mudah dibedakan**: tiap tab punya titik warna yang selalu tampil — emas (Level), ungu (Jiwa), merah jambu (Raga), **hijau limau (Harta)**, biru langit (Ilmu), hijau zamrud (Karma). Lencana **rentetan hari** memakai variabel warnanya sendiri (`--color-streak`) agar tidak pernah tertukar dengan warna dimensi.
+- **Satu kueri per kategori** (`PapanPeringkat`): baris terurut diambil beserta jumlah peserta (sub-query skalar); **nomor peringkat dihitung saat menyusun balasan**, jadi tidak ada kueri kedua. Kueri kedua (`PeringkatSaya`) hanya dijalankan bila pengguna **tidak** ikut terambil — jadi jalur biasanya tetap satu perjalanan ke database.
 - **Berpindah tab tanpa memuat ulang**: data tiap kategori disimpan di cache React Query, dan daftar lama tetap tampil (diredupkan) sampai data kategori baru tiba — tidak ada kerangka memuat yang berkedip.
 - **Data contoh** ada di `backend/seed/peserta-demo.sql`: delapan akun berdomain `@arutha.example` (tanpa kata sandi, jelas bukan pengguna sungguhan) supaya papan bisa langsung diperagakan. Hapus semuanya dengan `delete from arutha_user where email like '%@arutha.example';`.
 
@@ -469,10 +481,10 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
-| `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul. Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
+| `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: identitas & level, ringkasan angka, radar lima dimensi + grafik perkembangan, identitas rasi/arketipe, dan riwayat perubahan |
-| `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |
+| `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
 | `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, **Keluar dari akun**, dan siaran admin (hanya untuk admin) |
@@ -500,7 +512,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
 | POST | `/me/name` | Bearer |
-| POST | `/me/tutorial` | Bearer |
+| POST | `/me/tutorial` | Bearer — body `{halaman}`; menandai **satu halaman** selesai diperkenalkan |
 | POST | `/uploads` | Bearer |
 | GET | `/uploads/{berkas}` | Bearer |
 | GET | `/quests?type=daily\|weekly\|monthly\|special` | Bearer |
@@ -511,8 +523,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 | POST | `/streak/claim` | Bearer |
 | GET | `/stats` | Bearer |
 | GET | `/stats/history?limit=20` | Bearer |
-| GET | `/leaderboard?kategori=level\|jiwa\|raga\|harta\|ilmu\|karma&batas=20` | Bearer |
-| POST | `/quests/refresh` | Bearer |
+| GET | `/leaderboard?kategori=level\|jiwa\|raga\|harta\|ilmu\|karma&batas=10\|100` | Bearer |
+| POST | `/quests/refresh` | Bearer — **429** bila jatah misi AI hari itu sudah terpakai (balasannya memuat waktu jatah kembali) |
 | POST | `/ai/chat` | Bearer |
 | GET | `/ai/history?limit=20` | Bearer |
 | POST | `/ai/mental-check` | Bearer |

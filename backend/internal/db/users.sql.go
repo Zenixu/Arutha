@@ -123,7 +123,22 @@ SELECT
       AS name_change_terpakai,
     (SELECT count(*)::int FROM arutha_mail m
       WHERE m.user_id = u.id AND m.is_read = false)
-      AS mail_belum_dibaca
+      AS mail_belum_dibaca,
+    -- Halaman yang tutorialnya sudah dilihat (keputusan #73). Dikirim sebagai
+    -- satu larik supaya klien tahu halaman mana yang belum mengenalkan diri.
+    (SELECT COALESCE(array_agg(t.halaman ORDER BY t.halaman), '{}')::text[]
+       FROM arutha_tutorial t
+      WHERE t.user_id = u.id)
+      AS tutorial_selesai,
+    -- Jatah "Buat misi dengan AI" berlaku sehari sekali (keputusan #70), jadi
+    -- tombolnya bisa tahu keadaannya tanpa permintaan tambahan.
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = u.id
+          AND q.sumber = 'ai'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              = (now() AT TIME ZONE 'Asia/Jakarta')::date
+    ) AS misi_ai_terpakai
 FROM arutha_user u
 LEFT JOIN character_profile p ON p.user_id = u.id
 WHERE u.id = $1
@@ -152,6 +167,8 @@ type GetMeRow struct {
 	Archetype          pgtype.Text        `json:"archetype"`
 	NameChangeTerpakai int32              `json:"name_change_terpakai"`
 	MailBelumDibaca    int32              `json:"mail_belum_dibaca"`
+	TutorialSelesai    []string           `json:"tutorial_selesai"`
+	MisiAiTerpakai     bool               `json:"misi_ai_terpakai"`
 }
 
 // Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
@@ -189,6 +206,8 @@ func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
 		&i.Archetype,
 		&i.NameChangeTerpakai,
 		&i.MailBelumDibaca,
+		&i.TutorialSelesai,
+		&i.MisiAiTerpakai,
 	)
 	return i, err
 }
@@ -337,6 +356,9 @@ RETURNING id, username, email, password_hash, role, level, xp, streak, last_acti
 
 // Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 // "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
+//
+// Penanda per halaman ada di `arutha_tutorial` (keputusan #73); kolom ini
+// disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
 	row := q.db.QueryRow(ctx, markTutorialDone, id)
 	var i AruthaUser
@@ -397,6 +419,49 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 		&i.TutorialAt,
 	)
 	return i, err
+}
+
+const tandaiTutorial = `-- name: TandaiTutorial :exec
+INSERT INTO arutha_tutorial (user_id, halaman)
+VALUES ($1, $2)
+ON CONFLICT (user_id, halaman) DO NOTHING
+`
+
+type TandaiTutorialParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	Halaman string      `json:"halaman"`
+}
+
+// Menandai tutorial SATU halaman sudah dilihat. Aman dipanggil berkali-kali:
+// barisnya hanya dibuat sekali (keputusan #73).
+func (q *Queries) TandaiTutorial(ctx context.Context, arg TandaiTutorialParams) error {
+	_, err := q.db.Exec(ctx, tandaiTutorial, arg.UserID, arg.Halaman)
+	return err
+}
+
+const tutorialSelesai = `-- name: TutorialSelesai :many
+SELECT halaman FROM arutha_tutorial WHERE user_id = $1
+`
+
+// Daftar halaman yang tutorialnya sudah dilihat pengguna ini.
+func (q *Queries) TutorialSelesai(ctx context.Context, userID pgtype.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, tutorialSelesai, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var halaman string
+		if err := rows.Scan(&halaman); err != nil {
+			return nil, err
+		}
+		items = append(items, halaman)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateProfile = `-- name: UpdateProfile :one

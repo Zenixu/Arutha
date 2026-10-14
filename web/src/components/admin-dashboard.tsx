@@ -80,7 +80,7 @@ function BarisPengguna({ p }: { p: PenggunaAdmin }) {
         <span className="rounded-full border border-line px-2 py-0.5 text-mist">
           {formatNumber(p.xp)} XP
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-harta/40 bg-harta/10 px-2 py-0.5 font-semibold text-harta">
+        <span className="inline-flex items-center gap-1 rounded-full border border-streak/40 bg-streak/10 px-2 py-0.5 font-semibold text-streak">
           <Flame className="h-3 w-3" />
           {p.streak}
         </span>
@@ -170,7 +170,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
           label="Rata-rata level"
           value={formatNumber(r.rata_level)}
           hint="Dari seluruh pengguna"
-          tone="text-harta"
+          tone="text-aurum"
         />
         <KartuAngka
           icon={<Swords className="h-5 w-5" />}
