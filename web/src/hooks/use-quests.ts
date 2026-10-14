@@ -23,42 +23,32 @@ export function useQuests(initial?: Quest[]) {
   });
 }
 
-/** Tandai misi selesai — UI berubah seketika (optimistis).
- *  Bila pengguna menyertakan bukti, AI menilainya di server dan hasilnya
- *  ditampilkan sebagai notifikasi (misi tetap selesai — tidak pernah diblokir). */
+/** Selesaikan misi dengan bukti pengerjaan.
+ *
+ *  Tidak ada perubahan optimistis di sini: catatan bukti dinilai lebih dulu di
+ *  server, jadi tampilan menunggu jawabannya. Kalau dipaksakan optimistis,
+ *  kartu sempat berubah "selesai" untuk bukti yang ternyata ditolak — persis
+ *  kesan yang ingin dihindari. */
 export function useCompleteQuest() {
   const queryClient = useQueryClient();
   const push = useToast((s) => s.push);
 
   return useMutation({
-    mutationFn: ({ id, proof }: { id: string; proof?: string }) =>
-      api.completeQuest(id, proof),
-    onMutate: async ({ id }) => {
-      await queryClient.cancelQueries({ queryKey: questKey });
-      const previous = queryClient.getQueryData<Quest[]>(questKey);
-      queryClient.setQueryData<Quest[]>(questKey, (list) =>
-        (list ?? []).map((q) =>
-          q.id === id
-            ? { ...q, status: "completed" as const, completed_at: new Date().toISOString() }
-            : q,
-        ),
-      );
-      return { previous };
-    },
-    onError: (error, _vars, context) => {
-      if (context?.previous) queryClient.setQueryData(questKey, context.previous);
-      push({
-        kind: "error",
-        title: "Gagal menandai selesai",
-        desc: errorMessage(error, "Coba lagi sebentar lagi."),
-      });
-    },
+    mutationFn: ({
+      id,
+      proof,
+      proofImageUrl,
+    }: {
+      id: string;
+      proof: string;
+      proofImageUrl?: string;
+    }) => api.completeQuest(id, proof, proofImageUrl),
     onSuccess: ({ quest, verdict }) => {
-      if (verdict.feedback) {
-        // Penilaian AI atas bukti misi (beserta alasannya).
+      if (verdict?.feedback) {
+        // Penilaian The Arbiter atas bukti misi (beserta alasannya).
         push({
           kind: verdict.approved ? "success" : "info",
-          title: verdict.approved ? "Bukti diterima AI" : "Bukti kurang meyakinkan",
+          title: verdict.approved ? "Bukti diterima The Arbiter" : "Bukti kurang meyakinkan",
           desc: verdict.feedback,
         });
       }
@@ -66,6 +56,13 @@ export function useCompleteQuest() {
         kind: "info",
         title: "Misi selesai",
         desc: `${quest.title} — klaim hadiahnya (+${quest.xp_reward} XP)!`,
+      });
+    },
+    onError: (error) => {
+      push({
+        kind: "error",
+        title: "Misi belum bisa diselesaikan",
+        desc: errorMessage(error, "Coba lagi sebentar lagi."),
       });
     },
     onSettled: () => {

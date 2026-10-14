@@ -34,27 +34,42 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"quests": quests})
 }
 
-// completeRequest adalah isi opsional POST /quests/:id/complete.
+// Batas panjang catatan bukti misi.
+const (
+	// minBukti sengaja cukup panjang untuk satu kalimat nyata, tetapi terlalu
+	// pendek untuk lolos dengan tulisan seperti "ok" atau "sudah".
+	minBukti = 15
+	maxBukti = 1000
+)
+
+// completeRequest adalah isi POST /quests/:id/complete.
+//
+// `Proof` (catatan pengerjaan) WAJIB — misi tidak bisa ditandai selesai tanpa
+// bukti. `ProofImageURL` opsional dan diisi dari hasil POST /uploads.
 type completeRequest struct {
-	Proof string `json:"proof"`
+	Proof         string `json:"proof"`
+	ProofImageURL string `json:"proof_image_url"`
 }
 
-// verdictBukti adalah hasil pemeriksaan bukti oleh AI.
+// verdictBukti adalah hasil pemeriksaan bukti oleh The Arbiter.
 type verdictBukti struct {
 	Approved bool   `json:"approved"`
 	Feedback string `json:"feedback"`
 	Provider string `json:"provider"`
-	// XPPenuh menandakan hadiah misi diberikan penuh (tidak dipotong).
-	XPPenuh bool `json:"xp_penuh"`
+	// Sumber menandai siapa yang menilai: "ai" atau "bawaan" (AI tidak terjangkau).
+	Sumber string `json:"sumber"`
 }
 
-// CompleteQuest — tandai misi selesai (menunggu klaim).
+// CompleteQuest — tandai misi selesai setelah bukti pengerjaan dikirim.
 //
-// Bila pengguna menyertakan bukti, AI memeriksa kelayakannya lebih dulu.
-// Verifikasi ini **tidak pernah menghalangi**: bila bukti dinilai kurang
-// meyakinkan, misi tetap selesai dan hanya hadiah XP-nya dikurangi, disertai
-// penjelasan dari AI. Bila AI tidak dapat dihubungi, XP diberikan penuh
-// (PRD §4.8 dan §5).
+// Catatan bukti bersifat WAJIB, dan The Arbiter membacanya lebih dulu:
+//
+//   - catatan masuk akal dan berhubungan dengan misi → misi selesai, XP penuh;
+//   - catatan ngasal, karangan huruf, atau tidak berhubungan dengan misi →
+//     misi TIDAK diselesaikan dan pengguna diminta menulis ulang. Inilah yang
+//     membuat misi tidak bisa ditandai selesai tanpa benar-benar dikerjakan;
+//   - mesin AI sedang tidak bisa dihubungi → misi tetap selesai dengan XP penuh,
+//     karena gangguan layanan kami tidak boleh menghambat pengguna.
 func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -76,54 +91,79 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	var in completeRequest
 	_ = c.BodyParser(&in)
 	proof := strings.TrimSpace(in.Proof)
-	if len([]rune(proof)) > 1000 {
+	gambar := strings.TrimSpace(in.ProofImageURL)
+
+	if len([]rune(proof)) < minBukti {
+		return fiber.NewError(fiber.StatusBadRequest,
+			"tulis dulu bukti pengerjaanmu (minimal 15 huruf) — misi baru bisa diselesaikan setelah ada bukti")
+	}
+	if len([]rune(proof)) > maxBukti {
 		return fiber.NewError(fiber.StatusBadRequest, "bukti terlalu panjang (maksimal 1000 huruf)")
 	}
-
-	verdict := verdictBukti{Approved: true, XPPenuh: true}
-	if proof != "" {
-		verdict = h.periksaBukti(c, quest, proof)
-		if !verdict.Approved {
-			// Kurangi hadiah XP (minimal 1), jangan batalkan misi.
-			kurang := quest.XpReward / 2
-			if kurang < 1 {
-				kurang = 1
-			}
-			if diubah, err := h.Q.SetQuestXP(c.Context(), dbgen.SetQuestXPParams{
-				ID:       questID,
-				UserID:   id,
-				XpReward: kurang,
-			}); err == nil {
-				quest = diubah
-				verdict.XPPenuh = false
-			}
-		}
+	// Gambar hanya boleh berasal dari endpoint unggah milik Arutha sendiri.
+	if gambar != "" && !strings.HasPrefix(gambar, "/uploads/") {
+		return fiber.NewError(fiber.StatusBadRequest, "alamat gambar tidak valid")
 	}
 
-	q, err := h.Q.CompleteQuest(c.Context(), dbgen.CompleteQuestParams{ID: questID, UserID: id})
+	verdict := h.periksaBukti(c, quest, proof, gambar != "")
+	if !verdict.Approved {
+		// Pesannya diambil dari penilaian The Arbiter supaya pengguna tahu
+		// bagian mana yang belum meyakinkan dan misi tetap berjalan.
+		pesan := verdict.Feedback
+		if pesan == "" {
+			pesan = "Catatanmu belum menggambarkan misinya. Ceritakan apa yang benar-benar kamu lakukan."
+		}
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"error":   pesan,
+			"verdict": verdict,
+		})
+	}
+
+	q, err := h.Q.CompleteQuest(c.Context(), dbgen.CompleteQuestParams{
+		ID:            questID,
+		UserID:        id,
+		Proof:         pgtype.Text{String: proof, Valid: true},
+		ProofImageUrl: pgtype.Text{String: gambar, Valid: gambar != ""},
+		ProofVerdict:  pgtype.Text{String: "approved", Valid: true},
+		ProofFeedback: pgtype.Text{String: verdict.Feedback, Valid: verdict.Feedback != ""},
+	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "misi tidak ditemukan atau sudah selesai")
 	}
 	return c.JSON(fiber.Map{"quest": q, "verdict": verdict})
 }
 
-// periksaBukti meminta AI menilai bukti penyelesaian misi.
-func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof string) verdictBukti {
-	out := verdictBukti{Approved: true, Provider: "bawaan", XPPenuh: true}
+// periksaBukti meminta The Arbiter menilai catatan bukti penyelesaian misi.
+//
+// Penilaian ini menentukan boleh-tidaknya misi diselesaikan, jadi jawabannya
+// sengaja dibuat tegas: hanya catatan yang benar-benar menggambarkan misi yang
+// lolos. Bila seluruh penyedia AI gagal dihubungi, bukti dianggap sah supaya
+// pengguna tidak tertahan oleh masalah di sisi kami.
+func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof string, adaGambar bool) verdictBukti {
+	out := verdictBukti{Approved: true, Provider: "bawaan", Sumber: "bawaan"}
 
 	resp, _ := h.AI.Generate(c.Context(), ai.Request{
 		System: ai.PromptVerify,
 		Messages: []ai.Message{{
 			Role:    ai.RoleUser,
-			Content: ai.VerifyPrompt(quest.Title, quest.Description.String, proof),
+			Content: ai.VerifyPrompt(quest.Title, quest.Description.String, proof, adaGambar),
 		}},
 		MaxTokens:   400,
-		Temperature: 0.3,
+		Temperature: 0.2,
 		JSON:        true,
 		Fallback:    `{"approved":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
 	})
 
 	out.Provider = resp.Provider
+	if resp.Fallback {
+		// AI tidak tersedia → jangan menghalangi pengguna menyelesaikan misi.
+		out.Sumber = "bawaan"
+		out.Approved = true
+		out.Feedback = "Bukti tersimpan. Mesin penilai sedang sibuk, jadi buktimu diterima apa adanya."
+		return out
+	}
+	out.Sumber = "ai"
+
 	parsed := struct {
 		Approved bool   `json:"approved"`
 		Feedback string `json:"feedback"`
@@ -132,11 +172,13 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof s
 		_ = json.Unmarshal([]byte(raw), &parsed)
 	}
 	out.Approved = parsed.Approved
-	out.Feedback = truncateRunes(strings.TrimSpace(parsed.Feedback), 200)
-
-	// AI tidak tersedia → jangan menghalangi pengguna menyelesaikan misi.
-	if resp.Fallback {
-		out.Approved = true
+	out.Feedback = truncateRunes(strings.TrimSpace(parsed.Feedback), 240)
+	if out.Feedback == "" {
+		if out.Approved {
+			out.Feedback = "Bukti diterima. Kerja bagus!"
+		} else {
+			out.Feedback = "Catatanmu belum menggambarkan misinya. Ceritakan apa yang benar-benar kamu lakukan."
+		}
 	}
 	return out
 }

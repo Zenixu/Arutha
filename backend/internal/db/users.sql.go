@@ -436,7 +436,7 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 
 const updateProfile = `-- name: UpdateProfile :one
 UPDATE arutha_user
-SET username = $2, name = $3, updated_at = now()
+SET username = $2, updated_at = now()
 WHERE id = $1
 RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
@@ -444,11 +444,12 @@ RETURNING id, username, email, password_hash, role, level, xp, streak, last_acti
 type UpdateProfileParams struct {
 	ID       pgtype.UUID `json:"id"`
 	Username string      `json:"username"`
-	Name     pgtype.Text `json:"name"`
 }
 
+// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
+// (SetUserName) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, updateProfile, arg.ID, arg.Username, arg.Name)
+	row := q.db.QueryRow(ctx, updateProfile, arg.ID, arg.Username)
 	var i AruthaUser
 	err := row.Scan(
 		&i.ID,

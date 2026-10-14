@@ -33,13 +33,18 @@ type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-// UpdateMeRequest — payload ubah profil.
+// UpdateMeRequest — payload ubah pegangan akun.
 //
-// `Name` adalah nama panggilan yang tampil di seluruh halaman Arutha;
-// `Username` adalah pegangan unik yang dipakai untuk masuk/rujukan.
+// `Username` adalah pegangan unik yang dipakai untuk masuk/rujukan. Nama
+// panggilan tidak diubah lewat sini karena jumlah pergantiannya dibatasi
+// 3 kali per 7 hari, sehingga ia punya jalur sendiri (GantiNamaRequest).
 type UpdateMeRequest struct {
-	Name     string `json:"name"`
 	Username string `json:"username"`
+}
+
+// GantiNamaRequest — payload ganti nama panggilan.
+type GantiNamaRequest struct {
+	Name string `json:"name"`
 }
 
 // OnboardingQuestionsRequest — payload permintaan 10 pertanyaan onboarding.

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Rencana produk — spesifikasi aplikasi yang akan dibangun |
 | **Versi aplikasi** | 1.0 |
-| **Versi dokumen** | 1.3 |
+| **Versi dokumen** | 1.4 |
 | **Tanggal** | 14 Oktober 2026 |
 | **Jenis dokumen** | PRD produk untuk kompetisi **Web/Mobile Apps** |
 | **Pemilik produk** | Aruthtale (pengembang tunggal / solo developer) |
@@ -197,9 +197,10 @@ Semua endpoint berawalan `/api/v1`. Autentikasi via header `Authorization: Beare
 | Grup | Endpoint (contoh) | Fungsi |
 |---|---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/google` | Daftar, masuk, perbarui token, keluar, Google OAuth |
-| Profil | `GET /me`, `PATCH /me` | Ambil/ubah data pengguna & karakter |
+| Profil | `GET /me`, `PATCH /me`, `POST /me/name`, `POST /me/tutorial` | Ambil data pengguna & karakter; ubah **username**; ubah **nama panggilan** (berjatah 3×/minggu); tandai tutorial selesai |
 | Onboarding | `POST /onboarding/questions`, `POST /onboarding/analyze` | Buat pertanyaan & analisis karakter (AI) |
-| Quest | `GET /quests`, `POST /quests/refresh`, `POST /quests/{id}/complete`, `POST /quests/{id}/claim` | Misi harian/mingguan/bulanan/dunia |
+| Quest | `GET /quests`, `POST /quests/refresh`, `POST /quests/{id}/complete`, `POST /quests/{id}/claim` | Misi harian/mingguan/bulanan/dunia; `complete` **wajib** menyertakan catatan bukti |
+| Bukti | `POST /uploads` (gambar, maks 5 MB), `GET /uploads/{berkas}` (wajib login) | Unggah & buka gambar bukti misi (opsional) |
 | Streak | `POST /streak/claim` | Klaim streak harian |
 | Bakat | `GET /talents`, `POST /talents/select` | Daftar & pilih bakat |
 | Statistik | `GET /stats`, `GET /stats/history` | Stat & riwayat |
@@ -476,15 +477,19 @@ Seluruh fitur AI dijalankan di backend Go lewat mesin multi-provider di atas —
 
 **Kebijakan prompt:** seluruh prompt (system prompt tiap mode) disimpan di server dan mengikuti kebijakan di **Bagian 5**.
 
-### Aturan verifikasi bukti misi (penting)
+### Aturan bukti misi (penting)
 
-AI **menilai** bukti yang ditulis pengguna, tetapi **tidak pernah menghalangi penyelesaian misi**:
+Misi **tidak bisa ditandai selesai tanpa bukti**. Bukti berbentuk **catatan wajib** (tulisan pengguna) dan **gambar opsional**:
 
-1. Pengguna mengirim `{"proof": "..."}` (opsional, maksimal **1000 karakter**).
-2. AI memeriksa apakah bukti **sesuai dengan misi** dan cukup meyakinkan.
-3. **Bukti dianggap sesuai** → misi selesai, XP **penuh**, respons memuat pujian singkat dari AI.
-4. **Bukti kurang/tidak sesuai** → misi **tetap selesai**, hanya **XP-nya dikurangi** (lewat `SetQuestXP`) dan AI memberi umpan balik **apa yang sebaiknya ditulis** — pengguna tidak pernah "dihukum" karena AI.
-5. **AI tidak terjangkau** (semua penyedia mati) → misi selesai dengan **XP penuh**. Kegagalan AI tidak boleh merugikan pengguna.
+1. Pengguna mengirim `{"proof": "...", "proof_image_url": "..."}`. **`proof` wajib** (minimal **15 huruf**, maksimal **1000 karakter**); `proof_image_url` **opsional** dan hanya boleh berisi hasil unggahan Arutha sendiri (`/uploads/...`).
+2. **The Arbiter menilai catatan itu lebih dulu**, sebelum misi boleh selesai.
+3. **Catatan sesuai misi** → misi selesai, XP **penuh**, respons memuat pujian singkat dari AI.
+4. **Catatan tidak sesuai misi** (huruf acak, kata diulang, hanya menyalin judul misi, atau tidak berhubungan sama sekali) → misi **TIDAK diselesaikan** dan **tetap berjalan**; server menjawab **422** dengan penjelasan dari The Arbiter. Inilah yang membuat sistem **tidak bisa dibohongi**: menekan tombol selesai dengan tulisan asal-asalan tidak akan pernah mengubah status misi.
+5. **AI tidak terjangkau** (semua penyedia mati) → misi selesai dengan **XP penuh**. Kegagalan layanan kami tidak boleh menghambat pengguna.
+
+Perilaku lama yang **memotong XP** tetapi tetap menyelesaikan misi (`SetQuestXP`) **dihapus** — ia membuat misi bisa "selesai" tanpa benar-benar dikerjakan.
+
+**Gambar bukti (opsional).** Berkas diunggah lewat `POST /uploads` (maksimal **5 MB**, JPG/PNG/WebP). Tipe berkas ditentukan dari **isinya**, bukan dari nama atau header yang dikirim klien. Nama berkas dibuat acak (UUID), dan gambarnya **hanya bisa dibuka oleh pengguna yang sudah masuk** lewat `GET /uploads/{berkas}` — bukan folder publik, sehingga bukti pribadi tidak bisa dibuka siapa pun yang menebak alamatnya. Nama berkas juga diperiksa dengan pola ketat sebelum disentuh, sehingga permintaan seperti `../../.env` langsung ditolak.
 
 Respons endpoint menyertakan objek `verdict`:
 
@@ -495,7 +500,7 @@ Respons endpoint menyertakan objek `verdict`:
     "approved": true,
     "feedback": "Bukti jelas dan sesuai misi. Pertahankan!",
     "provider": "gemini",
-    "xp_penuh": true
+    "sumber": "ai"
   }
 }
 ```
@@ -696,9 +701,10 @@ Tabel utama Arutha:
 
 | Tabel | Fungsi | Catatan |
 |---|---|---|
-| `arutha_user` | Data pengguna & progres | `role` (user/admin); `password_hash` (auth dikelola Go, **NULLABLE** untuk akun Google); `name`, `birth_date`, `google_id` (unik), `avatar_url`, `onboarded_at` |
+| `arutha_user` | Data pengguna & progres | `role` (user/admin); `password_hash` (auth dikelola Go, **NULLABLE** untuk akun Google); `name`, `birth_date`, `google_id` (unik), `avatar_url`, `onboarded_at`, `tutorial_at` |
 | `character_profile` | Profil karakter (5 stat, tipe kepribadian) | Satu baris per pengguna |
-| `arutha_quest_log` | Log misi | Daily / Weekly / Monthly / Spesial |
+| `arutha_quest_log` | Log misi + bukti pengerjaannya | Daily / Weekly / Monthly / Spesial; `proof` (catatan wajib), `proof_image_url` (gambar opsional), `proof_verdict` & `proof_feedback` (penilaian The Arbiter) |
+| `arutha_name_change` | Riwayat ganti nama panggilan | Satu baris per pergantian (`old_name`, `new_name`, `changed_at`); dasar penegakan batas **3 kali per 7 hari**; index `(user_id, changed_at DESC)` |
 | `arutha_global_quests` | Misi dunia (Spesial) | Dibuat admin |
 | `arutha_global_quest_submissions` | Pengajuan bukti misi dunia | Diverifikasi admin |
 | `arutha_mood_journal` | Jurnal mood | Data sensitif |
@@ -890,7 +896,7 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 | **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton | ✅ **Selesai** |
 | **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; circuit breaker | Fitur AI cepat & resilien; terhubung sampai antarmuka web | ✅ **Selesai** |
 | **Fase 3+ — Masuk dengan Google & Perkenalan** | Tombol Google resmi (hanya web); verifikasi ID token di server; alur **nama → tanggal lahir → 10 pertanyaan → rasi bintang + arketipe**; `GET /codex` sebagai sumber data dunia | Pengguna baru langsung mengenal aplikasi dan mendapat identitas; data dunia terisi sejak awal | ✅ **Selesai** |
-| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan | ⏳ Berjalan |
+| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan; **bukti misi wajib + gambar opsional + penilaian The Arbiter**; **ganti nama panggilan 3× per minggu** | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan; misi tidak bisa ditandai selesai tanpa bukti | ⏳ Berjalan |
 | **Fase 5 — Android (Capacitor)** | Static export; jalur data native (token di perangkat); build APK | APK berjalan di perangkat/emulator | ✅ Selesai |
 | **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap | ⏳ Berikutnya |
 
@@ -967,7 +973,7 @@ Kerangka yang disarankan:
 | 14 | Responsif | **Media query mulus untuk HP dan tablet** | Android juga banyak dipakai di tablet |
 | 15 | Tutorial | **Tur interaktif yang mengarahkan langsung (seperti main game pertama kali) + tombol Skip** | Panduan jelas namun tidak memaksa |
 | 16 | Istilah | **Misi jadi "Daily / Weekly / Monthly / Spesial"; istilah lain dipertahankan apa adanya + tooltip/penjelasan (dijelaskan juga di tur)** | Misi langsung jelas; sisanya menjaga rasa "game" |
-| 17 | Verifikasi bukti misi | **AI menilai, tapi tidak pernah menghalangi** — bukti kurang meyakinkan → misi tetap selesai, hanya XP dipotong + umpan balik AI; AI mati → XP penuh | AI berpihak pada pengguna (Bagian 5); verifikasi tetap bermakna tanpa merugikan |
+| 17 | Bukti misi wajib + gambar opsional | Misi **tidak bisa ditandai selesai tanpa catatan bukti** (minimal 15 huruf). The Arbiter menilai catatan itu: sesuai → misi selesai XP penuh; **tidak sesuai → misi TIDAK selesai (422) dan tetap berjalan**; AI mati → XP penuh. Gambar bukti **opsional** (maks 5 MB), disimpan di server dan hanya bisa dibuka pemiliknya. Perilaku lama yang memotong XP tetapi tetap menyelesaikan misi (`SetQuestXP`) dihapus | Tanpa bukti, sistem **bisa dibohongi**: misi bisa "selesai" hanya dengan satu klik tanpa dikerjakan. Verifikasi tetap berpihak pada pengguna (AI mati → tidak menghambat), tetapi tidak lagi bisa dilewati dengan tulisan asal-asalan |
 | 18 | Performa Gemini | **Matikan mode "berpikir"** (`thinkingConfig.thinkingBudget = 0`) | Jawaban turun dari 60+ detik menjadi **3–8 detik** |
 | 19 | Perkakas database | **Supabase CLI** + **golang-migrate** untuk membuat tabel & memeriksa isi DB | Mempermudah pembuatan tabel, pengecekan data, dan migrasi saat demo |
 | 20 | Jalur data Android | **Static export + panggilan langsung ke API Go** dengan token di penyimpanan privat aplikasi (`@capacitor/preferences`); penanda target `NEXT_PUBLIC_BUILD_TARGET=native`; gerbang sesi `NativeGate` di perangkat | Android berjalan tanpa server di dalam APK, tetap dari **satu basis kode** yang sama dengan web |
@@ -980,11 +986,16 @@ Kerangka yang disarankan:
 | 27 | Tiga pilihan + satu jawaban sendiri | Setiap dari 10 pertanyaan perkenalan punya **tiga pilihan siap-pakai bernomor (1, 2, 3)** plus **satu kolom menulis jawaban sendiri**; pertanyaan terakhir bersifat opsional (boleh dilewati) | Pengisian tetap cepat untuk yang ingin langsung, tapi tidak memaksa pengguna memilih jawaban yang tidak mewakilinya |
 | 28 | Nama + tanggal lahir satu langkah | Nama panggilan dan tanggal lahir diisi **dalam satu panel**; keduanya **juga diminta di formulir daftar email & kata sandi**, sehingga pengguna manual dan pengguna Google **langsung masuk ke 10 pertanyaan** tanpa mengulang | Menghilangkan satu layar yang tidak perlu; `birth_date` & `name` ikut dikirim di respons autentikasi supaya klien tahu langkah mana yang sudah terisi |
 | 29 | Layar tunggu analisis yang menghibur | Saat AI bekerja, tampil **tahap pemrosesan yang sesuai alur nyata di server** (membaca jawaban → sifat → dimensi → rasi bintang → arketipe) dengan centang, **penghitung detik**, penjelasan bahwa prosesnya di server (bukan masalah sinyal), dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) | Analisis 5–20 detik mudah disalahartikan sebagai aplikasi menggantung atau sinyal buruk; tahap terakhir ditahan sampai server benar-benar menjawab |
-| 30 | Nama tampil = nama panggilan | Seluruh halaman menampilkan **`name`** (lewat `web/src/lib/identity.ts`), bukan `username`; `username` dibuat otomatis dari email saat mendaftar manual dan tetap bisa diubah bersama nama di halaman Pengaturan | `username` hasil bentukan email tidak enak dibaca; nama panggilan yang dipilih pengguna jauh lebih ramah |
+| 30 | Nama tampil = nama panggilan | Seluruh halaman menampilkan **`name`** (lewat `web/src/lib/identity.ts`), bukan `username`; `username` dibuat otomatis dari email saat mendaftar manual, dan **hanya `username` yang bebas diubah** di halaman Pengaturan — nama panggilan punya jalur berjatah sendiri (lihat #39) | `username` hasil bentukan email tidak enak dibaca; nama panggilan yang dipilih pengguna jauh lebih ramah |
 | 31 | Kurva XP & level | Level 1 mulai dari **0 XP**; naik ke level 2 butuh **1.000 XP**, dan **setiap kenaikan berikutnya bertambah 500 XP** (1.000 → 1.500 → 2.000 → …). Diterapkan sama di backend (`kebutuhanLevel`, `xpUntukLevel`, `levelForXP` di `helpers.go`) dan web (`xpNaikLevel`, `xpUntukLevel`, `levelForXP`, `levelProgress` di `utils.ts`), lengkap dengan keterangan di kartu level & sidebar | Agar kemajuan pemain **tidak terlalu cepat** — setiap level terasa seperti pencapaian, bukan angka yang lewat begitu saja |
 | 32 | Statistik awal maksimal 50 | Seluruh dimensi awal hasil perkenalan (`jiwa`, `raga`, `harta`, `ilmu`, `karma`) dijepit di rentang **5–50** (`clampDimensiAwal`) — berlaku untuk jalur AI maupun jalur cadangan; `dasarDimensiAwal = 35` dipilih supaya penambahan tertinggi (8 + 4 + 3) tepat berhenti di 50; aturan ini juga ditulis di prompt AI (`PromptOnboarding`) | Ini **statistik AWAL permainan**; sisanya harus diraih lewat misi supaya ada ruang bertumbuh dan tidak ada pemain yang sudah "penuh" sejak hari pertama |
 | 33 | Pagar waktu analisis perkenalan 90 detik | Seluruh proses analisis perkenalan dibungkus **`batasAnalisisOnboarding = 90 * time.Second`** (rantai cache → percobaan 1 → percobaan 2 → perhitungan bawaan). Apa pun keadaan penyedia AI, pengguna menerima hasil **paling lambat 90 detik** | Layar tunggu pernah teramati 62 detik; pengguna tidak boleh menunggu tanpa batas karena penyedia AI lambat atau sedang gangguan |
 | 34 | Tutorial dasar sekali seumur akun | Saat pertama kali membuka dasbor, pengguna ditawari **Ikuti tutorial** atau **Lewati saja**. Bila diikuti: layar diredupkan (empat lapis gelap), **hanya satu bagian yang bercahaya** dan **tombol lain tidak bisa diklik sama sekali**, dengan penjelasan berbentuk **balon percakapan gaya komik** di dekat bagian yang disorot (7 langkah: ringkasan → level → streak → dimensi → misi → menu → penutup). Ditandai selesai lewat `POST /me/tutorial` (kolom `arutha_user.tutorial_at`, flag `tutorial_done`); berlaku untuk "Selesai" maupun "Lewati" | Aplikasi ini punya banyak istilah (XP, streak, dimensi, arketipe); pemula butuh dipandu sekali dengan bahasa sederhana, tanpa bisa "salah klik" ke halaman lain di tengah tutorial |
+| 35 | Bukti misi **wajib**, gambar **opsional** | Bukti disimpan di `arutha_quest_log` (`proof`, `proof_image_url`, `proof_verdict`, `proof_feedback`). Catatan minimal **15 huruf** (maksimal 1000); gambar maksimal **5 MB** (JPG/PNG/WebP). Unggahan lewat `POST /uploads`, dibuka lewat `GET /uploads/{berkas}` yang **wajib login** | Catatan itulah yang benar-benar dibaca The Arbiter; gambar hanya penguat. Menyimpan gambar sebagai folder publik akan membocorkan bukti pribadi pengguna |
+| 36 | Tipe berkas gambar diperiksa dari **isinya** | `http.DetectContentType` membaca 512 byte pertama; nama berkas dari klien **diabaikan** dan diganti **UUID** acak. Nama yang diminta saat membuka gambar harus cocok pola `uuid.(jpg\|png\|webp)` | Nama dan header dari klien bisa dipalsukan; memeriksa isinya menutup penyamaran berkas berbahaya sekaligus menutup serangan keluar folder (*path traversal*) |
+| 37 | Bukti tidak sesuai → **misi ditolak** (bukan XP dipotong) | Server menjawab **422** beserta penjelasan The Arbiter, misi **tetap aktif**, dan panel bukti di antarmuka **tetap terbuka** dengan tulisan pengguna utuh supaya tinggal diperbaiki. Tampilan juga **tidak** mengubah status misi secara optimistis | Inilah inti permintaan pengguna: "sistem dapat dibohongi jika seperti itu". Menampilkan "selesai" untuk bukti yang ditolak — walau sesaat — persis kesan yang ingin dihindari |
+| 38 | Ganti nama panggilan **3 kali per 7 hari** | Batas ditegakkan **di server** dengan menghitung baris `arutha_name_change` pada **7 hari terakhir** (jendela berjalan), bukan penghitung yang direset tengah malam. Pergantian ke-4 dijawab **429** beserta `name_change.bisa_ganti_lagi_pada`. Sisa jatah ditampilkan di halaman Pengaturan dan ikut dikirim di `GET /me` | Jendela berjalan membuat jatah kembali **satu per satu** tepat 7 hari setelah tiap pemakaian, jadi tidak bisa "menabung" tiga pergantian di detik terakhir minggu |
+| 39 | Nama panggilan dipisah dari username | `PATCH /me` hanya mengubah **username**; nama panggilan punya jalur sendiri `POST /me/name`. Halaman Pengaturan dibagi jadi dua bagian: **Nama Panggilan** (berjatah) dan **Pegangan Akun** (bebas) | Menyatukan keduanya membuat batas 3 kali per minggu ikut mengunci username — padahal yang dibatasi hanya nama tampilan |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1148,5 +1159,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 | 1.1 | 14 Oktober 2026 | Tambah **Masuk dengan Google** (§13.1 #22), **alur perkenalan wajib** nama → tanggal lahir → 10 pertanyaan → rasi bintang & arketipe (#23), **data dunia di server** lewat `GET /codex` (#24), **analisis perkenalan tahan gagal** (#25), dan catatan warna arketipe di web (#26). Tabel `onboarding_answer` + kolom baru `arutha_user` masuk §8.2; §15.6 ditulis ulang sesuai hasil pembangunan; total **26 keputusan** terkunci |
 | 1.2 | 14 Oktober 2026 | **Tiga pilihan (1, 2, 3) + satu jawaban sendiri** di setiap pertanyaan perkenalan (#27); **nama panggilan & tanggal lahir jadi satu langkah** dan diminta juga di formulir daftar email & kata sandi sehingga pengguna manual **langsung ke pertanyaan** (#28); **layar tunggu analisis AI** dengan tahap pemrosesan bercentang, penghitung detik, dan slide FAQ (#29); **nama tampil = nama panggilan** di seluruh halaman (#30). `CreateUser` menyimpan nama & tanggal lahir, `UpdateProfile` mengubah nama + username, §15.6 diperbarui; total **30 keputusan** terkunci |
 | 1.3 | 14 Oktober 2026 | **Kurva XP & level baru** — 1.000 XP untuk level pertama, bertambah 500 setiap kenaikan berikutnya (#31); **statistik awal maksimal 50** (#32); **pagar waktu analisis perkenalan 90 detik** (#33); **tutorial dasar sekali seumur akun** dengan sorotan bercahaya, balon percakapan gaya komik, dan tombol lain yang terkunci (#34). Migrasi `000004_tutorial` menambah kolom `arutha_user.tutorial_at`; total **34 keputusan** terkunci |
+| 1.4 | 14 Oktober 2026 | **Bukti misi wajib, gambar opsional** — catatan minimal 15 huruf, gambar maksimal 5 MB dengan tipe diperiksa dari isinya (#35, #36); **bukti yang tidak sesuai misi membuat misi DITOLAK (422) dan tetap berjalan**, bukan sekadar memotong XP — perilaku `SetQuestXP` dihapus (#37, memperbarui #17); **ganti nama panggilan dibatasi 3 kali per 7 hari** dengan jendela berjalan (#38) dan **dipisah dari username** (#39, memperbarui #30). Migrasi `000005_bukti_dan_ganti_nama` menambah kolom bukti di `arutha_quest_log` + tabel `arutha_name_change`; §4 (aturan bukti misi), §8.2, dan §11.1 diperbarui; total **39 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

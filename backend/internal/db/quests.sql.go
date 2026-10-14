@@ -15,7 +15,7 @@ const claimQuest = `-- name: ClaimQuest :one
 UPDATE arutha_quest_log
 SET status = 'claimed'
 WHERE id = $1 AND user_id = $2 AND status = 'completed'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
 `
 
 type ClaimQuestParams struct {
@@ -37,24 +37,47 @@ func (q *Queries) ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQ
 		&i.Status,
 		&i.CompletedAt,
 		&i.CreatedAt,
+		&i.Proof,
+		&i.ProofImageUrl,
+		&i.ProofVerdict,
+		&i.ProofFeedback,
 	)
 	return i, err
 }
 
 const completeQuest = `-- name: CompleteQuest :one
 UPDATE arutha_quest_log
-SET status = 'completed', completed_at = now()
+SET status          = 'completed',
+    completed_at    = now(),
+    proof           = $3,
+    proof_image_url = $4,
+    proof_verdict   = $5,
+    proof_feedback  = $6
 WHERE id = $1 AND user_id = $2 AND status = 'active'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
 `
 
 type CompleteQuestParams struct {
-	ID     pgtype.UUID `json:"id"`
-	UserID pgtype.UUID `json:"user_id"`
+	ID            pgtype.UUID `json:"id"`
+	UserID        pgtype.UUID `json:"user_id"`
+	Proof         pgtype.Text `json:"proof"`
+	ProofImageUrl pgtype.Text `json:"proof_image_url"`
+	ProofVerdict  pgtype.Text `json:"proof_verdict"`
+	ProofFeedback pgtype.Text `json:"proof_feedback"`
 }
 
+// Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter
+// lebih dulu; bila catatannya tidak masuk akal, handler menolak permintaan
+// ini sehingga misi tetap aktif.
 func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (AruthaQuestLog, error) {
-	row := q.db.QueryRow(ctx, completeQuest, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, completeQuest,
+		arg.ID,
+		arg.UserID,
+		arg.Proof,
+		arg.ProofImageUrl,
+		arg.ProofVerdict,
+		arg.ProofFeedback,
+	)
 	var i AruthaQuestLog
 	err := row.Scan(
 		&i.ID,
@@ -67,6 +90,10 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 		&i.Status,
 		&i.CompletedAt,
 		&i.CreatedAt,
+		&i.Proof,
+		&i.ProofImageUrl,
+		&i.ProofVerdict,
+		&i.ProofFeedback,
 	)
 	return i, err
 }
@@ -74,7 +101,7 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 const createQuest = `-- name: CreateQuest :one
 INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
 `
 
 type CreateQuestParams struct {
@@ -107,12 +134,16 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 		&i.Status,
 		&i.CompletedAt,
 		&i.CreatedAt,
+		&i.Proof,
+		&i.ProofImageUrl,
+		&i.ProofVerdict,
+		&i.ProofFeedback,
 	)
 	return i, err
 }
 
 const getQuestByID = `-- name: GetQuestByID :one
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at FROM arutha_quest_log WHERE id = $1 AND user_id = $2
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log WHERE id = $1 AND user_id = $2
 `
 
 type GetQuestByIDParams struct {
@@ -134,12 +165,16 @@ func (q *Queries) GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (Aru
 		&i.Status,
 		&i.CompletedAt,
 		&i.CreatedAt,
+		&i.Proof,
+		&i.ProofImageUrl,
+		&i.ProofVerdict,
+		&i.ProofFeedback,
 	)
 	return i, err
 }
 
 const listQuestsByUser = `-- name: ListQuestsByUser :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
@@ -164,6 +199,10 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 			&i.Status,
 			&i.CompletedAt,
 			&i.CreatedAt,
+			&i.Proof,
+			&i.ProofImageUrl,
+			&i.ProofVerdict,
+			&i.ProofFeedback,
 		); err != nil {
 			return nil, err
 		}
@@ -176,7 +215,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 }
 
 const listQuestsByUserAndType = `-- name: ListQuestsByUserAndType :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log
 WHERE user_id = $1 AND type = $2
 ORDER BY created_at DESC
 `
@@ -206,6 +245,10 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 			&i.Status,
 			&i.CompletedAt,
 			&i.CreatedAt,
+			&i.Proof,
+			&i.ProofImageUrl,
+			&i.ProofVerdict,
+			&i.ProofFeedback,
 		); err != nil {
 			return nil, err
 		}
@@ -215,37 +258,4 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 		return nil, err
 	}
 	return items, nil
-}
-
-const setQuestXP = `-- name: SetQuestXP :one
-UPDATE arutha_quest_log
-SET xp_reward = $3
-WHERE id = $1 AND user_id = $2 AND status = 'active'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at
-`
-
-type SetQuestXPParams struct {
-	ID       pgtype.UUID `json:"id"`
-	UserID   pgtype.UUID `json:"user_id"`
-	XpReward int32       `json:"xp_reward"`
-}
-
-// Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
-// tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.
-func (q *Queries) SetQuestXP(ctx context.Context, arg SetQuestXPParams) (AruthaQuestLog, error) {
-	row := q.db.QueryRow(ctx, setQuestXP, arg.ID, arg.UserID, arg.XpReward)
-	var i AruthaQuestLog
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Title,
-		&i.Description,
-		&i.Type,
-		&i.Dimension,
-		&i.XpReward,
-		&i.Status,
-		&i.CompletedAt,
-		&i.CreatedAt,
-	)
-	return i, err
 }

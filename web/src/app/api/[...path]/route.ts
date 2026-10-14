@@ -18,17 +18,28 @@ type Ctx = { params: Promise<{ path: string[] }> };
  * dengan menyisipkan access token dari cookie httpOnly.
  * Bila backend menjawab 401, token diperbarui sekali lalu permintaan diulang —
  * sehingga pengguna tidak terlempar keluar saat token berumur pendek habis.
+ *
+ * Badan permintaan dan balasan diteruskan sesuai jenisnya: JSON sebagai teks,
+ * unggahan gambar sebagai data biner, dan balasan gambar apa adanya. Tanpa ini
+ * gambar bukti misi akan rusak saat melewati proxy.
  */
 async function handle(req: NextRequest, ctx: Ctx) {
   const { path } = await ctx.params;
   const target = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
-  const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.text();
+
+  const tipeMasuk = req.headers.get("content-type") ?? "";
+  const adaBadan = req.method !== "GET" && req.method !== "HEAD";
+  const body: BodyInit | undefined = !adaBadan
+    ? undefined
+    : tipeMasuk.includes("multipart/form-data")
+      ? await req.arrayBuffer()
+      : await req.text();
 
   const send = (token?: string) =>
     fetch(target, {
       method: req.method,
       headers: {
-        "Content-Type": "application/json",
+        ...(tipeMasuk ? { "Content-Type": tipeMasuk } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body,
@@ -55,11 +66,19 @@ async function handle(req: NextRequest, ctx: Ctx) {
     }
   }
 
-  const payload = res.status === 204 ? null : await res.json().catch(() => null);
-  const out =
-    res.status === 204
-      ? new NextResponse(null, { status: 204 })
-      : NextResponse.json(payload, { status: res.status });
+  const tipeBalasan = res.headers.get("content-type") ?? "";
+  let out: NextResponse;
+  if (res.status === 204) {
+    out = new NextResponse(null, { status: 204 });
+  } else if (tipeBalasan.includes("application/json")) {
+    const payload = await res.json().catch(() => null);
+    out = NextResponse.json(payload, { status: res.status });
+  } else {
+    out = new NextResponse(await res.arrayBuffer(), {
+      status: res.status,
+      headers: { "Content-Type": tipeBalasan || "application/octet-stream" },
+    });
+  }
 
   if (rotated) {
     out.cookies.set(ACCESS_COOKIE, rotated.access_token, cookieOptions(ACCESS_MAX_AGE));

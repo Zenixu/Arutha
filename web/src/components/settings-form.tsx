@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
 import { GLOSSARY } from "@/lib/terms";
+import type { Me } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
@@ -23,19 +24,50 @@ export function SettingsForm() {
   const [nama, setNama] = useState(me.data.name ?? "");
   const [username, setUsername] = useState(me.data.username);
   const [saving, setSaving] = useState(false);
+  const [savingNama, setSavingNama] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const dirty =
-    nama.trim() !== (me.data.name ?? "") || username.trim() !== me.data.username;
+  const kuotaNama = me.data.name_change;
+  const sisaGantiNama = kuotaNama?.sisa ?? 3;
+  const jatahNamaHabis = sisaGantiNama <= 0;
+  const namaBerubah = nama.trim() !== (me.data.name ?? "") && nama.trim().length >= 2;
+  const usernameBerubah = username.trim() !== me.data.username;
 
-  async function handleSave(event: FormEvent) {
+  /** Ganti nama panggilan — dijatah 3 kali per minggu oleh server. */
+  async function handleGantiNama(event: FormEvent) {
     event.preventDefault();
     const namaBaru = nama.trim();
-    const next = username.trim();
     if (namaBaru.length < 2) {
       push({ kind: "error", title: "Nama terlalu pendek", desc: "Minimal 2 karakter." });
       return;
     }
+
+    setSavingNama(true);
+    try {
+      const hasil = await api.gantiNama(namaBaru);
+      queryClient.setQueryData<Me>(meKey, (lama) =>
+        lama ? { ...lama, name: hasil.name, name_change: hasil.name_change } : lama,
+      );
+      queryClient.invalidateQueries({ queryKey: meKey });
+      push({
+        kind: "success",
+        title: "Nama panggilan diperbarui",
+        desc: `Sisa jatah ganti nama minggu ini: ${hasil.name_change.sisa} kali.`,
+      });
+    } catch (error) {
+      push({
+        kind: "error",
+        title: "Gagal mengganti nama",
+        desc: error instanceof ApiError ? error.message : "Coba lagi sebentar lagi.",
+      });
+    } finally {
+      setSavingNama(false);
+    }
+  }
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
+    const next = username.trim();
     if (next.length < 3) {
       push({ kind: "error", title: "Username terlalu pendek", desc: "Minimal 3 karakter." });
       return;
@@ -43,9 +75,9 @@ export function SettingsForm() {
 
     setSaving(true);
     try {
-      await api.updateMe({ name: namaBaru, username: next });
+      await api.updateMe({ username: next });
       queryClient.invalidateQueries({ queryKey: meKey });
-      push({ kind: "success", title: "Profil tersimpan", desc: "Nama karaktermu berhasil diperbarui." });
+      push({ kind: "success", title: "Profil tersimpan", desc: "Username akunmu berhasil diperbarui." });
     } catch (error) {
       push({
         kind: "error",
@@ -72,24 +104,61 @@ export function SettingsForm() {
   return (
     <div className="space-y-5">
       <section className="panel p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-white">Profil Karakter</h2>
-        <p className="mt-1 text-xs text-mist">Nama ini tampil di seluruh halaman Arutha.</p>
+        <h2 className="text-sm font-semibold text-white">Nama Panggilan</h2>
+        <p className="mt-1 text-xs text-mist">
+          Nama ini tampil di seluruh halaman Arutha. Ganti nama dibatasi{" "}
+          <span className="font-semibold text-white">
+            {kuotaNama?.maks ?? 3} kali per minggu
+          </span>{" "}
+          agar identitas karaktermu tetap konsisten.
+        </p>
 
-        <form onSubmit={handleSave} className="mt-4 space-y-3">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-void2/50 px-3.5 py-2.5">
+          <span className="text-xs text-mist">Sisa jatah minggu ini</span>
+          <span
+            className={`ml-auto text-sm font-bold ${jatahNamaHabis ? "text-rose-300" : "text-aurum"}`}
+          >
+            {sisaGantiNama} dari {kuotaNama?.maks ?? 3}
+          </span>
+        </div>
+
+        <form onSubmit={handleGantiNama} className="mt-4 space-y-3">
           <Input
             label="Nama panggilan"
             value={nama}
             maxLength={60}
             onChange={(e) => setNama(e.target.value)}
-            hint="Nama ini yang tampil di seluruh halaman Arutha."
+            hint={
+              jatahNamaHabis
+                ? "Jatah ganti nama minggu ini sudah habis. Jatah kembali satu per satu mulai 7 hari setelah tiap pergantian."
+                : "Minimal 2 karakter. Jatah kembali satu per satu, 7 hari setelah tiap pergantian."
+            }
           />
+          <Button
+            type="submit"
+            loading={savingNama}
+            disabled={!namaBerubah || jatahNamaHabis}
+          >
+            <Check className="h-4 w-4" />
+            Ganti nama
+          </Button>
+        </form>
+      </section>
+
+      <section className="panel p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-white">Pegangan Akun</h2>
+        <p className="mt-1 text-xs text-mist">
+          Username dipakai untuk mengenali akunmu. Bagian ini tidak dibatasi.
+        </p>
+
+        <form onSubmit={handleSave} className="mt-4 space-y-3">
           <Input
             label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            hint="Pegangan unik akunmu, minimal 3 karakter."
+            hint="Pegangan unik akunmu, 3–30 karakter."
           />
-          <Button type="submit" loading={saving} disabled={!dirty}>
+          <Button type="submit" loading={saving} disabled={!usernameBerubah}>
             <Check className="h-4 w-4" />
             Simpan
           </Button>

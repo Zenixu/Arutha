@@ -10,8 +10,10 @@ SELECT * FROM arutha_user WHERE email = $1;
 SELECT * FROM arutha_user WHERE id = $1;
 
 -- name: UpdateProfile :one
+-- Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
+-- (SetUserName) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 UPDATE arutha_user
-SET username = $2, name = $3, updated_at = now()
+SET username = $2, updated_at = now()
 WHERE id = $1
 RETURNING *;
 

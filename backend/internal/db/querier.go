@@ -14,6 +14,9 @@ type Querier interface {
 	AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error)
 	ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQuestLog, error)
 	CompleteOnboarding(ctx context.Context, arg CompleteOnboardingParams) (AruthaUser, error)
+	// Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter
+	// lebih dulu; bila catatannya tidak masuk akal, handler menolak permintaan
+	// ini sehingga misi tetap aktif.
 	CompleteQuest(ctx context.Context, arg CompleteQuestParams) (AruthaQuestLog, error)
 	CountActiveQuests(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
@@ -22,6 +25,7 @@ type Querier interface {
 	// Pengguna yang masuk lewat Google tidak punya kata sandi (password_hash NULL).
 	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (AruthaUser, error)
 	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
+	CreateNameChange(ctx context.Context, arg CreateNameChangeParams) (AruthaNameChange, error)
 	// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
 	// ditampilkan ulang di halaman profil.
 	CreateOnboardingAnswer(ctx context.Context, arg CreateOnboardingAnswerParams) (OnboardingAnswer, error)
@@ -45,6 +49,9 @@ type Querier interface {
 	LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) (AruthaUser, error)
 	ListChatLogs(ctx context.Context, arg ListChatLogsParams) ([]ChatLog, error)
 	ListMoodEntries(ctx context.Context, arg ListMoodEntriesParams) ([]AruthaMoodJournal, error)
+	// Riwayat ganti nama dalam jendela waktu tertentu, dari yang paling lama.
+	// Dipakai untuk menghitung sisa kuota mingguan dan kapan kuota kembali penuh.
+	ListNameChangesSince(ctx context.Context, arg ListNameChangesSinceParams) ([]pgtype.Timestamptz, error)
 	ListOnboardingAnswers(ctx context.Context, userID pgtype.UUID) ([]OnboardingAnswer, error)
 	ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]AruthaQuestLog, error)
 	ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByUserAndTypeParams) ([]AruthaQuestLog, error)
@@ -55,11 +62,13 @@ type Querier interface {
 	// Mengisi arketipe (hasil analisis onboarding) dan rasi bintang (dari tanggal lahir).
 	SetCharacterIdentity(ctx context.Context, arg SetCharacterIdentityParams) (CharacterProfile, error)
 	SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error)
-	// Dipakai saat AI menilai bukti misi kurang meyakinkan: misi tetap selesai,
-	// tetapi hadiah XP dikurangi (bukan ditolak) agar pengguna tidak pernah terhambat.
-	SetQuestXP(ctx context.Context, arg SetQuestXPParams) (AruthaQuestLog, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
+	// Mengubah nama panggilan. Batas 3 kali per 7 hari ditegakkan di handler,
+	// bukan di sini, supaya pesan ke pengguna bisa menjelaskan sisa kuotanya.
+	SetUserName(ctx context.Context, arg SetUserNameParams) (AruthaUser, error)
 	UpdateCharacterStats(ctx context.Context, arg UpdateCharacterStatsParams) (CharacterProfile, error)
+	// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
+	// (SetUserName) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
 }

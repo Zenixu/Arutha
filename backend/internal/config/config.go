@@ -19,7 +19,9 @@ type Config struct {
 	// GoogleClientID adalah OAuth Client ID dari Google Cloud Console.
 	// Nilainya publik (memang tampil di browser) — bukan rahasia.
 	GoogleClientID string
-	AI             AIConfig
+	// UploadDir adalah folder penyimpanan gambar bukti misi.
+	UploadDir string
+	AI        AIConfig
 }
 
 // AIConfig mengatur mesin AI multi-penyedia (PRD §4).
@@ -68,6 +70,7 @@ func Load() Config {
 		RefreshTTL:     getdur("JWT_REFRESH_TTL", 720*time.Hour),
 		CORSOrigins:    splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
 		GoogleClientID: getenv("GOOGLE_CLIENT_ID", ""),
+		UploadDir:      getenv("UPLOAD_DIR", "./uploads"),
 		AI: AIConfig{
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),

@@ -1,11 +1,22 @@
 package handlers
 
 import (
+	"errors"
+
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
+
+// isUniqueViolation menandai galat pelanggaran keunikan dari Postgres (kode
+// 23505), misalnya saat username sudah dipakai akun lain. Dipakai untuk
+// membalas 409 dengan pesan yang jelas, bukan 500.
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
 
 // currentUserID mengambil id pengguna dari konteks (diisi middleware auth).
 func currentUserID(c *fiber.Ctx) (pgtype.UUID, error) {

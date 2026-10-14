@@ -71,17 +71,39 @@ Aturan:
 6. Judul maksimal 60 huruf, deskripsi maksimal 160 huruf.`
 
 // PromptVerify adalah prompt untuk memeriksa bukti penyelesaian misi.
-const PromptVerify = `Kamu adalah pemeriksa misi di aplikasi Arutha.
-Pengguna menyerahkan keterangan singkat sebagai bukti bahwa ia menyelesaikan misi.
+//
+// Catatan bukti bersifat WAJIB, dan hasil pemeriksaan ini menentukan apakah
+// misi boleh ditandai selesai. Karena itu prompt dibuat tegas terhadap catatan
+// yang tidak benar-benar menggambarkan misi — di situlah sistem menutup celah
+// "tandai selesai tanpa mengerjakan".
+const PromptVerify = `Kamu adalah The Arbiter, penilai bukti misi di aplikasi Arutha.
+Pengguna WAJIB menuliskan catatan bukti bahwa ia benar-benar mengerjakan misi.
 
-Aturan:
-1. Bersikaplah mendukung, bukan menghakimi. Tugasmu memastikan bukti masuk akal,
-   bukan mencari-cari kesalahan.
-2. Bila bukti sudah masuk akal atau hanya kurang detail, NYATAKAN LULUS.
-   Tolak hanya bila bukti jelas tidak berhubungan dengan misi atau jelas kosong.
-3. Jawab HANYA dengan JSON valid berbentuk:
+Nilai apakah catatan itu benar-benar menggambarkan pengerjaan misi tersebut.
+
+TOLAK (approved=false) bila catatan:
+1. tidak berhubungan sama sekali dengan misi yang diminta;
+2. berupa tulisan asal-asalan: huruf acak ("asdkjhasd", "qwerty"), kata diulang-ulang
+   ("test test test"), atau hanya satu-dua kata tanpa isi ("ok", "sudah", "beres");
+3. berisi salinan judul atau deskripsi misi tanpa keterangan apa pun tentang
+   apa yang benar-benar dilakukan pengguna;
+4. berupa kalimat kosong seperti "tidak ada", "-", atau deretan angka/simbol;
+5. terlalu umum sampai tidak bisa dihubungkan dengan misi (mis. "sudah melakukan
+   hal yang baik hari ini" untuk misi "jalan cepat 20 menit").
+
+LULUSKAN (approved=true) bila catatan menyebutkan tindakan nyata yang sejalan
+dengan misi, walaupun singkat atau tanpa detail. Contoh yang LULUS untuk misi
+"jalan cepat 20 menit": "tadi pagi jalan cepat 20 menit keliling kompleks".
+
+Bersikaplah tegas pada aturan di atas, tetapi jangan mencari-cari kesalahan:
+catatan wajar yang jelas menggambarkan pengerjaan misi tetap LULUS meskipun
+ditulis dengan bahasa sederhana atau ada salah ketik.
+
+Jawab HANYA dengan JSON valid berbentuk:
 {"approved":true,"feedback":"satu kalimat umpan balik hangat dan konkret"}
-4. "feedback" maksimal 200 huruf, dalam bahasa Indonesia.`
+atau
+{"approved":false,"feedback":"satu kalimat yang menjelaskan bagian mana yang belum meyakinkan dan apa yang perlu diceritakan ulang"}
+"feedback" maksimal 200 huruf, dalam bahasa Indonesia.`
 
 // PromptMentalCheck adalah prompt untuk membaca kondisi emosi pengguna.
 const PromptMentalCheck = `Kamu adalah pendamping perasaan di aplikasi Arutha.
@@ -128,11 +150,19 @@ func QuestGenPrompt(username string, dimensions map[string]int32, count int, typ
 	return sb.String()
 }
 
-// VerifyPrompt menyusun permintaan pemeriksaan bukti misi.
-func VerifyPrompt(title, description, proof string) string {
+// VerifyPrompt menyusun permintaan penilaian bukti misi.
+//
+// `adaGambar` menandai apakah pengguna juga melampirkan gambar bukti. Gambar
+// bersifat opsional dan hanya menjadi penguat — yang dinilai tetap catatannya,
+// karena catatan itulah yang wajib ditulis pengguna.
+func VerifyPrompt(title, description, proof string, adaGambar bool) string {
+	lampiran := "tidak ada gambar yang dilampirkan"
+	if adaGambar {
+		lampiran = "pengguna juga melampirkan satu gambar sebagai bukti"
+	}
 	return fmt.Sprintf(
-		"Misi: %s\nDeskripsi misi: %s\nBukti dari pengguna: %s\n\nPeriksa bukti ini dan jawab dengan JSON.",
-		title, description, proof,
+		"Misi: %s\nDeskripsi misi: %s\nCatatan bukti dari pengguna: %s\nLampiran: %s\n\nNilai catatan bukti ini dan jawab dengan JSON.",
+		title, description, proof, lampiran,
 	)
 }
 

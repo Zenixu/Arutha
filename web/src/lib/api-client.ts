@@ -12,6 +12,7 @@ import type {
   CompleteQuestResult,
   Me,
   MentalCheck,
+  NameChangeQuota,
   OnboardingAnswer,
   OnboardingQuestions,
   OnboardingResult,
@@ -200,19 +201,71 @@ export const api = {
   selesaikanTutorial: () =>
     request<{ tutorial_done: boolean }>("/me/tutorial", { method: "POST" }),
 
-  updateMe: (body: { name: string; username: string }) =>
+  /**
+   * Ubah pegangan (username) akun.
+   *
+   * Nama panggilan tidak diubah lewat sini — jumlah pergantiannya dibatasi
+   * 3 kali per 7 hari, jadi ia punya jalur sendiri: `gantiNama`.
+   */
+  updateMe: (body: { username: string }) =>
     request<{ id: string; name: string; username: string }>("/me", {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
 
+  /** Ganti nama panggilan (batas 3 kali per 7 hari, ditegakkan di server). */
+  gantiNama: (name: string) =>
+    request<{ name: string; name_change: NameChangeQuota; message: string }>("/me/name", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+
+  /**
+   * Unggah satu gambar bukti misi (opsional).
+   *
+   * `Content-Type` sengaja tidak diisi manual: browser yang menuliskannya
+   * lengkap dengan batas multipart. Menyetelnya sendiri membuat berkasnya
+   * tidak terbaca di server.
+   */
+  unggahGambar: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+
+    const headers: Record<string, string> = {};
+    if (NATIVE) {
+      const token = await ambilAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await fetch(NATIVE ? `${NATIVE_API_URL}/uploads` : "/api/uploads", {
+      method: "POST",
+      headers,
+      body: form,
+      credentials: NATIVE ? "omit" : "same-origin",
+    });
+    const data = (await res.json().catch(() => null)) as
+      | { url?: string; error?: string }
+      | null;
+    if (!res.ok || !data?.url) {
+      throw new ApiError(res.status, data?.error ?? "Gagal mengunggah gambar.");
+    }
+    return { url: data.url };
+  },
+
   quests: (type?: QuestType) =>
     request<{ quests: Quest[] | null }>(`/quests${type ? `?type=${type}` : ""}`),
 
-  completeQuest: (id: string, proof?: string) =>
+  /**
+   * Selesaikan misi dengan bukti pengerjaan.
+   *
+   * Catatan (`proof`) wajib diisi. Bila The Arbiter menilai catatannya tidak
+   * menggambarkan misi, server menjawab 422 dan misi tetap berjalan — pesan
+   * penolakannya diambil dari galat agar bisa ditampilkan apa adanya.
+   */
+  completeQuest: (id: string, proof: string, proofImageUrl?: string) =>
     request<CompleteQuestResult>(`/quests/${id}/complete`, {
       method: "POST",
-      body: JSON.stringify({ proof: proof ?? "" }),
+      body: JSON.stringify({ proof, proof_image_url: proofImageUrl ?? "" }),
     }),
 
   /** Minta AI menyusun misi baru sesuai kondisi karakter. */

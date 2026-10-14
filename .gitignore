@@ -8,6 +8,10 @@ backend/bin/
 *.exe
 *.test
 
+# gambar bukti misi (unggahan pengguna, bukan bagian dari kode)
+uploads/
+backend/uploads/
+
 # Node / Next.js
 node_modules/
 .next/

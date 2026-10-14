@@ -51,17 +51,29 @@ type AruthaMoodJournal struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type AruthaNameChange struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	OldName   pgtype.Text        `json:"old_name"`
+	NewName   string             `json:"new_name"`
+	ChangedAt pgtype.Timestamptz `json:"changed_at"`
+}
+
 type AruthaQuestLog struct {
-	ID          pgtype.UUID        `json:"id"`
-	UserID      pgtype.UUID        `json:"user_id"`
-	Title       string             `json:"title"`
-	Description pgtype.Text        `json:"description"`
-	Type        string             `json:"type"`
-	Dimension   pgtype.Text        `json:"dimension"`
-	XpReward    int32              `json:"xp_reward"`
-	Status      string             `json:"status"`
-	CompletedAt pgtype.Timestamptz `json:"completed_at"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ID            pgtype.UUID        `json:"id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	Title         string             `json:"title"`
+	Description   pgtype.Text        `json:"description"`
+	Type          string             `json:"type"`
+	Dimension     pgtype.Text        `json:"dimension"`
+	XpReward      int32              `json:"xp_reward"`
+	Status        string             `json:"status"`
+	CompletedAt   pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	Proof         pgtype.Text        `json:"proof"`
+	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
+	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
+	ProofFeedback pgtype.Text        `json:"proof_feedback"`
 }
 
 type AruthaUser struct {

@@ -142,6 +142,26 @@ Saat pertama kali membuka dasbor, pengguna ditawari **Ikuti tutorial** atau **Le
 
 > **Kurva XP & level:** level 1 mulai dari 0 XP; naik ke level 2 butuh **1.000 XP**, lalu **setiap level berikutnya bertambah 500 XP**. Aturan ini sama persis di backend Go (`kebutuhanLevel`, `xpUntukLevel`) dan di web (`xpNaikLevel`, `xpUntukLevel`).
 
+### Bukti misi (wajib) & gambar (opsional)
+Misi **tidak bisa ditandai selesai tanpa dikerjakan**. Saat menekan **Kerjakan & kirim bukti**, pengguna mengisi:
+
+- **Catatan bukti — WAJIB** (15–1.000 karakter): apa yang benar-benar dikerjakan.
+- **Gambar bukti — OPSIONAL** (maks **5 MB**, JPG/PNG/WebP).
+
+Setelah dikirim, **The Arbiter** (AI) menilai catatannya:
+
+- **Sesuai misi** → misi selesai dengan **XP penuh** + pujian singkat.
+- **Tidak sesuai** (huruf acak, kata diulang, hanya menyalin judul misi, atau tidak berhubungan) → misi **DITOLAK (422) dan tetap berjalan**; panel bukti tetap terbuka dengan tulisan pengguna utuh supaya tinggal diperbaiki. Status misi **tidak pernah** berubah secara optimistis di layar.
+- **AI tidak terjangkau** → misi selesai dengan **XP penuh** (kegagalan layanan kami tidak boleh menghambat pengguna).
+
+Gambar bukti disimpan di server (`UPLOAD_DIR`, default `./uploads`, **tidak** masuk git): tipe berkasnya diperiksa dari **isinya** (`http.DetectContentType`), namanya diganti **UUID** acak, dan hanya bisa dibuka oleh pengguna yang sudah masuk lewat `GET /uploads/{berkas}` — bukan folder publik.
+
+### Ganti nama panggilan (3× per minggu)
+Di halaman **Pengaturan** ada dua bagian:
+
+- **Nama Panggilan** — dibatasi **3 kali per 7 hari**. Batas ditegakkan **di server** dengan menghitung riwayat `arutha_name_change` pada 7 hari terakhir (jendela berjalan), jadi jatah kembali **satu per satu** tepat 7 hari setelah tiap pemakaian. Sisa jatah tampil di halaman ini dan ikut dikirim di `GET /me` (`name_change`); pergantian ke-4 dijawab **429**.
+- **Pegangan Akun** — username (bebas diubah, lewat `PATCH /me`).
+
 ### Aplikasi Android
 Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
 dibungkus Capacitor menjadi APK. Karena di dalam APK tidak ada server, aplikasi
@@ -198,8 +218,8 @@ ada di server — aplikasi tidak pernah memegangnya.
       (Gemini + OpenRouter, masing-masing 4 kunci dirotasi) → **fallback Grok lewat 9router**,
       *circuit breaker*, cache dua lapis (memori + tabel `ai_cache`), dan jawaban cadangan
       bawaan. Fitur: **obrolan The Arbiter / Soul Guard**, **cek kondisi emosi**, **pembuatan
-      misi oleh AI**, serta **verifikasi bukti misi** (AI menilai, tapi misi tetap selesai —
-      hanya XP yang disesuaikan). Sudah terhubung sampai antarmuka web di halaman
+      misi oleh AI**, serta **penilaian bukti misi oleh The Arbiter** (lihat bagian *Bukti
+      misi* di bawah). Sudah terhubung sampai antarmuka web di halaman
       **`/companion`**. Lolos `gofmt`, `go vet`, `go test`, dan uji end-to-end (HTTP + peramban).
 - [x] **Fase 3+ — Masuk dengan Google & Perkenalan**: tombol **Google Identity Services**
       resmi di halaman masuk/daftar (hanya web; Android memakai email & kata sandi), ID token
@@ -222,6 +242,14 @@ ada di server — aplikasi tidak pernah memegangnya.
       di dasbor (opsi *Ikuti* / *Lewati*; saat diikuti layar diredupkan, hanya satu bagian
       bercahaya, tombol lain tidak bisa diklik, penjelasan berupa **balon percakapan gaya
       komik**). Terbukti end-to-end lewat peramban.
+- [x] **Bukti misi wajib + gambar opsional + ganti nama berjatah**: misi **tidak bisa
+      ditandai selesai tanpa catatan bukti** (minimal 15 huruf) — **The Arbiter menilai
+      catatannya**, dan catatan asal-asalan (huruf acak, kata diulang, hanya menyalin judul
+      misi) membuat misi **ditolak (422) dan tetap berjalan**, sehingga sistem tidak bisa
+      dibohongi dengan satu klik. Gambar bukti **opsional** (maks 5 MB, tipe diperiksa dari
+      isinya, nama acak, hanya bisa dibuka pemiliknya). Di halaman **Pengaturan** ada bagian
+      **Nama Panggilan** dengan batas **3 kali per 7 hari** (jendela berjalan, ditegakkan di
+      server) dan bagian **Pegangan Akun** untuk username yang bebas diubah.
 - [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
 - [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
       diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
@@ -238,10 +266,10 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
-| `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI" |
+| `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi, keadaan mesin AI |
 | `/profile` | Karakter: radar lima dimensi + grafik perkembangan |
-| `/settings` | Ubah profil, informasi akun, kamus istilah |
+| `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah |
 
 ### Endpoint API
 | Method | Path | Auth |
@@ -257,7 +285,10 @@ ada di server — aplikasi tidak pernah memegangnya.
 | GET | `/codex` | — |
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
+| POST | `/me/name` | Bearer |
 | POST | `/me/tutorial` | Bearer |
+| POST | `/uploads` | Bearer |
+| GET | `/uploads/{berkas}` | Bearer |
 | GET | `/quests?type=daily\|weekly\|monthly\|special` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |
 | POST | `/quests/{id}/claim` | Bearer |

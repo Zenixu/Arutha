@@ -27,6 +27,17 @@ export interface User {
   onboarded?: boolean;
   /** `false` = tutorial dasar belum pernah dijalani/dilewati di akun ini. */
   tutorial_done?: boolean;
+  /** Sisa jatah ganti nama panggilan (3 kali per 7 hari). */
+  name_change?: NameChangeQuota;
+}
+
+/** Sisa jatah ganti nama panggilan dalam jendela 7 hari. */
+export interface NameChangeQuota {
+  maks: number;
+  terpakai: number;
+  sisa: number;
+  /** Waktu (ISO) jatah mulai kembali, hanya ada bila jatah sudah habis. */
+  bisa_ganti_lagi_pada?: string;
 }
 
 /** Satu rasi bintang (12 tanda) — dikirim server, tidak digandakan di klien. */
@@ -136,6 +147,14 @@ export interface Quest {
   status: QuestStatus;
   completed_at: string | null;
   created_at: string;
+  /** Catatan bukti pengerjaan (wajib diisi saat menyelesaikan misi). */
+  proof: string | null;
+  /** Alamat gambar bukti (opsional), mis. `/uploads/<uuid>.jpg`. */
+  proof_image_url: string | null;
+  /** Hasil penilaian bukti: `approved` bila diterima The Arbiter. */
+  proof_verdict: string | null;
+  /** Umpan balik The Arbiter atas bukti yang dikirim. */
+  proof_feedback: string | null;
 }
 
 export interface StatHistoryEntry {
@@ -243,12 +262,13 @@ export interface AiStatus {
   cache?: { entri: number; tepat: number; luput: number; masa_berlaku: string };
 }
 
-/** Penilaian AI atas bukti misi. */
+/** Penilaian The Arbiter atas bukti misi. */
 export interface QuestVerdict {
   approved: boolean;
   feedback: string;
   provider: string;
-  xp_penuh: boolean;
+  /** Siapa yang menilai: `ai` atau `bawaan` (mesin AI sedang tidak terjangkau). */
+  sumber: string;
 }
 
 /** Respons POST /quests/{id}/complete. */

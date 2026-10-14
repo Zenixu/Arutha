@@ -48,6 +48,9 @@ func main() {
 		AppName:               "Arutha API",
 		DisableStartupMessage: true,
 		ErrorHandler:          errorHandler,
+		// Cukup untuk satu gambar bukti (batas 5 MB di handler) beserta bagian
+		// multipart-nya, tetapi tetap membatasi permintaan yang keterlaluan.
+		BodyLimit: 6 << 20, // 6 MB
 	})
 
 	app.Use(recover.New())
@@ -71,7 +74,10 @@ func main() {
 	api := app.Group("/", middleware.RequireAuth(cfg.JWTSecret))
 	api.Get("/me", h.Me)
 	api.Patch("/me", h.UpdateMe)
+	api.Post("/me/name", h.GantiNama)
 	api.Post("/me/tutorial", h.TutorialDone)
+	api.Post("/uploads", h.UnggahGambar)
+	api.Get("/uploads/:file", h.AmbilGambar)
 	api.Post("/auth/logout", h.Logout)
 	api.Post("/onboarding/questions", h.OnboardingQuestions)
 	api.Post("/onboarding/analyze", h.OnboardingAnalyze)

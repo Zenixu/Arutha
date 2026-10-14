@@ -114,7 +114,9 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
               <QuestCard
                 key={quest.id}
                 quest={quest}
-                onComplete={(id, proof) => complete.mutate({ id, proof })}
+                onComplete={(id, proof, proofImageUrl) =>
+                  complete.mutateAsync({ id, proof, proofImageUrl })
+                }
                 onClaim={claim.mutate}
                 completing={complete.isPending && complete.variables?.id === quest.id}
                 claiming={claim.isPending && claim.variables === quest.id}

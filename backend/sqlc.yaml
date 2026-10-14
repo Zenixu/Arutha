@@ -5,6 +5,7 @@ sql:
       - "migrations/000001_init.up.sql"
       - "migrations/000003_onboarding_google.up.sql"
       - "migrations/000004_tutorial.up.sql"
+      - "migrations/000005_bukti_dan_ganti_nama.up.sql"
     queries: "queries"
     gen:
       go:

@@ -1,12 +1,25 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Gift, Send, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { Check, Gift, ImagePlus, Send, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { api, ApiError } from "@/lib/api-client";
+import { NATIVE, NATIVE_API_URL } from "@/lib/platform";
 import type { Quest } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { DimensionBadge, QuestTypeBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
+
+/** Panjang catatan bukti paling sedikit — sama dengan batas di server. */
+const MIN_BUKTI = 15;
+
+/** Ukuran gambar bukti paling besar — sama dengan batas di server (5 MB). */
+const MAKS_GAMBAR = 5 * 1024 * 1024;
+
+/** Alamat gambar bukti yang bisa dibuka peramban. */
+function alamatGambar(path: string) {
+  return NATIVE ? `${NATIVE_API_URL}${path}` : `/api${path}`;
+}
 
 export function QuestCard({
   quest,
@@ -16,19 +29,76 @@ export function QuestCard({
   claiming = false,
 }: {
   quest: Quest;
-  onComplete?: (id: string, proof?: string) => void;
+  /** Mengirim bukti. Panel bukti hanya menutup bila janji ini tidak gagal. */
+  onComplete?: (id: string, proof: string, proofImageUrl?: string) => Promise<unknown>;
   onClaim?: (id: string) => void;
   completing?: boolean;
   claiming?: boolean;
 }) {
   const [buktiTerbuka, setBuktiTerbuka] = useState(false);
   const [bukti, setBukti] = useState("");
+  const [gambar, setGambar] = useState<File | null>(null);
+  const [mengirim, setMengirim] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
 
-  function kirim(proof?: string) {
-    onComplete?.(quest.id, proof);
+  const cukup = bukti.trim().length >= MIN_BUKTI;
+
+  // Alamat pratinjau diturunkan dari berkasnya, bukan disimpan sebagai state.
+  const pratinjau = useMemo(() => (gambar ? URL.createObjectURL(gambar) : null), [gambar]);
+
+  // Alamat pratinjau dilepas setiap gambar berganti atau kartu dilepas, supaya
+  // peramban tidak menahan berkas yang sudah tidak dipakai.
+  useEffect(() => {
+    return () => {
+      if (pratinjau) URL.revokeObjectURL(pratinjau);
+    };
+  }, [pratinjau]);
+
+  function tutup() {
     setBuktiTerbuka(false);
     setBukti("");
+    setGambar(null);
+    setGalat(null);
   }
+
+  function pilihGambar(berkas: File | null) {
+    if (!berkas) return;
+    if (berkas.size > MAKS_GAMBAR) {
+      setGalat("Ukuran gambar maksimal 5 MB.");
+      return;
+    }
+    setGalat(null);
+    setGambar(berkas);
+  }
+
+  /**
+   * Kirim bukti pengerjaan.
+   *
+   * Gambar diunggah lebih dulu, baru misinya diselesaikan. Bila The Arbiter
+   * menilai catatannya tidak menggambarkan misi, misi tetap berjalan dan
+   * catatannya tidak hilang — pengguna tinggal memperbaiki tulisannya.
+   */
+  async function kirim() {
+    if (!cukup || !onComplete) return;
+    setGalat(null);
+    setMengirim(true);
+    try {
+      let alamat: string | undefined;
+      if (gambar) {
+        alamat = (await api.unggahGambar(gambar)).url;
+      }
+      await onComplete(quest.id, bukti.trim(), alamat);
+      tutup();
+    } catch (e) {
+      setGalat(
+        e instanceof ApiError ? e.message : "Gagal mengirim bukti. Coba lagi sebentar lagi.",
+      );
+    } finally {
+      setMengirim(false);
+    }
+  }
+
+  const sudahSelesai = quest.status !== "active";
 
   return (
     <motion.article
@@ -68,46 +138,134 @@ export function QuestCard({
             transition={{ duration: 0.22 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 rounded-xl border border-arcana/30 bg-arcana/5 p-3">
+            <div className="space-y-3 rounded-xl border border-arcana/30 bg-arcana/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
                 <Sparkles className="h-3.5 w-3.5" />
-                Ceritakan bukti pengerjaanmu — The Arbiter menilainya
+                Bukti pengerjaan — The Arbiter menilainya
               </p>
-              <textarea
-                value={bukti}
-                onChange={(e) => setBukti(e.target.value)}
-                rows={3}
-                maxLength={1000}
-                autoFocus
-                placeholder="Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
-                className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
-              />
-              <p className="text-[11px] text-mist">
-                Kerjakan misinya dulu di dunia nyata, baru tulis buktinya di sini. Bila kamu sudah
-                mengerjakannya tetapi belum sempat menulis bukti, tekan{" "}
-                <span className="font-semibold text-mist">Selesaikan tanpa bukti</span>.
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor={`bukti-${quest.id}`}
+                  className="block text-xs font-semibold text-white"
+                >
+                  Catatan bukti <span className="text-arcana">(wajib)</span>
+                </label>
+                <textarea
+                  id={`bukti-${quest.id}`}
+                  value={bukti}
+                  onChange={(e) => {
+                    setBukti(e.target.value);
+                    setGalat(null);
+                  }}
+                  rows={3}
+                  maxLength={1000}
+                  autoFocus
+                  placeholder="Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
+                  className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
+                />
+                <p className="text-[11px] text-mist">
+                  {cukup
+                    ? "Tulis apa yang benar-benar kamu kerjakan, bukan sekadar menyalin judul misinya."
+                    : `Ceritakan pengerjaanmu minimal ${MIN_BUKTI} huruf (${bukti.trim().length}/${MIN_BUKTI}).`}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-white">
+                  Gambar bukti <span className="font-normal text-mist">(opsional)</span>
+                </span>
+
+                {pratinjau ? (
+                  <div className="flex items-center gap-3 rounded-lg border border-line bg-surface2/40 p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={pratinjau}
+                      alt="Pratinjau gambar bukti"
+                      className="h-14 w-14 rounded-md object-cover"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs text-mist">{gambar?.name}</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label="Hapus gambar"
+                      onClick={() => setGambar(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor={`gambar-${quest.id}`}
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface2/30 px-3 py-2.5 text-xs text-mist transition hover:border-arcana/50 hover:text-white"
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    Tambahkan gambar (JPG, PNG, atau WebP — maks 5 MB)
+                  </label>
+                )}
+
+                <input
+                  id={`gambar-${quest.id}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => pilihGambar(e.target.files?.[0] ?? null)}
+                />
+              </div>
+
+              {galat ? (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-xs leading-relaxed text-rose-200"
+                >
+                  {galat}
+                </p>
+              ) : null}
+
+              <p className="text-[11px] leading-relaxed text-mist">
+                Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai
+                dengan misinya.
               </p>
             </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
+      {sudahSelesai && (quest.proof || quest.proof_feedback) ? (
+        <div className="space-y-2 rounded-xl border border-line bg-surface2/40 p-3">
+          {quest.proof ? (
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold text-white">Bukti yang kamu kirim</p>
+              <p className="text-xs leading-relaxed text-mist">{quest.proof}</p>
+            </div>
+          ) : null}
+
+          {quest.proof_image_url && !NATIVE ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={alamatGambar(quest.proof_image_url)}
+              alt="Gambar bukti pengerjaan"
+              className="max-h-48 w-full rounded-lg border border-line object-cover"
+            />
+          ) : null}
+
+          {quest.proof_feedback ? (
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-arcana">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {quest.proof_feedback}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-1">
         {quest.status === "active" && onComplete ? (
           buktiTerbuka ? (
             <>
-              <Button size="sm" variant="ghost" onClick={() => setBuktiTerbuka(false)}>
+              <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
                 Batal
               </Button>
-              <Button size="sm" variant="ghost" loading={completing} onClick={() => kirim()}>
-                Selesaikan tanpa bukti
-              </Button>
-              <Button
-                size="sm"
-                loading={completing}
-                disabled={bukti.trim().length < 3}
-                onClick={() => kirim(bukti.trim())}
-              >
+              <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
                 <Send className="h-4 w-4" />
                 Selesaikan misi
               </Button>
