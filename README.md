@@ -426,8 +426,8 @@ ada di server — aplikasi tidak pernah memegangnya.
       Dimensi angka diletakkan **di samping label** supaya kelima nilai sejajar dan mudah
       dibandingkan. Panel bukti memakai animasi CSS, bukan pustaka animasi — saat tab tidak terlihat
       `requestAnimationFrame` berhenti, dan dulu itu membuat panel bisa tertinggal menutupi layar.
-      Tinggi dashboard turun **18–36 %** (360 px: 3.109 → 1.989 px; 768 px: 2.213 → 1.763 px;
-      1440 px: 1.663 → 1.358 px) tanpa menghapus satu fitur pun.
+      Tinggi dashboard turun **16–35 %** (360 px: 3.109 → 2.023 px; 768 px: 2.213 → 1.803 px;
+      1440 px: 1.663 → 1.398 px) tanpa menghapus satu fitur pun.
 - [x] **Sesi tidak lagi terputus saat berpindah halaman**: penyegaran token dijalankan **sebelum**
       halaman digambar (di `src/proxy.ts`) dan hasilnya dititipkan ke permintaan yang sedang berjalan,
       bukan sesudahnya. Halaman yang dijaga ditambah menjadi sepuluh (`/codex`, `/leaderboard`,
