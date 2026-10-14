@@ -261,25 +261,6 @@ export interface MentalCheck {
   fallback: boolean;
 }
 
-/** Keadaan satu penyedia AI (GET /ai/status). */
-export interface AiProviderStatus {
-  name: string;
-  available: boolean;
-  healthy: boolean;
-  keys: number;
-  models: string[];
-  fails: number;
-}
-
-/** Ringkasan mesin AI (GET /ai/status). */
-export interface AiStatus {
-  aktif: boolean;
-  penyedia: AiProviderStatus[];
-  lebar_balapan: number;
-  batas_waktu: string;
-  cache?: { entri: number; tepat: number; luput: number; masa_berlaku: string };
-}
-
 /** Penilaian The Arbiter atas bukti misi. */
 export interface QuestVerdict {
   approved: boolean;

@@ -10,7 +10,6 @@ import { GLOSSARY } from "@/lib/terms";
 import type { Me } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "./admin-broadcast";
-import { AiStatusPanel } from "./ai-status-panel";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -193,12 +192,10 @@ export function SettingsForm() {
         </dl>
       </section>
 
-      {me.data.role === "admin" ? (
-        <>
-          <AiStatusPanel />
-          <AdminBroadcast />
-        </>
-      ) : null}
+      {/* Keadaan mesin AI sengaja tidak ditampilkan di antarmuka: pengguna tidak
+          perlu melihat daftar penyedia, kunci, dan cache. Datanya tetap bisa
+          diperiksa lewat `GET /ai/status` bila diperlukan. */}
+      {me.data.role === "admin" ? <AdminBroadcast /> : null}
 
       <section className="panel p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-white">

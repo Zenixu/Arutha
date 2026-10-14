@@ -4,7 +4,6 @@ import { NATIVE, NATIVE_API_URL } from "./platform";
 import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
   AdminDashboard,
-  AiStatus,
   CharacterStats,
   ChatLog,
   ChatReply,
@@ -358,5 +357,4 @@ export const api = {
   mentalCheck: (body: { mood: string; note: string }) =>
     request<MentalCheck>("/ai/mental-check", { method: "POST", body: JSON.stringify(body) }),
 
-  aiStatus: () => request<AiStatus>("/ai/status"),
 };

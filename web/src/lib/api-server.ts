@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { ACCESS_COOKIE, API_URL } from "./session";
 import type {
   AdminDashboard,
-  AiStatus,
   CharacterStats,
   ChatLog,
   Codex,
@@ -107,17 +106,6 @@ export async function fetchAiHistory(limit = 12): Promise<ChatLog[]> {
     return data.history ?? [];
   } catch {
     return [];
-  }
-}
-
-/** Keadaan mesin AI (penyedia, cache, batas waktu). */
-export async function fetchAiStatus(): Promise<AiStatus | null> {
-  const token = await getAccessToken();
-  if (!token) return null;
-  try {
-    return await goGet<AiStatus>("/ai/status", token);
-  } catch {
-    return null;
   }
 }
 

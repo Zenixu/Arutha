@@ -1,24 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api-client";
-import type { AiStatus, ChatTurn, CompanionMode } from "@/lib/types";
-
-export const aiStatusKey = ["ai-status"] as const;
+import type { ChatTurn, CompanionMode } from "@/lib/types";
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-/** Keadaan mesin AI (penyedia aktif, cache, batas waktu). */
-export function useAiStatus(initial?: AiStatus | null) {
-  return useQuery({
-    queryKey: aiStatusKey,
-    queryFn: () => api.aiStatus(),
-    initialData: initial ?? undefined,
-    staleTime: 30_000,
-  });
 }
 
 /** Kirim satu pesan ke The Arbiter / Soul Guard. */

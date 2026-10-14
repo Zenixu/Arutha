@@ -214,7 +214,8 @@ Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint*
 
 - **Ringkasan** jumlah pengguna, yang aktif 7 hari terakhir, pendaftar baru, rata-rata level, jumlah misi (berjalan/selesai/diklaim/terlewat), laporan harian, kartu tarot yang dibuka, ganti nama, dan surat belum dibaca.
 - **Daftar pengguna terbaru** (30 terakhir) dengan level, XP, rentetan hari, tanggal aktif, dan lima dimensinya.
-- **Siaran admin** dan **keadaan mesin AI** (penyedia siap & jumlah kunci).
+- **Siaran admin** untuk mengirim pesan ke semua pengguna.
+- Keadaan mesin AI (penyedia, kunci, cache) **sengaja tidak ditampilkan** di antarmuka: yang penting aplikasi menjawab, bukan mesin apa yang menjawab. Datanya tetap bisa diperiksa lewat `GET /ai/status`.
 - Menu ini **hanya muncul untuk admin**; halaman mengalihkan pengguna biasa ke `/dashboard`, dan server tetap menjawab **403** lewat `RequireAdmin` — menyembunyikan menu bukan pengamanan.
 
 ### Tampilan: satu rangka untuk semua halaman
@@ -380,9 +381,10 @@ ada di server — aplikasi tidak pernah memegangnya.
       level, lima dimensi, catatan perkembangan); dashboard memakai **campuran** kartu besar, baris
       ringkas, dan panel — bukan deretan kotak seragam.
 - [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
-      ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, siaran admin, dan
-      keadaan mesin AI. Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan
-      server tetap menjawab **403** lewat `RequireAdmin`.
+      ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, dan siaran admin.
+      Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan server tetap menjawab
+      **403** lewat `RequireAdmin`. Kartu **"Mesin AI"** tidak ditampilkan di antarmuka: pengguna
+      tidak perlu melihat daftar penyedia dan kunci (endpoint `GET /ai/status` tetap ada di server).
 - [x] **Kerapian tampilan**: seluruh **teks gradien** dihapus dan diganti warna pekat, tombol
       gradien jadi warna rata, dan **footer publik** disusun ulang menjadi komponen `SiteFooter`
       berkolom (tentang, tautan, catatan lomba).
@@ -401,7 +403,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
 | `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, kamus istilah, **Keluar dari akun**, dan siaran admin (hanya untuk admin) |
-| `/admin` | **Dasbor admin** (khusus peran `admin`): ringkasan pemakaian, daftar pengguna terbaru, siaran, keadaan mesin AI |
+| `/admin` | **Dasbor admin** (khusus peran `admin`): ringkasan pemakaian, daftar pengguna terbaru, dan siaran |
 
 ### Endpoint API
 | Method | Path | Auth |

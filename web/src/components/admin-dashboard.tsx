@@ -20,7 +20,6 @@ import { api } from "@/lib/api-client";
 import { DIMENSION_LABEL, DIMENSIONS, type AdminDashboard, type PenggunaAdmin } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "./admin-broadcast";
-import { AiStatusPanel } from "./ai-status-panel";
 
 export const adminKey = ["admin-ringkasan"] as const;
 
@@ -240,8 +239,6 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
       </section>
 
       <AdminBroadcast />
-
-      <AiStatusPanel />
 
       <p className="text-[11px] leading-relaxed text-mist/70">
         Catatan: angka di atas dihitung langsung dari database saat halaman dibuka, jadi selalu
