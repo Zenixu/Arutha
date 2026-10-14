@@ -25,6 +25,8 @@ export interface User {
   avatar_url?: string;
   /** `false` = masih harus melewati alur perkenalan. */
   onboarded?: boolean;
+  /** `false` = tutorial dasar belum pernah dijalani/dilewati di akun ini. */
+  tutorial_done?: boolean;
 }
 
 /** Satu rasi bintang (12 tanda) — dikirim server, tidak digandakan di klien. */

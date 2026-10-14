@@ -70,21 +70,21 @@ func TestSkorOnboardingMenyesuaikanDimensi(t *testing.T) {
 	jawaban := map[string]string{"q9": "ilmu"}
 	_, dimensi := skorOnboarding(leo, jawaban)
 
-	if dimensi["ilmu"] != 58 {
-		t.Errorf("ilmu seharusnya 58 (50 + 8), dapat %d", dimensi["ilmu"])
+	if dimensi["ilmu"] != 43 {
+		t.Errorf("ilmu seharusnya 43 (35 + 8), dapat %d", dimensi["ilmu"])
 	}
-	if dimensi["karma"] != 53 {
-		t.Errorf("karma seharusnya 53 (50 + 3 dari rasi Leo), dapat %d", dimensi["karma"])
+	if dimensi["karma"] != 38 {
+		t.Errorf("karma seharusnya 38 (35 + 3 dari rasi Leo), dapat %d", dimensi["karma"])
 	}
-	if dimensi["raga"] != 50 || dimensi["harta"] != 50 || dimensi["jiwa"] != 50 {
-		t.Errorf("dimensi lain seharusnya tetap 50, dapat %v", dimensi)
+	if dimensi["raga"] != 35 || dimensi["harta"] != 35 || dimensi["jiwa"] != 35 {
+		t.Errorf("dimensi lain seharusnya tetap 35, dapat %v", dimensi)
 	}
 
 	// Tujuan 90 hari yang ditulis sendiri ikut menggeser dimensi terkait.
 	jawaban = map[string]string{"q9": "ilmu", "q10": "Ingin rajin membaca buku teknis"}
 	_, dimensi = skorOnboarding(leo, jawaban)
-	if dimensi["ilmu"] != 62 {
-		t.Errorf("ilmu seharusnya 62 (50 + 8 + 4 dari kata 'membaca'), dapat %d", dimensi["ilmu"])
+	if dimensi["ilmu"] != 47 {
+		t.Errorf("ilmu seharusnya 47 (35 + 8 + 4 dari kata 'membaca'), dapat %d", dimensi["ilmu"])
 	}
 }
 
@@ -94,9 +94,41 @@ func TestSkorOnboardingSelaluDalamBatas(t *testing.T) {
 	jawaban := map[string]string{"q9": "karma", "q10": "karma"}
 	_, dimensi := skorOnboarding(leo, jawaban)
 	for dim, v := range dimensi {
-		if v < 5 || v > 95 {
-			t.Errorf("dimensi %s = %d di luar batas 5–95", dim, v)
+		if v < 5 || v > 50 {
+			t.Errorf("dimensi %s = %d di luar batas awal 5–50", dim, v)
 		}
+	}
+}
+
+// TestLevelNaikBertambah500 memastikan aturan level: 1.000 XP untuk level
+// pertama, lalu bertambah 500 setiap kenaikan berikutnya.
+func TestLevelNaikBertambah500(t *testing.T) {
+	if got := kebutuhanLevel(1); got != 1000 {
+		t.Errorf("level 1→2 butuh 1000 XP, dapat %d", got)
+	}
+	if got := kebutuhanLevel(2); got != 1500 {
+		t.Errorf("level 2→3 butuh 1500 XP, dapat %d", got)
+	}
+	if got := kebutuhanLevel(3); got != 2000 {
+		t.Errorf("level 3→4 butuh 2000 XP, dapat %d", got)
+	}
+
+	kasus := []struct {
+		xp    int32
+		level int32
+	}{
+		{0, 1}, {999, 1}, {1000, 2}, {2499, 2}, {2500, 3}, {4499, 3}, {4500, 4},
+	}
+	for _, k := range kasus {
+		if got := levelForXP(k.xp); got != k.level {
+			t.Errorf("levelForXP(%d) seharusnya %d, dapat %d", k.xp, k.level, got)
+		}
+	}
+
+	// Kemajuan di dalam level harus konsisten dengan kebutuhan level itu.
+	level, masuk, butuh := progresLevel(1200)
+	if level != 2 || masuk != 200 || butuh != 1500 {
+		t.Errorf("progresLevel(1200) = (%d, %d, %d), ingin (2, 200, 1500)", level, masuk, butuh)
 	}
 }
 

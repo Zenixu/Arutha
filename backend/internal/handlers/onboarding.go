@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -338,12 +339,18 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 	})
 }
 
+// batasAnalisisOnboarding adalah pagar waktu untuk SELURUH proses analisis.
+// Seburuk apa pun keadaan penyedia AI, pengguna tetap menerima hasil paling
+// lambat 90 detik — setelah itu perhitungan bawaan yang dipakai.
+const batasAnalisisOnboarding = 90 * time.Second
+
 // analisisOnboarding meminta AI menimbang jawaban pengguna, lalu memeriksa
 // hasilnya dengan ketat. Nilai yang tidak masuk akal diganti cadangan.
 //
 // Alurnya: cache → percobaan pertama → percobaan kedua yang lebih tegas →
 // cadangan yang dihitung sendiri. Jadi pengguna SELALU mendapat hasil, bahkan
-// ketika seluruh penyedia AI sedang bermasalah.
+// ketika seluruh penyedia AI sedang bermasalah, dan tidak pernah menunggu
+// lebih dari batasAnalisisOnboarding.
 func (h *Handler) analisisOnboarding(
 	c *fiber.Ctx,
 	nama string,
@@ -363,11 +370,15 @@ func (h *Handler) analisisOnboarding(
 	kunci := "onboarding:" + kunciJawaban(nama, zodiac.ID, jawaban)
 	pertanyaan := daftarJawaban(jawaban)
 
+	// Pagar waktu: seluruh percobaan AI berbagi satu tenggat yang sama.
+	ctx, batal := context.WithTimeout(c.Context(), batasAnalisisOnboarding)
+	defer batal()
+
 	// Cache hanya menyimpan jawaban yang bentuknya sudah terbukti benar,
 	// supaya penalaran mentah dari model tidak pernah tersaji ulang.
 	cache := h.AI.Cache()
 	if cache != nil {
-		if teks, ok := cache.Get(c.Context(), kunci); ok {
+		if teks, ok := cache.Get(ctx, kunci); ok {
 			if terapkanAnalisis(teks, &hasil) {
 				hasil.Provider = "cache"
 				return hasil
@@ -379,7 +390,14 @@ func (h *Handler) analisisOnboarding(
 	sistem := ai.PromptOnboarding
 
 	for percobaan := 1; percobaan <= 2; percobaan++ {
-		resp, _ := h.AI.Generate(c.Context(), ai.Request{
+		if ctx.Err() != nil {
+			// Tenggat habis di tengah jalan: jangan menahan pengguna lebih lama.
+			hasil.Provider = "bawaan"
+			hasil.Fallback = true
+			return hasil
+		}
+
+		resp, _ := h.AI.Generate(ctx, ai.Request{
 			System:      sistem,
 			Messages:    pesan,
 			MaxTokens:   1200,
@@ -394,7 +412,7 @@ func (h *Handler) analisisOnboarding(
 		if terapkanAnalisis(resp.Text, &hasil) {
 			hasil.Fallback = false
 			if cache != nil {
-				cache.Put(c.Context(), kunci, resp.Text)
+				cache.Put(ctx, kunci, resp.Text)
 			}
 			return hasil
 		}
@@ -437,10 +455,11 @@ func terapkanAnalisis(teks string, hasil *hasilOnboarding) bool {
 		hasil.Archetype = a
 		adaIsi = true
 	}
-	// Dimensi: pakai angka AI bila wajar (1–100).
+	// Dimensi: angka AI dipakai bila wajar, lalu tetap dibatasi 5–50 karena ini
+	// statistik AWAL (aturan permainan: awal maksimal 50).
 	for _, dim := range []string{"jiwa", "raga", "harta", "ilmu", "karma"} {
 		if v, ada := parsed.Dimensions[dim]; ada && v >= 1 && v <= 100 {
-			hasil.Character[dim] = int32(v)
+			hasil.Character[dim] = clampDimensiAwal(int32(v))
 			adaIsi = true
 		}
 	}
@@ -450,6 +469,11 @@ func terapkanAnalisis(teks string, hasil *hasilOnboarding) bool {
 	}
 	return adaIsi
 }
+
+// dasarDimensiAwal adalah titik mula setiap dimensi sebelum penyesuaian.
+// Dipilih 35 supaya penambahan tertinggi (8 + 4 + 3) tepat berhenti di 50 —
+// aturan permainan: statistik awal tidak boleh lebih dari 50.
+const dasarDimensiAwal int32 = 35
 
 // skorOnboarding menghitung arketipe & dimensi awal tanpa AI — cadangan yang
 // selalu bisa diandalkan. Aturan seri diselesaikan ke huruf pertama
@@ -478,7 +502,13 @@ func skorOnboarding(zodiac content.Zodiac, jawaban map[string]string) (string, m
 	jp := pilih([]string{"q7", "q8"}, "j", "p")
 	arketipe := strings.ToUpper(ei + sn + tf + jp)
 
-	dimensi := map[string]int32{"jiwa": 50, "raga": 50, "harta": 50, "ilmu": 50, "karma": 50}
+	dimensi := map[string]int32{
+		"jiwa":  dasarDimensiAwal,
+		"raga":  dasarDimensiAwal,
+		"harta": dasarDimensiAwal,
+		"ilmu":  dasarDimensiAwal,
+		"karma": dasarDimensiAwal,
+	}
 
 	// Dimensi yang paling ingin dirapikan (q9).
 	if d, ok := dimensiSah[jawaban["q9"]]; ok {
@@ -496,7 +526,7 @@ func skorOnboarding(zodiac content.Zodiac, jawaban map[string]string) (string, m
 	}
 
 	for k, v := range dimensi {
-		dimensi[k] = clampDimensi(v)
+		dimensi[k] = clampDimensiAwal(v)
 	}
 	return arketipe, dimensi
 }
@@ -529,12 +559,16 @@ func dimensiDariTeks(teks string) string {
 	return ""
 }
 
-func clampDimensi(v int32) int32 {
+// clampDimensiAwal menjaga nilai dimensi AWAL tetap di rentang 5–50.
+// Aturan permainan: statistik awal tidak boleh melebihi 50 — sisanya harus
+// diraih lewat misi. Setelah onboarding, pertumbuhan dimensi memakai
+// clampStat (0–100) karena di situ kemajuan sudah nyata.
+func clampDimensiAwal(v int32) int32 {
 	switch {
 	case v < 5:
 		return 5
-	case v > 95:
-		return 95
+	case v > 50:
+		return 50
 	default:
 		return v
 	}

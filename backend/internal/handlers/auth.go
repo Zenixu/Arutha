@@ -236,16 +236,17 @@ func userJSON(user dbgen.AruthaUser) fiber.Map {
 		tgl = user.BirthDate.Time.Format("2006-01-02")
 	}
 	return fiber.Map{
-		"id":         uuidString(user.ID),
-		"username":   user.Username,
-		"email":      user.Email,
-		"role":       user.Role,
-		"level":      user.Level,
-		"xp":         user.Xp,
-		"streak":     user.Streak,
-		"name":       user.Name.String,
-		"birth_date": tgl,
-		"avatar_url": user.AvatarUrl.String,
-		"onboarded":  user.OnboardedAt.Valid,
+		"id":            uuidString(user.ID),
+		"username":      user.Username,
+		"email":         user.Email,
+		"role":          user.Role,
+		"level":         user.Level,
+		"xp":            user.Xp,
+		"streak":        user.Streak,
+		"name":          user.Name.String,
+		"birth_date":    tgl,
+		"avatar_url":    user.AvatarUrl.String,
+		"onboarded":     user.OnboardedAt.Valid,
+		"tutorial_done": user.TutorialAt.Valid,
 	}
 }

@@ -6,6 +6,7 @@ import { CharacterPanel } from "@/components/character-panel";
 import { LevelCard } from "@/components/level-card";
 import { QuestBoard } from "@/components/quest-board";
 import { StreakCard } from "@/components/streak-card";
+import { TutorialGate } from "@/components/tutorial-tour";
 import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
@@ -63,7 +64,7 @@ export function DashboardView({
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3" data-tour="ringkasan">
         {[
           { icon: CalendarClock, label: "Misi berjalan", value: running, tone: "text-arcana" },
           { icon: CheckCircle2, label: "Menunggu hadiah", value: waiting, tone: "text-ilmu" },
@@ -91,13 +92,19 @@ export function DashboardView({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <LevelCard />
-        <StreakCard />
+        <div data-tour="level">
+          <LevelCard />
+        </div>
+        <div data-tour="streak">
+          <StreakCard />
+        </div>
       </div>
 
-      <CharacterPanel initialStats={stats ?? me.character} />
+      <div data-tour="dimensi">
+        <CharacterPanel initialStats={stats ?? me.character} />
+      </div>
 
-      <section className="space-y-4">
+      <section className="space-y-4" data-tour="misi">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-white">Misi untukmu</h2>
           <Link
@@ -109,6 +116,8 @@ export function DashboardView({
         </div>
         <QuestBoard initial={awalQuests} limit={6} />
       </section>
+
+      <TutorialGate />
     </div>
   );
 }

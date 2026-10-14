@@ -66,6 +66,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"streak":               user.Streak,
 		"streak_claimed_today": streakClaimedToday,
 		"onboarded":            user.OnboardedAt.Valid,
+		"tutorial_done":        user.TutorialAt.Valid,
 		"zodiac":               zodiac,
 		"archetype":            arketipe,
 		"character": fiber.Map{
@@ -108,5 +109,21 @@ func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 		"id":       uuidString(user.ID),
 		"name":     user.Name.String,
 		"username": user.Username,
+	})
+}
+
+// TutorialDone — tandai tutorial dasar sudah dilihat (dijalani atau dilewati).
+// Dipanggil sekali saat pengguna pertama kali membuka dashboard.
+func (h *Handler) TutorialDone(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	user, err := h.Q.MarkTutorialDone(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan status tutorial")
+	}
+	return c.JSON(fiber.Map{
+		"tutorial_done": user.TutorialAt.Valid,
 	})
 }

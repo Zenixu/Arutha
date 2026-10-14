@@ -165,8 +165,9 @@ dan lima angka dimensi awal untuk pengguna.
 
 Aturan penilaian:
 1. Arketipe WAJIB salah satu dari kode berikut (tulis kodenya saja): %s
-2. Dimensi awal bernilai 1–100 dan rata-ratanya mendekati 50. Naikkan dimensi
-   yang paling jelas terlihat dari jawaban, jangan mengarang angka ekstrem.
+2. Dimensi awal bernilai 5–50 (TIDAK BOLEH lebih dari 50). Ini statistik AWAL
+   permainan, jadi pakai angka yang rendah dan wajar — sisanya harus diraih
+   lewat misi. Naikkan sedikit dimensi yang paling jelas terlihat dari jawaban.
 3. Rasi bintang pengguna adalah konteks tambahan, bukan penentu tunggal.
 4. Ringkasan maksimal 3 kalimat, bahasa Indonesia yang hangat, menyapa pengguna
    dengan namanya, dan menyebut alasan singkat pemilihan arketipe tersebut.
@@ -176,7 +177,7 @@ ATURAN KELUARAN (WAJIB DIPATUHI):
   pembuka, penutup, atau penanda pagar kode.
 - Karakter pertama balasanmu harus "{" dan karakter terakhir harus "}".
 - Bentuknya tepat seperti ini:
-{"archetype":"INTJ","dimensions":{"jiwa":55,"raga":45,"harta":60,"ilmu":70,"karma":50},"summary":"Ringkasan singkat."}`,
+{"archetype":"INTJ","dimensions":{"jiwa":40,"raga":35,"harta":45,"ilmu":50,"karma":38},"summary":"Ringkasan singkat."}`,
 		strings.Join(kode, ", "))
 }
 

@@ -15,7 +15,7 @@ import { useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { namaTampil } from "@/lib/identity";
-import { cn, levelProgress } from "@/lib/utils";
+import { cn, formatNumber, levelProgress } from "@/lib/utils";
 import { useToast } from "./toast";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-void2/70 px-4 py-5 backdrop-blur lg:flex">
         {brand}
 
-        <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Navigasi utama">
+        <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Navigasi utama" data-tour="nav">
           {NAV.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
@@ -84,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav-${item.href.replace("/", "")}`}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                   active
@@ -98,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="panel mt-4 p-3">
+        <div className="panel mt-4 p-3" data-tour="kartu-level">
           <div className="flex items-center gap-3">
             <LevelRing level={me.data.level} />
             <div className="min-w-0 flex-1">
@@ -111,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mt-3">
             <div className="mb-1 flex justify-between text-[11px] text-mist">
               <span>
-                <Term name="xp" /> {into}/{needed}
+                <Term name="xp" /> {formatNumber(into)}/{formatNumber(needed)}
               </span>
               <span className="text-aurum">{me.data.xp} XP</span>
             </div>

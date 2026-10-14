@@ -71,6 +71,7 @@ func main() {
 	api := app.Group("/", middleware.RequireAuth(cfg.JWTSecret))
 	api.Get("/me", h.Me)
 	api.Patch("/me", h.UpdateMe)
+	api.Post("/me/tutorial", h.TutorialDone)
 	api.Post("/auth/logout", h.Logout)
 	api.Post("/onboarding/questions", h.OnboardingQuestions)
 	api.Post("/onboarding/analyze", h.OnboardingAnalyze)

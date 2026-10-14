@@ -81,6 +81,7 @@ type AruthaUser struct {
 	GoogleID     pgtype.Text        `json:"google_id"`
 	AvatarUrl    pgtype.Text        `json:"avatar_url"`
 	OnboardedAt  pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt   pgtype.Timestamptz `json:"tutorial_at"`
 }
 
 type CharacterProfile struct {

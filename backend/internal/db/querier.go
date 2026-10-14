@@ -49,6 +49,9 @@ type Querier interface {
 	ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]AruthaQuestLog, error)
 	ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByUserAndTypeParams) ([]AruthaQuestLog, error)
 	ListStatHistory(ctx context.Context, arg ListStatHistoryParams) ([]StatHistory, error)
+	// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
+	// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
+	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
 	// Mengisi arketipe (hasil analisis onboarding) dan rasi bintang (dari tanggal lahir).
 	SetCharacterIdentity(ctx context.Context, arg SetCharacterIdentityParams) (CharacterProfile, error)
 	SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error)

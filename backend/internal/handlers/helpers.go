@@ -40,12 +40,58 @@ func uuidString(u pgtype.UUID) string {
 	return ""
 }
 
-// levelForXP: naik satu level tiap 100 XP.
+// ── Aturan level & XP ───────────────────────────────────────────────────────
+//
+// Level 1 mulai dari 0 XP. Naik dari level 1 ke level 2 butuh 1.000 XP, dan
+// setiap kenaikan berikutnya bertambah 500 XP (1.000 → 1.500 → 2.000 → …).
+// Tujuannya supaya kemajuan terasa berarti dan tidak terlalu cepat.
+//
+//	xpUntukLevel(1) = 0
+//	xpUntukLevel(2) = 1.000
+//	xpUntukLevel(3) = 2.500
+//	xpUntukLevel(4) = 4.500
+const (
+	xpLevelPertama   int32 = 1000
+	xpTambahPerLevel int32 = 500
+)
+
+// kebutuhanLevel: XP yang harus dikumpulkan untuk naik DARI level ini ke level
+// berikutnya.
+func kebutuhanLevel(level int32) int32 {
+	if level < 1 {
+		level = 1
+	}
+	return xpLevelPertama + xpTambahPerLevel*(level-1)
+}
+
+// xpUntukLevel: total XP yang dibutuhkan untuk MENCAPAI level tertentu.
+func xpUntukLevel(level int32) int32 {
+	if level <= 1 {
+		return 0
+	}
+	n := level - 1 // berapa kali sudah naik level
+	return xpLevelPertama*n + (xpTambahPerLevel*n*(n-1))/2
+}
+
+// levelForXP menghitung level dari total XP.
 func levelForXP(xp int32) int32 {
 	if xp < 0 {
 		xp = 0
 	}
-	return 1 + xp/100
+	level := int32(1)
+	for xpUntukLevel(level+1) <= xp {
+		level++
+	}
+	return level
+}
+
+// progresLevel mengembalikan level, XP yang sudah terkumpul di level ini, dan
+// XP yang dibutuhkan untuk naik ke level berikutnya.
+func progresLevel(xp int32) (level, masuk, butuh int32) {
+	level = levelForXP(xp)
+	butuh = kebutuhanLevel(level)
+	masuk = xp - xpUntukLevel(level)
+	return level, masuk, butuh
 }
 
 func clampStat(v int32) int32 {

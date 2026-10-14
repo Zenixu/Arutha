@@ -15,7 +15,7 @@ const addXP = `-- name: AddXP :one
 UPDATE arutha_user
 SET xp = xp + $2, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type AddXPParams struct {
@@ -43,6 +43,7 @@ func (q *Queries) AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -54,7 +55,7 @@ SET name         = $2,
     onboarded_at = now(),
     updated_at   = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type CompleteOnboardingParams struct {
@@ -83,6 +84,7 @@ func (q *Queries) CompleteOnboarding(ctx context.Context, arg CompleteOnboarding
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -101,7 +103,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO arutha_user (username, email, google_id, avatar_url, name)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type CreateGoogleUserParams struct {
@@ -139,6 +141,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -146,7 +149,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 const createUser = `-- name: CreateUser :one
 INSERT INTO arutha_user (username, email, password_hash, name, birth_date)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type CreateUserParams struct {
@@ -183,12 +186,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AruthaU
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at FROM arutha_user WHERE email = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser, error) {
@@ -211,12 +215,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser,
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
 
 const getUserByGoogleID = `-- name: GetUserByGoogleID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at FROM arutha_user WHERE google_id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE google_id = $1
 `
 
 func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error) {
@@ -239,12 +244,13 @@ func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at FROM arutha_user WHERE id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
@@ -267,6 +273,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, 
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -278,7 +285,7 @@ SET google_id  = $2,
     name       = COALESCE(name, $4),
     updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type LinkGoogleAccountParams struct {
@@ -314,6 +321,41 @@ func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountPa
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
+	)
+	return i, err
+}
+
+const markTutorialDone = `-- name: MarkTutorialDone :one
+UPDATE arutha_user
+SET tutorial_at = now(), updated_at = now()
+WHERE id = $1
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+`
+
+// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
+// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
+func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
+	row := q.db.QueryRow(ctx, markTutorialDone, id)
+	var i AruthaUser
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.BirthDate,
+		&i.GoogleID,
+		&i.AvatarUrl,
+		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -322,7 +364,7 @@ const setLevel = `-- name: SetLevel :one
 UPDATE arutha_user
 SET level = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type SetLevelParams struct {
@@ -350,6 +392,7 @@ func (q *Queries) SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser,
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -358,7 +401,7 @@ const setStreak = `-- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type SetStreakParams struct {
@@ -386,6 +429,7 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }
@@ -394,7 +438,7 @@ const updateProfile = `-- name: UpdateProfile :one
 UPDATE arutha_user
 SET username = $2, name = $3, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
 `
 
 type UpdateProfileParams struct {
@@ -423,6 +467,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (A
 		&i.GoogleID,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
+		&i.TutorialAt,
 	)
 	return i, err
 }

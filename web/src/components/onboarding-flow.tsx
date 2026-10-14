@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { LayarMenungguAI } from "./onboarding-waiting";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Memuat } from "./ui/memuat";
 
 /**
  * Alur perkenalan: tentang dirimu → 10 pertanyaan → analisis AI → hasil.
@@ -275,7 +276,10 @@ export function OnboardingFlow({
                 transition={TRANSISI}
                 className="w-full"
               >
-                <AnimatePresence mode="wait">
+                {pertanyaan.length === 0 ? (
+                  <Memuat label="Menyiapkan pertanyaan…" />
+                ) : (
+                  <AnimatePresence mode="wait">
                   <motion.div
                     key={soal?.id ?? "kosong"}
                     initial={{ opacity: 0, x: 24 }}
@@ -382,7 +386,8 @@ export function OnboardingFlow({
                       <p className="text-sm text-mist">Pertanyaan tidak tersedia.</p>
                     )}
                   </motion.div>
-                </AnimatePresence>
+                  </AnimatePresence>
+                )}
 
                 <PesanGalat pesan={galat} />
 

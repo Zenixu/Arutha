@@ -196,6 +196,10 @@ export const api = {
 
   me: () => request<Me>("/me"),
 
+  /** Tandai tutorial dasar sudah selesai (dijalani maupun dilewati). */
+  selesaikanTutorial: () =>
+    request<{ tutorial_done: boolean }>("/me/tutorial", { method: "POST" }),
+
   updateMe: (body: { name: string; username: string }) =>
     request<{ id: string; name: string; username: string }>("/me", {
       method: "PATCH",

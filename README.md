@@ -125,12 +125,22 @@ Setiap pengguna baru melewati alur **tentang dirimu → 10 pertanyaan → analis
 
 - **Tentang dirimu** — **nama panggilan & tanggal lahir dalam satu panel**. Tanggal lahir → rasi bintang dihitung **di server** (12 rasi dipetakan ke 5 dimensi, bonus XP 10%). Kalau keduanya sudah diisi saat mendaftar (atau masuk lewat Google), langkah ini **dilewati** dan pengguna langsung masuk ke pertanyaan.
 - **10 pertanyaan** (8 sifat + 1 dimensi hidup + 1 tujuan 90 hari) → dinilai AI menjadi **arketipe** (16 tipe) + skor lima dimensi. Setiap pertanyaan punya **tiga pilihan siap-pakai (1, 2, 3) plus satu kolom jawaban sendiri**; pertanyaan terakhir boleh dilewati.
-- **Layar tunggu analisis** menampilkan **tahap pemrosesan AI yang bercentang**, penghitung detik, dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) supaya waktu tunggu tidak terasa seperti aplikasi menggantung.
+- **Layar tunggu analisis** menampilkan **tahap pemrosesan AI yang bercentang**, penghitung detik, dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) supaya waktu tunggu tidak terasa seperti aplikasi menggantung. Seluruh analisis dibungkus **pagar waktu 90 detik** — lewat dari itu perhitungan bawaan yang dipakai.
+- **Statistik awal paling tinggi 50** untuk tiap dimensi (aturan permainan); sisanya diraih lewat misi.
 - Jawaban disimpan di tabel **`onboarding_answer`**; hasilnya tampil kembali di panel **Identitas** pada `/profile`.
 - Bila seluruh penyedia AI sedang sibuk, Arutha memakai **perhitungan bawaannya sendiri** agar pengguna tetap mendapat hasil.
 - Selama `onboarded` masih `false`, halaman terlindungi otomatis mengarahkan ke **`/onboarding`**.
 
 > **Nama tampil:** yang dipakai di seluruh halaman adalah **nama panggilan**. `username` hanya pegangan akun — saat mendaftar dengan email & kata sandi, username dibuat otomatis dari email. Keduanya bisa diubah di `/settings`.
+
+### Tutorial dasar (sekali seumur akun)
+Saat pertama kali membuka dasbor, pengguna ditawari **Ikuti tutorial** atau **Lewati saja**:
+
+- Bila diikuti, layar **diredupkan** dan hanya satu bagian yang **bercahaya**; penjelasannya berupa **balon percakapan gaya komik** di dekat bagian itu. Tujuh langkah: ringkasan harian → kartu level → streak → peta dimensi → daftar misi → menu utama → penutup.
+- **Tombol lain tidak bisa diklik** selama tutorial berjalan (empat lapis peredup menutupi seluruh layar kecuali bagian yang disorot), jadi pemula tidak tersesat ke halaman lain.
+- Selesai atau dilewati, Arutha menandainya lewat **`POST /me/tutorial`** (kolom `arutha_user.tutorial_at`); flag `tutorial_done` ikut dikirim di respons autentikasi dan `GET /me`, sehingga tawaran itu **tidak muncul lagi**.
+
+> **Kurva XP & level:** level 1 mulai dari 0 XP; naik ke level 2 butuh **1.000 XP**, lalu **setiap level berikutnya bertambah 500 XP**. Aturan ini sama persis di backend Go (`kebutuhanLevel`, `xpUntukLevel`) dan di web (`xpNaikLevel`, `xpUntukLevel`).
 
 ### Aplikasi Android
 Satu kode, dua target. Halaman yang sama diekspor menjadi berkas statis, lalu
@@ -205,6 +215,13 @@ ada di server — aplikasi tidak pernah memegangnya.
       pertanyaan, **layar tunggu analisis AI** dengan tahap pemrosesan bercentang + penghitung
       detik + **slide FAQ**, serta **nama tampil memakai nama panggilan** (bukan username hasil
       bentukan email) di seluruh halaman. Terbukti end-to-end lewat peramban.
+- [x] **Kurva XP, batas statistik awal & tutorial dasar**: naik ke level 2 butuh **1.000 XP**
+      lalu **bertambah 500 setiap level berikutnya** (aturan yang sama di Go dan Next.js),
+      **statistik awal dijepit maksimal 50** (`clampDimensiAwal`, termasuk di prompt AI),
+      **pagar waktu analisis perkenalan 90 detik**, dan **tutorial dasar sekali seumur akun**
+      di dasbor (opsi *Ikuti* / *Lewati*; saat diikuti layar diredupkan, hanya satu bagian
+      bercahaya, tombol lain tidak bisa diklik, penjelasan berupa **balon percakapan gaya
+      komik**). Terbukti end-to-end lewat peramban.
 - [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
 - [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
       diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
@@ -240,6 +257,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | GET | `/codex` | — |
 | GET | `/me` | Bearer |
 | PATCH | `/me` | Bearer |
+| POST | `/me/tutorial` | Bearer |
 | GET | `/quests?type=daily\|weekly\|monthly\|special` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |
 | POST | `/quests/{id}/claim` | Bearer |

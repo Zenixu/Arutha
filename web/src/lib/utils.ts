@@ -6,18 +6,42 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** XP yang dibutuhkan untuk naik satu level (sama dengan aturan backend). */
-export const XP_PER_LEVEL = 100;
+/**
+ * Aturan level Arutha (sama persis dengan backend):
+ * level 1 mulai dari 0 XP, naik ke level 2 butuh 1.000 XP, dan setiap
+ * kenaikan berikutnya bertambah 500 XP (1.000 → 1.500 → 2.000 → …).
+ * Tujuannya supaya kemajuan tidak terlalu cepat.
+ */
+export const XP_LEVEL_PERTAMA = 1000;
+export const XP_TAMBAH_PER_LEVEL = 500;
 
-/** Level dihitung dari total XP: level = 1 + xp/100. */
+/** XP yang harus dikumpulkan untuk naik DARI level ini ke level berikutnya. */
+export function xpNaikLevel(level: number) {
+  return XP_LEVEL_PERTAMA + XP_TAMBAH_PER_LEVEL * (Math.max(1, level) - 1);
+}
+
+/** Total XP yang dibutuhkan untuk MENCAPAI level tertentu. */
+export function xpUntukLevel(level: number) {
+  if (level <= 1) return 0;
+  const n = level - 1; // berapa kali sudah naik level
+  return XP_LEVEL_PERTAMA * n + (XP_TAMBAH_PER_LEVEL * n * (n - 1)) / 2;
+}
+
+/** Level dihitung dari total XP. */
 export function levelForXP(xp: number) {
-  return 1 + Math.floor(Math.max(0, xp) / XP_PER_LEVEL);
+  const aman = Math.max(0, xp);
+  let level = 1;
+  while (xpUntukLevel(level + 1) <= aman) level++;
+  return level;
 }
 
 /** Kemajuan menuju level berikutnya. */
 export function levelProgress(xp: number) {
-  const into = Math.max(0, xp) % XP_PER_LEVEL;
-  return { into, needed: XP_PER_LEVEL, percent: (into / XP_PER_LEVEL) * 100 };
+  const aman = Math.max(0, xp);
+  const level = levelForXP(aman);
+  const into = aman - xpUntukLevel(level);
+  const needed = xpNaikLevel(level);
+  return { level, into, needed, percent: (into / needed) * 100 };
 }
 
 export function formatNumber(value: number) {

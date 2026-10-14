@@ -61,10 +61,13 @@ export function LevelCard() {
                 Menuju level {me.data.level + 1}
               </span>
               <span className="font-semibold text-white">
-                {into}/{needed} XP
+                {formatNumber(into)}/{formatNumber(needed)} XP
               </span>
             </div>
             <Progress value={percent} label="Kemajuan menuju level berikutnya" />
+            <p className="mt-2 text-[11px] leading-relaxed text-mist">
+              Level 2 butuh 1.000 XP, lalu setiap level berikutnya bertambah 500 XP.
+            </p>
           </div>
         </div>
       </div>

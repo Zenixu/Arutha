@@ -63,3 +63,11 @@ SET name         = $2,
     updated_at   = now()
 WHERE id = $1
 RETURNING *;
+
+-- name: MarkTutorialDone :one
+-- Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
+-- "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
+UPDATE arutha_user
+SET tutorial_at = now(), updated_at = now()
+WHERE id = $1
+RETURNING *;
