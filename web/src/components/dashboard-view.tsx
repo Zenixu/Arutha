@@ -95,7 +95,9 @@ export function DashboardView({
         </p>
       </header>
 
-      {/* Ringkasan harian: satu jalur berbagi, bukan tiga kotak yang sama. */}
+      {/* Ringkasan harian: satu jalur berbagi, bukan tiga kotak yang sama.
+          Ikon dan angkanya dibuat kecil supaya jalur ini tidak memakan tinggi
+          halaman — angkanya tetap yang paling menonjol. */}
       <section
         className="panel anim-rise flex flex-col divide-y divide-line sm:flex-row sm:divide-x sm:divide-y-0"
         data-tour="ringkasan"
@@ -103,14 +105,14 @@ export function DashboardView({
         {ringkasan.map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="flex flex-1 items-center gap-3 px-4 py-3.5">
+            <div key={item.label} className="flex flex-1 items-center gap-3 px-4 py-3">
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5 ${item.tone}`}
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 ${item.tone}`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xl leading-none font-bold text-white">
+                <p className="text-lg leading-none font-bold text-white">
                   {quests ? item.value : "—"}
                 </p>
                 <p className="mt-1 truncate text-xs text-mist">{item.label}</p>

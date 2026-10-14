@@ -5,7 +5,6 @@ import {
   Flame,
   History,
   Sparkles,
-  Star,
   Target,
   TrendingUp,
 } from "lucide-react";
@@ -136,20 +135,8 @@ export function KartuAngkaKarakter({ initialHistory = [] }: { initialHistory?: S
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <KartuAngka
-        icon={<Star className="h-5 w-5" />}
-        label="Level"
-        value={`Level ${me.level}`}
-        hint={`${formatNumber(me.xp)} XP terkumpul`}
-        tone="text-aurum"
-      />
-      <KartuAngka
-        icon={<Flame className="h-5 w-5" />}
-        label="Rentetan hari"
-        value={`${me.streak} hari`}
-        hint="Sehari bolong tidak menghapusnya"
-        tone="text-harta"
-      />
+      {/* Level, XP, dan rentetan hari tidak diulang di sini: ketiganya sudah
+          ada di kartu identitas di atas, lengkap dengan bilah kemajuannya. */}
       <KartuAngka
         icon={<Target className="h-5 w-5" />}
         label="Rata-rata dimensi"

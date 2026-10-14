@@ -221,6 +221,7 @@ Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint*
 ### Tampilan: satu rangka untuk semua halaman
 - **Navigasi ada di atas.** Di layar lebar, menunya tampil **langsung di bilah atas**; di layar sempit seluruh menu dibuka lewat **laci dari kiri** (ditutup dengan tombol, klik latar, atau **Esc**). Tidak ada lagi bilah menu yang padat di bawah layar.
 - **Responsif di semua halaman**: setiap halaman diperiksa pada lebar **360 px, 768 px, dan 1280 px** — tanpa geser horizontal, teks tidak terpotong, tombol tetap cukup besar untuk disentuh.
+- **Tidak ada angka yang diulang dalam satu halaman.** Kartu level menulis angka level **sekali** (di dalam cincin) dan XP satu baris; panel lima dimensi jadi satu panel; label yang mubazir (mis. "STREAK", "Peta Dimensi" + "Nilai Tiap Dimensi") dihapus; penanda level & rentetan hari di bilah atas tidak ditampilkan di halaman dashboard karena halaman itu sudah menampilkannya besar.
 - **Tanpa teks gradien.** Judul memakai satu warna pekat, dan tombol gradien diganti warna rata — gradien teks adalah pola yang paling sering terlihat seperti "buatan AI".
 - **Footer publik** jadi komponen `SiteFooter` (tentang, tautan, catatan lomba) yang tersusun beberapa kolom.
 

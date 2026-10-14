@@ -71,6 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { into, needed } = levelProgress(me.data.xp);
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
+
+  // Di dashboard, level dan rentetan hari sudah ditampilkan besar di halamannya
+  // sendiri, jadi penanda kecil di bilah atas tidak perlu diulang di sana.
+  const diDashboard = pathname === "/dashboard";
   // Menu admin hanya muncul untuk akun admin; server tetap memeriksa sendiri.
   const nav = me.data.role === "admin" ? [...NAV, ...NAV_ADMIN] : NAV;
 
@@ -161,17 +165,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
             </Link>
 
-            <span
-              title={`Rentetan hari: ${me.data.streak}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1.5 text-xs font-semibold text-harta"
-            >
-              <Flame className="h-3.5 w-3.5" />
-              {me.data.streak}
-            </span>
+            {/* Level & rentetan hari tidak diulang di halaman dashboard. */}
+            {!diDashboard ? (
+              <>
+                <span
+                  title={`Rentetan hari: ${me.data.streak}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-harta/40 bg-harta/10 px-2.5 py-1.5 text-xs font-semibold text-harta"
+                >
+                  <Flame className="h-3.5 w-3.5" />
+                  {me.data.streak}
+                </span>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2.5 py-1.5 text-xs font-semibold text-aurum">
-              <Term name="level" /> {me.data.level}
-            </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2.5 py-1.5 text-xs font-semibold text-aurum">
+                  <Term name="level" /> {me.data.level}
+                </span>
+              </>
+            ) : null}
           </div>
         </div>
       </header>
@@ -239,28 +248,26 @@ export function AppShell({ children }: { children: ReactNode }) {
                 })}
               </nav>
 
+              {/* Kartu ringkas di laci: nama, level, XP, lalu bilah kemajuan.
+                  Tidak ada angka yang diulang, dan catatan soal tombol keluar
+                  dihapus karena tombolnya sudah ada di halaman Pengaturan. */}
               <div className="panel mt-6 p-3" data-tour="kartu-level">
                 <div className="flex items-center gap-3">
                   <LevelRing level={me.data.level} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{namaTampil(me.data)}</p>
                     <p className="text-[11px] text-mist">
-                      <Term name="level" /> {me.data.level}
+                      <Term name="level">Level {me.data.level}</Term> ·{" "}
+                      <span className="font-semibold text-aurum">{formatNumber(me.data.xp)} XP</span>
                     </p>
                   </div>
                 </div>
-                <div className="mt-3">
-                  <div className="mb-1 flex justify-between text-[11px] text-mist">
-                    <span>
-                      <Term name="xp" /> {formatNumber(into)}/{formatNumber(needed)}
-                    </span>
-                    <span className="text-aurum">{formatNumber(me.data.xp)} XP</span>
-                  </div>
+                <div className="mt-2.5">
                   <Progress value={(into / needed) * 100} label="Kemajuan XP" />
+                  <p className="mt-1 text-[11px] text-mist">
+                    {formatNumber(into)}/{formatNumber(needed)} XP menuju level {me.data.level + 1}
+                  </p>
                 </div>
-                <p className="mt-3 text-[11px] leading-relaxed text-mist/70">
-                  Ingin keluar dari akun? Buka halaman Pengaturan.
-                </p>
               </div>
             </motion.aside>
           </div>
