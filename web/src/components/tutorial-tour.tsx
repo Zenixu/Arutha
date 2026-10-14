@@ -2,12 +2,13 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Compass, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { meKey, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
 /**
@@ -53,7 +54,7 @@ const LANGKAH: Langkah[] = [
   {
     target: "misi",
     judul: "Kerjakan satu misi dulu",
-    teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu kirim bukti singkat. The Arbiter menilai buktimu dan memberi XP.",
+    teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. The Arbiter menilai buktimu lalu memberi XP.",
   },
   {
     target: "nav",
@@ -68,6 +69,10 @@ const LANGKAH: Langkah[] = [
 ];
 
 const JARAK_SOROT = 8;
+/** Jarak balon percakapan dari bagian yang sedang disorot. */
+const JARAK_BALON = 14;
+/** Tebakan tinggi balon sebelum tinggi sebenarnya terukur. */
+const TINGGI_BALON_AWAL = 190;
 
 export function TutorialGate() {
   const me = useMe();
@@ -77,8 +82,10 @@ export function TutorialGate() {
   const [tahap, setTahap] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [layar, setLayar] = useState({ w: 1280, h: 800 });
+  const [tinggiBalon, setTinggiBalon] = useState(TINGGI_BALON_AWAL);
   const [sibuk, setSibuk] = useState(false);
   const sudahDitanya = useRef(false);
+  const balonRef = useRef<HTMLDivElement | null>(null);
 
   const belumTutorial = me.data?.tutorial_done === false;
 
@@ -140,6 +147,17 @@ export function TutorialGate() {
     };
   }, [langkah]);
 
+  // Ukur tinggi balon yang sebenarnya (panjang teks tiap langkah berbeda) supaya
+  // balon bisa diletakkan tanpa keluar dari layar.
+  useEffect(() => {
+    const el = balonRef.current;
+    if (!el) return;
+    const tinggi = el.offsetHeight;
+    if (tinggi > 0) {
+      setTinggiBalon((lama) => (Math.abs(lama - tinggi) > 1 ? tinggi : lama));
+    }
+  }, [tahap, mode, layar.w, layar.h]);
+
   const tandaiSelesai = useCallback(async () => {
     setMode("tutup");
     setRect(null);
@@ -172,27 +190,118 @@ export function TutorialGate() {
   }, []);
 
   // ---- Balon percakapan ----
+  // Balon ditaruh di sisi yang benar-benar punya ruang (bawah → atas → kanan →
+  // kiri), lalu dijepit agar tidak pernah keluar layar. Sebelumnya balon bisa
+  // tergeser ke luar layar ketika bagian yang disorot menyentuh tepi atas.
   const LEBAR_BALON = Math.min(340, Math.max(240, layar.w - 24));
-  const lubang =
-    langkah?.target && rect
-      ? {
-          atas: Math.max(0, rect.top - JARAK_SOROT),
-          kiri: Math.max(0, rect.left - JARAK_SOROT),
-          kanan: Math.min(layar.w, rect.right + JARAK_SOROT),
-          bawah: Math.min(layar.h, rect.bottom + JARAK_SOROT),
-        }
-      : null;
+  const lubang = useMemo(
+    () =>
+      langkah?.target && rect
+        ? {
+            atas: Math.max(0, rect.top - JARAK_SOROT),
+            kiri: Math.max(0, rect.left - JARAK_SOROT),
+            kanan: Math.min(layar.w, rect.right + JARAK_SOROT),
+            bawah: Math.min(layar.h, rect.bottom + JARAK_SOROT),
+          }
+        : null,
+    [langkah, rect, layar.w, layar.h],
+  );
 
-  const taruhDiAtas = lubang ? lubang.bawah + 250 > layar.h : false;
-  const kiriBalon = lubang
-    ? Math.min(Math.max(12, (lubang.kiri + lubang.kanan) / 2 - LEBAR_BALON / 2), layar.w - LEBAR_BALON - 12)
-    : (layar.w - LEBAR_BALON) / 2;
+  const penempatan = useMemo(() => {
+    const jepitX = (x: number) =>
+      Math.min(Math.max(12, x), Math.max(12, layar.w - LEBAR_BALON - 12));
+    const jepitY = (y: number) =>
+      Math.min(Math.max(12, y), Math.max(12, layar.h - tinggiBalon - 12));
 
-  const gayaBalon: CSSProperties = lubang
-    ? taruhDiAtas
-      ? { left: kiriBalon, bottom: layar.h - lubang.atas + 16, width: LEBAR_BALON }
-      : { left: kiriBalon, top: lubang.bawah + 16, width: LEBAR_BALON }
-    : { left: kiriBalon, top: layar.h / 2 - 130, width: LEBAR_BALON };
+    if (!lubang) {
+      return {
+        arah: "tengah" as const,
+        gaya: {
+          left: jepitX((layar.w - LEBAR_BALON) / 2),
+          top: jepitY((layar.h - tinggiBalon) / 2),
+          width: LEBAR_BALON,
+        },
+      };
+    }
+
+    const tengahX = (lubang.kiri + lubang.kanan) / 2;
+    const tengahY = (lubang.atas + lubang.bawah) / 2;
+    const ruangBawah = layar.h - lubang.bawah - JARAK_BALON;
+    const ruangAtas = lubang.atas - JARAK_BALON;
+    const ruangKanan = layar.w - lubang.kanan - JARAK_BALON;
+    const ruangKiri = lubang.kiri - JARAK_BALON;
+
+    if (ruangBawah >= tinggiBalon) {
+      return {
+        arah: "bawah" as const,
+        gaya: {
+          left: jepitX(tengahX - LEBAR_BALON / 2),
+          top: lubang.bawah + JARAK_BALON,
+          width: LEBAR_BALON,
+        },
+      };
+    }
+    if (ruangAtas >= tinggiBalon) {
+      return {
+        arah: "atas" as const,
+        gaya: {
+          left: jepitX(tengahX - LEBAR_BALON / 2),
+          top: lubang.atas - JARAK_BALON - tinggiBalon,
+          width: LEBAR_BALON,
+        },
+      };
+    }
+    if (ruangKanan >= LEBAR_BALON) {
+      return {
+        arah: "kanan" as const,
+        gaya: {
+          left: lubang.kanan + JARAK_BALON,
+          top: jepitY(tengahY - tinggiBalon / 2),
+          width: LEBAR_BALON,
+        },
+      };
+    }
+    if (ruangKiri >= LEBAR_BALON) {
+      return {
+        arah: "kiri" as const,
+        gaya: {
+          left: lubang.kiri - JARAK_BALON - LEBAR_BALON,
+          top: jepitY(tengahY - tinggiBalon / 2),
+          width: LEBAR_BALON,
+        },
+      };
+    }
+
+    // Sorotan hampir menutupi seluruh layar: tempel di sisi yang paling lapang.
+    const palingLapang = Math.max(ruangBawah, ruangAtas, ruangKanan, ruangKiri);
+    if (palingLapang === ruangBawah || palingLapang === ruangAtas) {
+      const diBawah = palingLapang === ruangBawah;
+      return {
+        arah: diBawah ? ("bawah" as const) : ("atas" as const),
+        gaya: {
+          left: jepitX(tengahX - LEBAR_BALON / 2),
+          top: jepitY(
+            diBawah ? lubang.bawah + JARAK_BALON : lubang.atas - JARAK_BALON - tinggiBalon,
+          ),
+          width: LEBAR_BALON,
+        },
+      };
+    }
+    const diKanan = palingLapang === ruangKanan;
+    return {
+      arah: diKanan ? ("kanan" as const) : ("kiri" as const),
+      gaya: {
+        left: jepitX(
+          diKanan ? lubang.kanan + JARAK_BALON : lubang.kiri - JARAK_BALON - LEBAR_BALON,
+        ),
+        top: jepitY(tengahY - tinggiBalon / 2),
+        width: LEBAR_BALON,
+      },
+    };
+  }, [lubang, layar.w, layar.h, LEBAR_BALON, tinggiBalon]);
+
+  const gayaBalon: CSSProperties = penempatan.gaya;
+  const arah = penempatan.arah;
 
   const terakhir = tahap === LANGKAH.length - 1;
 
@@ -291,25 +400,32 @@ export function TutorialGate() {
 
           {/* Balon gaya komik */}
           <motion.div
+            ref={balonRef}
             className="fixed z-[100]"
             style={gayaBalon}
-            initial={{ opacity: 0, y: taruhDiAtas ? 10 : -10 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{
+              opacity: 0,
+              y: arah === "atas" ? 10 : arah === "bawah" ? -10 : 0,
+              x: arah === "kanan" ? -10 : arah === "kiri" ? 10 : 0,
+            }}
+            animate={{ opacity: 1, y: 0, x: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 26 }}
             role="dialog"
             aria-modal="true"
             aria-label={`Langkah ${tahap + 1} dari ${LANGKAH.length}: ${langkah.judul}`}
           >
             <div className="relative rounded-2xl border-2 border-aurum/60 bg-void2 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
-              {lubang && (
+              {lubang ? (
                 <div
-                  className={
-                    taruhDiAtas
-                      ? "absolute -bottom-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-aurum/60 bg-void2"
-                      : "absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-aurum/60 bg-void2"
-                  }
+                  className={cn(
+                    "absolute h-4 w-4 rotate-45 border-aurum/60 bg-void2",
+                    arah === "bawah" && "-top-2 left-1/2 -translate-x-1/2 border-l-2 border-t-2",
+                    arah === "atas" && "-bottom-2 left-1/2 -translate-x-1/2 border-b-2 border-r-2",
+                    arah === "kanan" && "-left-2 top-1/2 -translate-y-1/2 border-b-2 border-l-2",
+                    arah === "kiri" && "-right-2 top-1/2 -translate-y-1/2 border-r-2 border-t-2",
+                  )}
                 />
-              )}
+              ) : null}
 
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-aurum">
                 <Sparkles className="h-3.5 w-3.5" />

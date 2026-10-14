@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Gift, Send, Sparkles, Swords } from "lucide-react";
+import { Check, Gift, Send, Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { Quest } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
@@ -71,7 +71,7 @@ export function QuestCard({
             <div className="space-y-2 rounded-xl border border-arcana/30 bg-arcana/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
                 <Sparkles className="h-3.5 w-3.5" />
-                Ceritakan buktinya (opsional) — AI akan menilainya
+                Ceritakan bukti pengerjaanmu — The Arbiter menilainya
               </p>
               <textarea
                 value={bukti}
@@ -83,8 +83,9 @@ export function QuestCard({
                 className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist/60 focus:border-arcana/60"
               />
               <p className="text-[11px] text-mist">
-                Tanpa bukti pun misi tetap bisa diselesaikan — bukti membuat hadiah XP-mu dinilai
-                lebih adil.
+                Kerjakan misinya dulu di dunia nyata, baru tulis buktinya di sini. Bila kamu sudah
+                mengerjakannya tetapi belum sempat menulis bukti, tekan{" "}
+                <span className="font-semibold text-mist">Selesaikan tanpa bukti</span>.
               </p>
             </div>
           </motion.div>
@@ -98,30 +99,24 @@ export function QuestCard({
               <Button size="sm" variant="ghost" onClick={() => setBuktiTerbuka(false)}>
                 Batal
               </Button>
-              <Button size="sm" variant="outline" loading={completing} onClick={() => kirim()}>
-                Tanpa bukti
+              <Button size="sm" variant="ghost" loading={completing} onClick={() => kirim()}>
+                Selesaikan tanpa bukti
               </Button>
-              <Button size="sm" loading={completing} onClick={() => kirim(bukti.trim())}>
+              <Button
+                size="sm"
+                loading={completing}
+                disabled={bukti.trim().length < 3}
+                onClick={() => kirim(bukti.trim())}
+              >
                 <Send className="h-4 w-4" />
-                Selesaikan
+                Selesaikan misi
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setBuktiTerbuka(true)}
-                disabled={completing}
-              >
-                <Sparkles className="h-4 w-4" />
-                Kirim bukti
-              </Button>
-              <Button size="sm" loading={completing} onClick={() => kirim()}>
-                <Swords className="h-4 w-4" />
-                Tandai selesai
-              </Button>
-            </>
+            <Button size="sm" onClick={() => setBuktiTerbuka(true)} disabled={completing}>
+              <Sparkles className="h-4 w-4" />
+              Kerjakan &amp; kirim bukti
+            </Button>
           )
         ) : null}
 

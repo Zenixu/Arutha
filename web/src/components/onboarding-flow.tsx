@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
@@ -36,7 +36,6 @@ type Langkah = "diri" | "tanya" | "analisis" | "hasil";
 
 const TRANSISI = { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const };
 const MASUK = { opacity: 0, y: 16 };
-const KELUAR = { opacity: 0, y: -16 };
 
 /** Batas tanggal lahir pada pemilih tanggal: hari ini. */
 function hariIni() {
@@ -124,6 +123,13 @@ export function OnboardingFlow({
     return () => window.clearTimeout(timer);
   }, [langsungTanya, lahirAwal, muatPertanyaan]);
 
+  // Setiap kali berpindah pertanyaan (atau berpindah langkah), pandangan
+  // dikembalikan ke atas supaya pertanyaan dan tombol jawabannya selalu
+  // terlihat utuh — termasuk di jendela yang pendek.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [index, langkah]);
+
   /** Validasi nama + tanggal lahir, lalu buka pertanyaan. */
   function lanjutDiri() {
     const bersih = nama.trim();
@@ -187,7 +193,7 @@ export function OnboardingFlow({
 
   return (
     <main className="aurora min-h-dvh">
-      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-6 sm:px-6">
         <header className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-aurum to-aurum2 text-lg font-black text-void">
             A
@@ -199,7 +205,7 @@ export function OnboardingFlow({
         </header>
 
         <div
-          className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-surface2"
+          className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface2"
           role="progressbar"
           aria-valuenow={Math.round(kemajuan * 100)}
           aria-valuemin={0}
@@ -212,15 +218,17 @@ export function OnboardingFlow({
           />
         </div>
 
-        <div className="flex flex-1 items-center py-8">
-          <AnimatePresence mode="wait">
+        <div className="flex flex-1 items-center py-4">
+          {/* Tiap langkah cukup diberi key: React melepas langkah lama lalu
+              menganimasikan yang baru masuk. Tanpa AnimatePresence, langkah
+              lama tidak pernah tertinggal di layar. */}
+          <div className="w-full">
             {/* ── Langkah 1: nama + tanggal lahir (satu panel) ───────────── */}
             {langkah === "diri" ? (
               <motion.section
                 key="diri"
                 initial={MASUK}
                 animate={{ opacity: 1, y: 0 }}
-                exit={KELUAR}
                 transition={TRANSISI}
                 className="panel w-full p-6 sm:p-8"
               >
@@ -272,26 +280,23 @@ export function OnboardingFlow({
                 key="tanya"
                 initial={MASUK}
                 animate={{ opacity: 1, y: 0 }}
-                exit={KELUAR}
                 transition={TRANSISI}
                 className="w-full"
               >
                 {pertanyaan.length === 0 ? (
                   <Memuat label="Menyiapkan pertanyaan…" />
                 ) : (
-                  <AnimatePresence mode="wait">
                   <motion.div
                     key={soal?.id ?? "kosong"}
                     initial={{ opacity: 0, x: 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -24 }}
                     transition={TRANSISI}
-                    className="panel w-full p-6 sm:p-8"
+                    className="panel w-full p-5 sm:p-7"
                   >
                     {soal ? (
                       <>
                         {zodiac ? (
-                          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface2/70 px-3 py-1 text-xs text-mist">
+                          <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface2/70 px-3 py-1 text-xs text-mist">
                             <span aria-hidden>{zodiac.icon}</span> {zodiac.name} ·{" "}
                             {zodiac.element}
                           </p>
@@ -302,7 +307,7 @@ export function OnboardingFlow({
                           <p className="mt-2 text-sm text-mist">{soal.hint}</p>
                         ) : null}
 
-                        <div className="mt-6 space-y-3">
+                        <div className="mt-4 space-y-2">
                           {soal.options.map((opsi, i) => {
                             const terpilih = jawaban[soal.id] === opsi.value;
                             return (
@@ -311,7 +316,7 @@ export function OnboardingFlow({
                                 type="button"
                                 onClick={() => jawab(opsi.value)}
                                 className={cn(
-                                  "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition",
+                                  "flex w-full items-center gap-3 rounded-xl border px-4 py-2 text-left text-sm transition",
                                   terpilih
                                     ? "border-aurum bg-aurum/10 text-white"
                                     : "border-line bg-surface2/60 text-mist hover:border-arcana/60 hover:bg-surface2 hover:text-white",
@@ -335,49 +340,51 @@ export function OnboardingFlow({
                         </div>
 
                         {soal.bebas ? (
-                          <div className="mt-5 space-y-3 border-t border-line pt-5">
-                            <div className="flex items-center gap-3">
-                              <span
-                                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-line bg-surface2 text-xs text-mist"
-                                aria-hidden
-                              >
-                                ✎
-                              </span>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-mist">
+                          <div className="mt-3 border-t border-line pt-3">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mist">
+                                <span
+                                  className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-line bg-surface2 text-xs"
+                                  aria-hidden
+                                >
+                                  ✎
+                                </span>
                                 Atau jawabanmu sendiri
                               </p>
+                              {soal.optional ? (
+                                <button
+                                  type="button"
+                                  onClick={() => jawab("")}
+                                  className="text-[11px] font-medium text-mist underline decoration-dotted underline-offset-4 transition hover:text-white"
+                                >
+                                  Lewati pertanyaan ini
+                                </button>
+                              ) : null}
                             </div>
-                            <Input
-                              label="Tulis dengan kata-katamu sendiri"
-                              value={teksBebas}
-                              maxLength={200}
-                              placeholder="mis. aku lebih suka menyendiri sambil membaca"
-                              onChange={(e) => setTeksBebas(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && teksBebas.trim().length >= 2) {
-                                  e.preventDefault();
-                                  jawab(teksBebas);
-                                }
-                              }}
-                            />
-                            <div className="flex flex-col gap-2 sm:flex-row">
+
+                            <div className="mt-2 flex items-end gap-2">
+                              <div className="min-w-0 flex-1">
+                                <Input
+                                  label="Tulis dengan kata-katamu sendiri"
+                                  value={teksBebas}
+                                  maxLength={200}
+                                  placeholder="mis. aku lebih suka menyendiri sambil membaca"
+                                  onChange={(e) => setTeksBebas(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" && teksBebas.trim().length >= 2) {
+                                      e.preventDefault();
+                                      jawab(teksBebas);
+                                    }
+                                  }}
+                                />
+                              </div>
                               <Button
-                                variant="outline"
-                                className="flex-1"
+                                className="shrink-0"
                                 disabled={teksBebas.trim().length < 2}
                                 onClick={() => jawab(teksBebas)}
                               >
-                                Pakai jawaban ini
+                                Pakai
                               </Button>
-                              {soal.optional ? (
-                                <Button
-                                  variant="ghost"
-                                  className="flex-1"
-                                  onClick={() => jawab("")}
-                                >
-                                  Lewati
-                                </Button>
-                              ) : null}
                             </div>
                           </div>
                         ) : null}
@@ -386,7 +393,6 @@ export function OnboardingFlow({
                       <p className="text-sm text-mist">Pertanyaan tidak tersedia.</p>
                     )}
                   </motion.div>
-                  </AnimatePresence>
                 )}
 
                 <PesanGalat pesan={galat} />
@@ -409,7 +415,6 @@ export function OnboardingFlow({
                 key="analisis"
                 initial={MASUK}
                 animate={{ opacity: 1, y: 0 }}
-                exit={KELUAR}
                 transition={TRANSISI}
                 className="w-full"
               >
@@ -509,7 +514,7 @@ export function OnboardingFlow({
                 </Button>
               </motion.section>
             ) : null}
-          </AnimatePresence>
+          </div>
         </div>
       </div>
     </main>
