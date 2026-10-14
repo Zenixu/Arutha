@@ -439,6 +439,20 @@ ada di server — aplikasi tidak pernah memegangnya.
       ukurannya diturunkan supaya tidak pecah baris. Footer ditata ulang — di ponsel kisi tetap dua
       kolom dengan kolom tautan rata kanan — dan teks "dibuat untuk Traspac Competition 2027"
       diganti **"dibuat oleh aruthtale"**.
+- [x] **Halaman Misi dirapikan (hasil audit tampilan)**: kartu misi memakai **satu struktur dasar** untuk
+      semua jenis — lencana XP **menempel di judul**, ringkasan dua baris, **satu baris keterangan**
+      (dimensi · jenis · kemajuan laporan), bilah tipis (hanya misi berkala), dan **satu tombol**.
+      Garis pemisah di dalam kartu dihapus dan kartunya memakai permukaan `.panel-soft` tanpa garis
+      ungu tegas, sehingga selisih tinggi kartu berkala dan harian tinggal **12 px** (sebelumnya
+      82–101 px) dan grid desktop seimbang. **Satu aksi utama per keadaan**: selama laporan harian
+      belum cukup tombolnya **"Laporan hari ini"**, setelah cukup berganti menjadi **"Kerjakan & kirim
+      bukti"** — tidak ada tombol yang dihapus, dan aturan server (penyelesaian dijawab **422** bila
+      laporan belum cukup) tetap ditegakkan. **Saringan satu baris** di semua ukuran: di ponsel
+      stripnya digeser ke samping dengan ujung memudar sebagai penanda, dan tombol "Buat misi dengan
+      AI" pindah ke **baris judul** supaya tidak menambah tinggi area saringan. Area di atas misi
+      pertama turun **285 → 194 px** (360 px) dan **181 → 153 px** (1440 px); tinggi halaman Misi
+      turun **8–17 %**. Bilah kemajuan dilepas dari pustaka animasi menjadi transisi CSS agar
+      nilainya benar sejak gambar pertama dan tetap beranimasi saat berubah.
 - [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
       ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, dan siaran admin.
       Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan server tetap menjawab
@@ -455,7 +469,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
-| `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap |
+| `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul. Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: identitas & level, ringkasan angka, radar lima dimensi + grafik perkembangan, identitas rasi/arketipe, dan riwayat perubahan |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU** |

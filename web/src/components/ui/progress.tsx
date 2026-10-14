@@ -1,9 +1,17 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-/** Bilah kemajuan beranimasi (mis. kemajuan XP menuju level berikutnya). */
+/**
+ * Bilah kemajuan (kemajuan XP, kemajuan laporan harian misi berkala).
+ *
+ * Lebarnya diatur lewat gaya sebaris dan dianimasikan oleh CSS — bukan
+ * `framer-motion`. Dua sebabnya: nilainya sudah benar sejak gambar pertama,
+ * dan saat tab tidak terlihat (permintaan gambar ulang dihentikan peramban)
+ * bilahnya tidak tertinggal di titik awal. Animasinya tetap ada: ketika
+ * nilainya berubah — misalnya setelah laporan harian terkirim — bilahnya
+ * memanjang dengan halus.
+ */
 export function Progress({
   value,
   className,
@@ -26,12 +34,10 @@ export function Progress({
       aria-label={label}
       className={cn("relative h-2.5 w-full overflow-hidden rounded-full bg-void2", className)}
     >
-      <motion.div
-        initial={{ width: 0 }}
-        animate={{ width: `${safe}%` }}
-        transition={{ type: "spring", stiffness: 120, damping: 22 }}
+      <div
+        style={{ width: `${safe}%` }}
         className={cn(
-          "relative h-full rounded-full bg-arcana",
+          "relative h-full rounded-full bg-arcana transition-[width] duration-500 ease-out",
           barClassName,
         )}
       />

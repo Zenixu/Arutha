@@ -1,12 +1,12 @@
 "use client";
 
-import { Gift, Sparkles } from "lucide-react";
+import { Gift } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuests, useRefreshQuests } from "@/hooks/use-quests";
+import { useQuests } from "@/hooks/use-quests";
 import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BuatMisiAI } from "./buat-misi-ai";
 import { QuestBoard } from "./quest-board";
-import { Button } from "./ui/button";
 import { Memuat } from "./ui/memuat";
 
 type Filter = QuestType | "all";
@@ -24,7 +24,6 @@ const FILTERS: { value: Filter; label: string }[] = [
  *  riwayat) — lihat `QuestBoard`. */
 export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
-  const refresh = useRefreshQuests();
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(() => {
@@ -51,9 +50,18 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
   if (!quests) return <Memuat label="Menyiapkan misimu…" />;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring misi">
+    <div className="space-y-3">
+      {/* Satu baris saringan saja, juga di ponsel. Di layar ponsel stripnya
+          memakai lebar penuh dan bisa digeser ke samping (ujung kanannya
+          memudar sebagai tanda masih ada saringan lain); tombol misi AI
+          dipindah ke baris judul halaman. Di layar lebar keduanya muat
+          berdampingan, jadi tombolnya kembali ke baris ini. */}
+      <div className="flex items-center gap-3">
+        <div
+          role="tablist"
+          aria-label="Saring misi"
+          className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-34px),transparent)]"
+        >
           {FILTERS.map((item) => {
             const active = filter === item.value;
             return (
@@ -64,7 +72,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 aria-selected={active}
                 onClick={() => setFilter(item.value)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition",
+                  "inline-flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition sm:px-3 sm:text-sm",
                   active
                     ? "border-arcana/60 bg-arcana/15 text-white"
                     : "border-line bg-surface2/50 text-mist hover:text-white",
@@ -84,19 +92,11 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
           })}
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          loading={refresh.isPending}
-          onClick={() => refresh.mutate({ count: 3, types: ["daily"] })}
-        >
-          <Sparkles className="h-4 w-4" />
-          Buat misi dengan AI
-        </Button>
+        <BuatMisiAI className="hidden sm:inline-flex" />
       </div>
 
       {pendingClaim > 0 ? (
-        <p className="flex items-center gap-2 rounded-xl border border-aurum/30 bg-aurum/5 px-4 py-2.5 text-sm text-aurum">
+        <p className="flex items-center gap-2 rounded-xl border border-aurum/30 bg-aurum/5 px-3.5 py-2 text-[13px] text-aurum">
           <Gift className="h-4 w-4 shrink-0" />
           Ada {pendingClaim} misi selesai yang belum diklaim hadiahnya.
         </p>

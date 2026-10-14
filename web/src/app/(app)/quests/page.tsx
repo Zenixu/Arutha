@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BuatMisiAI } from "@/components/buat-misi-ai";
 import { QuestsView } from "@/components/quests-view";
 import { Term } from "@/components/ui/term";
 import { fetchQuests } from "@/lib/api-server";
@@ -11,13 +12,19 @@ export default async function QuestsPage() {
   const quests = NATIVE ? undefined : await fetchQuests();
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="anim-rise">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">Misi</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-bold text-white sm:text-3xl">Misi</h1>
+          {/* Di ponsel aksi sekunder ini berdiri di baris judul supaya baris
+              saringan bisa memakai lebar penuh; di layar lebar ia kembali ke
+              baris saringan (lihat `QuestsView`). Deskripsi di bawahnya tetap
+              selebar halaman. */}
+          <BuatMisiAI className="sm:hidden" />
+        </div>
         <p className="mt-1 max-w-2xl text-sm text-mist">
-          Setiap misi memberi <Term name="xp" /> dan menaikkan salah satu dimensimu. Selesaikan misi,
-          lalu tekan <span className="font-medium text-white">Klaim hadiah</span> untuk mengumpulkan
-          poinnya.
+          Setiap misi memberi <Term name="xp" /> dan menaikkan satu dimensimu — selesaikan, lalu
+          klaim hadiahnya.
         </p>
       </header>
 

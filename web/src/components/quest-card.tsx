@@ -28,6 +28,11 @@ const MAKS_GAMBAR = 5 * 1024 * 1024;
  * memaksa seluruh kartu lain di barisnya ikut memanjang dan menyisakan ruang
  * kosong besar. Misi yang sudah selesai/diklaim punya tampilannya sendiri
  * (lihat `QuestRow`).
+ *
+ * Misi harian dan misi berkala memakai susunan yang sama persis; yang berbeda
+ * hanya satu baris tipis kemajuan laporan pada misi berkala, sehingga tinggi
+ * keduanya nyaris sama dan grid tetap seimbang. Tombolnya pun satu saja,
+ * mengikuti keadaan misi: laporan harian lebih dulu, penyelesaian menyusul.
  */
 export function QuestCard({
   quest,
@@ -135,17 +140,18 @@ export function QuestCard({
     }
   }
 
-  const bolehSelesai = !(punyaLaporan && !laporanCukup);
-
   return (
     <>
-      <article className="panel anim-rise flex flex-col p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 text-sm leading-snug font-semibold text-white">{quest.title}</h3>
-          <span className="shrink-0 rounded-lg bg-aurum/10 px-2 py-0.5 text-xs font-bold text-aurum">
+      <article className="panel-soft anim-rise flex flex-col p-4">
+        {/* XP diletakkan menempel pada judul, bukan didorong ke ujung kanan
+            kartu: dengan begitu tidak ada jarak kosong lebar antara judul
+            pendek dan lencana XP-nya. */}
+        <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-snug font-semibold text-white">
+          <span className="min-w-0">{quest.title}</span>
+          <span className="shrink-0 rounded-md bg-aurum/10 px-1.5 py-0.5 text-[11px] font-bold text-aurum">
             +{quest.xp_reward} XP
           </span>
-        </div>
+        </h3>
 
         {quest.description ? (
           <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-mist">
@@ -153,6 +159,9 @@ export function QuestCard({
           </p>
         ) : null}
 
+        {/* Satu baris keterangan saja: dimensi · jenis · kemajuan laporan.
+            Kemajuan laporan misi berkala ikut di sini — bukan panel tersendiri —
+            supaya kartunya tidak menjadi jauh lebih tinggi daripada misi harian. */}
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-mist">
           <span
             className={cn(
@@ -164,58 +173,63 @@ export function QuestCard({
           </span>
           <span aria-hidden>·</span>
           <span>{jenis}</span>
+
+          {punyaLaporan ? (
+            <>
+              <span aria-hidden>·</span>
+              <span className={cn("font-semibold", laporanCukup ? "text-karma" : "text-white")}>
+                Laporan {quest.jumlah_laporan}/{quest.min_laporan} hari
+              </span>
+              {quest.lapor_hari_ini ? (
+                <span className="inline-flex items-center gap-1 font-medium text-karma">
+                  <Check className="h-3.5 w-3.5" />
+                  laporan hari ini terkirim
+                </span>
+              ) : null}
+            </>
+          ) : null}
         </p>
 
         {punyaLaporan ? (
-          <div className="mt-2.5">
-            <div className="flex items-center justify-between gap-3 text-[11px]">
-              <span className="text-mist">Laporan harian</span>
-              <span className="font-semibold text-white">
-                {quest.jumlah_laporan}/{quest.min_laporan} hari
-              </span>
-            </div>
-            <Progress
-              className="mt-1.5 h-1.5"
-              value={(quest.jumlah_laporan / quest.min_laporan) * 100}
-              label={`Laporan harian ${quest.jumlah_laporan} dari ${quest.min_laporan}`}
-            />
-          </div>
+          <Progress
+            className="mt-2 h-1"
+            value={(quest.jumlah_laporan / quest.min_laporan) * 100}
+            label={`Laporan harian ${quest.jumlah_laporan} dari ${quest.min_laporan}`}
+          />
         ) : null}
 
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line/60 pt-3">
-          {punyaLaporan && onReport ? (
-            quest.lapor_hari_ini ? (
-              <span className="mr-auto inline-flex items-center gap-1.5 text-[11px] font-medium text-karma">
-                <Check className="h-3.5 w-3.5" />
-                Laporan hari ini terkirim
-              </span>
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                className="mr-auto"
-                onClick={() => setMode("report")}
-              >
-                <ClipboardCheck className="h-4 w-4" />
-                Laporan hari ini
-              </Button>
-            )
+        {/* Satu aksi utama sesuai keadaan misi. Untuk misi berkala, laporan
+            harian adalah langkah pertama — jadi tombol laporannya yang menjadi
+            aksi utama, dan penyelesaian misi menyusul setelah laporannya cukup
+            (aturannya ditegakkan server: penyelesaian dijawab 422 bila belum).
+            Kemajuannya sudah terbaca di baris keterangan (mis. "Laporan 0/3
+            hari"), jadi tidak perlu kalimat penjelas tambahan di sini. */}
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          {punyaLaporan && !laporanCukup && onReport ? (
+            <Button size="sm" onClick={() => setMode("report")}>
+              <ClipboardCheck className="h-4 w-4" />
+              Laporan hari ini
+            </Button>
           ) : null}
 
-          {onComplete ? (
-            <Button
-              size="sm"
-              onClick={() => setMode("complete")}
-              disabled={completing || !bolehSelesai}
-              title={
-                bolehSelesai
-                  ? undefined
-                  : `Misi ini baru bisa diselesaikan setelah laporan hariannya cukup (${quest.jumlah_laporan} dari ${quest.min_laporan} hari).`
-              }
-            >
-              <Sparkles className="h-4 w-4" />
-              Kerjakan &amp; kirim bukti
+          {punyaLaporan && laporanCukup && onReport && !quest.lapor_hari_ini ? (
+            <Button size="sm" variant="ghost" onClick={() => setMode("report")}>
+              <ClipboardCheck className="h-4 w-4" />
+              Kirim laporan hari ini
             </Button>
+          ) : null}
+
+          {!punyaLaporan || laporanCukup ? (
+            onComplete ? (
+              <Button
+                size="sm"
+                onClick={() => setMode("complete")}
+                disabled={completing}
+              >
+                <Sparkles className="h-4 w-4" />
+                Kerjakan &amp; kirim bukti
+              </Button>
+            ) : null
           ) : null}
         </div>
       </article>

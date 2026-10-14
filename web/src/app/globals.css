@@ -80,6 +80,15 @@
        warna rata, jadi pengaburan tidak terlihat sama sekali — hanya memakan
        satu lapisan kompositor per panel dan memberatkan perangkat kelas bawah. */
   }
+  /* Panel tanpa bingkai tegas: dipakai kartu misi yang tampil berjajar banyak.
+     Garis ungu yang berulang di setiap kartu membuat halaman terasa penuh
+     garis; di sini pemisahnya cukup dari warna permukaan yang sedikit lebih
+     terang daripada latar, jadi matanya beristirahat pada isi kartunya. */
+  .panel-soft {
+    background: color-mix(in oklab, var(--color-surface) 84%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-line) 42%, transparent);
+    border-radius: var(--radius-xl2);
+  }
   .panel-glow {
     box-shadow:
       0 1px 0 0 color-mix(in oklab, white 6%, transparent) inset,
