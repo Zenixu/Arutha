@@ -28,7 +28,10 @@ export function cookieOptions(maxAge: number) {
   };
 }
 
-/** Halaman yang butuh login. */
+/**
+ * Halaman yang butuh login. Daftar ini dipakai penjaga sesi (`src/proxy.ts`)
+ * untuk mengalihkan tamu ke halaman masuk sekaligus menyimpan tujuan asalnya.
+ */
 export const PROTECTED_PATHS = [
   "/onboarding",
   "/dashboard",
@@ -36,6 +39,10 @@ export const PROTECTED_PATHS = [
   "/companion",
   "/profile",
   "/settings",
+  "/codex",
+  "/leaderboard",
+  "/mail",
+  "/admin",
 ];
 
 /** Halaman login/daftar — dialihkan ke dashboard bila sudah masuk. */

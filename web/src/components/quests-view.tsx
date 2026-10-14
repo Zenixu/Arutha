@@ -1,18 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Compass, Sparkles } from "lucide-react";
+import { Gift, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  useClaimQuest,
-  useCompleteQuest,
-  useLaporQuest,
-  useQuests,
-  useRefreshQuests,
-} from "@/hooks/use-quests";
+import { useQuests, useRefreshQuests } from "@/hooks/use-quests";
 import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { QuestCard } from "./quest-card";
+import { QuestBoard } from "./quest-board";
 import { Button } from "./ui/button";
 import { Memuat } from "./ui/memuat";
 
@@ -25,33 +18,40 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 /** Daftar misi dengan tab penyaring. Di web, semua misi sudah tersedia dari
  *  render server sehingga berpindah tab terasa instan (tanpa memuat ulang).
- *  Di Android, daftar diambil di perangkat lebih dulu. */
+ *  Di Android, daftar diambil di perangkat lebih dulu.
+ *
+ *  Pengelompokannya sama dengan dashboard (perlu dikerjakan · menunggu hadiah ·
+ *  riwayat) — lihat `QuestBoard`. */
 export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
-  const complete = useCompleteQuest();
-  const lapor = useLaporQuest();
-  const claim = useClaimQuest();
   const refresh = useRefreshQuests();
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(() => {
     const list = quests ?? [];
-    const base: Record<Filter, number> = { all: list.length, daily: 0, weekly: 0, monthly: 0, special: 0 };
+    const base: Record<Filter, number> = {
+      all: list.length,
+      daily: 0,
+      weekly: 0,
+      monthly: 0,
+      special: 0,
+    };
     for (const quest of list) base[quest.type] += 1;
     return base;
   }, [quests]);
 
-  const filtered = useMemo(() => {
-    const list = quests ?? [];
-    return filter === "all" ? list : list.filter((q) => q.type === filter);
-  }, [quests, filter]);
-
-  const pendingClaim = filtered.filter((q) => q.status === "completed").length;
+  const pendingClaim = useMemo(
+    () =>
+      (quests ?? []).filter(
+        (q) => q.status === "completed" && (filter === "all" || q.type === filter),
+      ).length,
+    [quests, filter],
+  );
 
   if (!quests) return <Memuat label="Menyiapkan misimu…" />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring misi">
           {FILTERS.map((item) => {
@@ -64,7 +64,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 aria-selected={active}
                 onClick={() => setFilter(item.value)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition",
+                  "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition",
                   active
                     ? "border-arcana/60 bg-arcana/15 text-white"
                     : "border-line bg-surface2/50 text-mist hover:text-white",
@@ -96,40 +96,13 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
       </div>
 
       {pendingClaim > 0 ? (
-        <p className="rounded-xl border border-aurum/30 bg-aurum/5 px-4 py-2.5 text-sm text-aurum">
+        <p className="flex items-center gap-2 rounded-xl border border-aurum/30 bg-aurum/5 px-4 py-2.5 text-sm text-aurum">
+          <Gift className="h-4 w-4 shrink-0" />
           Ada {pendingClaim} misi selesai yang belum diklaim hadiahnya.
         </p>
       ) : null}
 
-      {filtered.length === 0 ? (
-        <div className="panel flex flex-col items-center gap-2 px-6 py-12 text-center">
-          <Compass className="h-8 w-8 text-mist" />
-          <p className="text-sm font-semibold text-white">Belum ada misi di kategori ini</p>
-          <p className="max-w-sm text-sm text-mist">
-            Misi baru akan dibuat untukmu. Selesaikan misi yang ada untuk membuka tantangan berikutnya.
-          </p>
-        </div>
-      ) : (
-        <motion.div layout className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((quest) => (
-              <QuestCard
-                key={quest.id}
-                quest={quest}
-                onComplete={(id, proof, proofImageUrl) =>
-                  complete.mutateAsync({ id, proof, proofImageUrl })
-                }
-                onReport={(id, proof, proofImageUrl) =>
-                  lapor.mutateAsync({ id, proof, proofImageUrl })
-                }
-                onClaim={claim.mutate}
-                completing={complete.isPending && complete.variables?.id === quest.id}
-                claiming={claim.isPending && claim.variables === quest.id}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+      <QuestBoard initial={initial} filter={filter} />
     </div>
   );
 }

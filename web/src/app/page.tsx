@@ -129,10 +129,14 @@ export default async function LandingPage() {
               Pengembangan diri, dikemas sebagai game
             </span>
 
-            <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Ubah hidup nyata
-              <br />
-              menjadi <span className="text-aurum">sebuah permainan</span>.
+            {/*
+              Judul utama: satu warna (putih) — tanpa potongan kata berwarna
+              lain. Ukurannya sengaja tidak terlalu besar supaya kalimatnya
+              masih nyaman dibaca baris demi baris, dan pemenggalannya
+              diserahkan ke `text-balance` agar kedua baris seimbang.
+            */}
+            <h1 className="font-tagline mt-5 text-[22px] leading-[1.25] text-balance text-white sm:text-[30px] xl:text-4xl">
+              Ubah hidup nyata menjadi sebuah permainan.
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-mist sm:text-lg">

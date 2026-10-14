@@ -22,7 +22,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   streak: {
     term: "Streak",
     label: "Rentetan Hari",
-    desc: "Jumlah hari berturut-turut kamu aktif. Makin panjang, makin besar bonusnya.",
+    desc: "Jumlah hari berturut-turut kamu aktif. Satu hari bolong masih aman — rentetan baru kembali ke 0 setelah dua hari tidak aktif.",
   },
   daily: {
     term: "Daily",

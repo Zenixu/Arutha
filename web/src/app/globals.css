@@ -20,8 +20,13 @@
   --color-ilmu: #38bdf8;
   --color-karma: #34d399;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  /* Poppins untuk seluruh antarmuka; daftar setelahnya hanya cadangan bila
+     berkas font gagal dimuat. */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+
+  /* Black Ops One — khusus kalimat pembuka beranda (lihat `app/layout.tsx`). */
+  --font-tagline: var(--font-ops), ui-sans-serif, system-ui, sans-serif;
 
   --radius-xl2: 1.25rem;
 }
@@ -71,7 +76,9 @@
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-xl2);
-    backdrop-filter: blur(10px);
+    /* Tanpa `backdrop-filter`: di halaman dalam (dashboard dan lainnya) latarnya
+       warna rata, jadi pengaburan tidak terlihat sama sekali — hanya memakan
+       satu lapisan kompositor per panel dan memberatkan perangkat kelas bawah. */
   }
   .panel-glow {
     box-shadow:
@@ -89,8 +96,19 @@
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes arutha-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes arutha-sheet {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .anim-rise { animation: arutha-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Dipakai panel bukti misi: muncul sekali, lalu dilepas begitu ditutup. */
+.anim-fade { animation: arutha-fade 0.18s ease-out both; }
+.anim-sheet { animation: arutha-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .shimmer {
   background-image: linear-gradient(
     100deg,
@@ -103,7 +121,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .shimmer { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .shimmer { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

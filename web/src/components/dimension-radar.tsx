@@ -11,17 +11,17 @@ export const DIMENSION_HEX: Record<Dimension, string> = {
 /**
  * Kanvas radar.
  *
- * Digambar pada kanvas 300 px, bukan 260 px seperti sebelumnya, supaya label
- * dimensi di kiri dan kanan (JIWA dan HARTA) tidak lagi terpotong oleh tepi
- * gambar — dulu titik tengah label terjauh ada di 15,8 px dari tepi, sedangkan
- * lebarnya sekitar 34 px.
+ * Digambar pada kanvas 300 px supaya label dimensi di kiri dan kanan (JIWA dan
+ * HARTA) tidak terpotong tepi gambar. Jari-jarinya dibuat 108 dari 150 agar
+ * bidang segilima datanya mengisi kanvas — dulu hanya 100 dari 150, sehingga
+ * bentuk radarnya terlihat kecil di dalam panel yang lebar.
  */
 const SIZE = 300;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
-const RADIUS = 100;
+const RADIUS = 108;
 /** Jarak label dari ujung jari-jari terluar. */
-const JARAK_LABEL = 1.16;
+const JARAK_LABEL = 1.15;
 
 function point(index: number, ratio: number) {
   const angle = (Math.PI * 2 * index) / DIMENSIONS.length - Math.PI / 2;
@@ -44,7 +44,7 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
   return (
     <svg
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="anim-rise mx-auto h-auto w-full max-w-[330px]"
+      className="anim-rise mx-auto h-auto w-full max-w-[300px]"
       role="img"
       aria-label="Radar lima dimensi karakter"
     >
@@ -73,7 +73,7 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
             y={y}
             textAnchor="middle"
             dominantBaseline="middle"
-            fontSize={11}
+            fontSize={12}
             fontWeight={700}
             fill={DIMENSION_HEX[d]}
           >

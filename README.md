@@ -413,6 +413,32 @@ ada di server — aplikasi tidak pernah memegangnya.
       dihapus, animasi mengapung terus-menerus dihapus, dan kartu ilustrasi diberi keterangan
       **"contoh tampilan aplikasi — bukan data pengguna"**. Tinggi beranda turun **10–23 %**
       (360 px: 5.452 → 4.206 px; 1440 px: 2.787 → 2.512 px).
+- [x] **Dashboard dirapikan (hasil audit tampilan)**: yang diubah **struktur informasinya**, bukan
+      sekadar paddingnya. Tiga panel terpisah (level+XP, rentetan hari, statistik misi) digabung jadi
+      **satu panel ringkasan** — angka jadi fokus, label kecil di bawahnya, pemisahnya garis tipis —
+      dan aturan rentetan hari pindah ke **tooltip istilah**. Daftar misi dipecah menurut status
+      sebenarnya: **Perlu dikerjakan** (kartu), **Menunggu hadiah** (baris ringkas + tombol Klaim),
+      dan **Riwayat** (baris ringkas: XP, dimensi, waktu, status, tombol buka rincian). **Form bukti
+      tidak lagi menempel di setiap kartu** — ia muncul sebagai panel saat pengguna menekan
+      "Kerjakan & kirim bukti" atau "Lihat rincian misi", sehingga tidak ada lagi kartu yang ikut
+      memanjang karena tetangganya punya form panjang. Deskripsi misi jadi **ringkasan dua baris**
+      (teks lengkapnya ada di panel), kartu tarot jadi **satu baris pendek**, dan pada panel Lima
+      Dimensi angka diletakkan **di samping label** supaya kelima nilai sejajar dan mudah
+      dibandingkan. Panel bukti memakai animasi CSS, bukan pustaka animasi — saat tab tidak terlihat
+      `requestAnimationFrame` berhenti, dan dulu itu membuat panel bisa tertinggal menutupi layar.
+      Tinggi dashboard turun **18–36 %** (360 px: 3.109 → 1.989 px; 768 px: 2.213 → 1.763 px;
+      1440 px: 1.663 → 1.358 px) tanpa menghapus satu fitur pun.
+- [x] **Sesi tidak lagi terputus saat berpindah halaman**: penyegaran token dijalankan **sebelum**
+      halaman digambar (di `src/proxy.ts`) dan hasilnya dititipkan ke permintaan yang sedang berjalan,
+      bukan sesudahnya. Halaman yang dijaga ditambah menjadi sepuluh (`/codex`, `/leaderboard`,
+      `/mail`, `/admin` ikut masuk), dan cookie hanya dihapus bila penyegaran **benar-benar ditolak**.
+      Sebelumnya access token 15 menit yang sudah habis membuat halaman beranda menganggap pengunjung
+      belum masuk, sehingga akun terasa "keluar sendiri".
+- [x] **Tipografi & footer**: **Black Ops One** dipakai hanya untuk frasa pembuka beranda, selebihnya
+      **Poppins** (keduanya dihosting sendiri oleh Next.js); judul dibuat **satu warna** dan
+      ukurannya diturunkan supaya tidak pecah baris. Footer ditata ulang — di ponsel kisi tetap dua
+      kolom dengan kolom tautan rata kanan — dan teks "dibuat untuk Traspac Competition 2027"
+      diganti **"dibuat oleh aruthtale"**.
 - [x] **Dasbor admin** (`/admin`): **satu endpoint** `GET /admin/ringkasan` (satu kueri) berisi
       ringkasan pemakaian, daftar 30 pengguna terbaru beserta lima dimensinya, dan siaran admin.
       Menu hanya muncul untuk admin, halaman mengalihkan pengguna biasa, dan server tetap menjawab
@@ -428,7 +454,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/` | Beranda: penjelasan lima dimensi, fitur, cara kerja |
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
-| `/dashboard` | Ringkasan: level, XP, streak, peta dimensi, misi untukmu |
+| `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
 | `/quests` | Semua misi dengan tab Daily/Weekly/Monthly/Spesial + tombol "Buat misi dengan AI". Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: identitas & level, ringkasan angka, radar lima dimensi + grafik perkembangan, identitas rasi/arketipe, dan riwayat perubahan |

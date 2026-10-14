@@ -1,57 +1,132 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hooks/use-quests";
-import type { Quest } from "@/lib/types";
+import type { Quest, QuestType } from "@/lib/types";
 import { QuestCard } from "./quest-card";
+import { QuestRow } from "./quest-row";
 import { Memuat } from "./ui/memuat";
 
-/** Misi yang menunggu diklaim ditampilkan lebih dulu, lalu yang masih berjalan.
- *  Misi yang sudah terlewat (kedaluwarsa) ditaruh paling belakang. */
-const ORDER: Record<Quest["status"], number> = { completed: 0, active: 1, claimed: 2, expired: 3 };
-
-export function QuestBoard({ initial, limit = 4 }: { initial?: Quest[]; limit?: number }) {
+/**
+ * Daftar misi, dipisah menurut apa yang perlu dilakukan pengguna:
+ *
+ * 1. **Perlu dikerjakan** — kartu misi aktif, lengkap dengan tombolnya.
+ * 2. **Menunggu hadiah** — baris ringkas + tombol klaim.
+ * 3. **Riwayat** — baris ringkas misi yang sudah diklaim atau terlewat.
+ *
+ * Pemisahan ini menggantikan satu grid yang mencampur semuanya: dulu misi yang
+ * sudah selesai tetap memakai kartu penuh, dan formulir bukti di dalam satu
+ * kartu ikut memanjangkan seluruh baris grid sehingga muncul ruang kosong besar.
+ *
+ * Urutan di dalam setiap kelompok tetap seperti yang dikirim server; yang
+ * berubah hanya pengelompokannya.
+ */
+export function QuestBoard({
+  initial,
+  limit,
+  filter = "all",
+}: {
+  initial?: Quest[];
+  /** Jumlah kartu paling banyak yang ditampilkan (tanpa batas bila kosong). */
+  limit?: number;
+  filter?: QuestType | "all";
+}) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
   const lapor = useLaporQuest();
   const claim = useClaimQuest();
 
-  const quests = useMemo(
-    () => [...(data ?? [])].sort((a, b) => ORDER[a.status] - ORDER[b.status]).slice(0, limit),
-    [data, limit],
-  );
+  const { aktif, menunggu, riwayat } = useMemo(() => {
+    const list = (data ?? []).filter((q) => filter === "all" || q.type === filter);
+    const batas = limit ?? Number.POSITIVE_INFINITY;
+
+    // Anggaran tampilan dibagi berurutan: misi yang perlu dikerjakan dulu,
+    // lalu yang menunggu hadiah, sisanya riwayat.
+    const aktif = list.filter((q) => q.status === "active").slice(0, batas);
+    const sisaAktif = Math.max(0, batas - aktif.length);
+    const menunggu = list.filter((q) => q.status === "completed").slice(0, sisaAktif);
+    const sisaMenunggu = Math.max(0, sisaAktif - menunggu.length);
+    const riwayat = list
+      .filter((q) => q.status === "claimed" || q.status === "expired")
+      .slice(0, sisaMenunggu);
+
+    return { aktif, menunggu, riwayat };
+  }, [data, filter, limit]);
 
   if (!data) return <Memuat label="Menyiapkan misimu…" />;
 
-  if (quests.length === 0) {
+  const jumlahKelompok = [aktif, menunggu, riwayat].filter((g) => g.length > 0).length;
+
+  if (jumlahKelompok === 0) {
     return (
       <div className="panel px-6 py-10 text-center">
-        <p className="text-sm font-semibold text-white">Belum ada misi untukmu</p>
+        <p className="text-sm font-semibold text-white">
+          {filter === "all" ? "Belum ada misi untukmu" : "Tidak ada misi jenis ini"}
+        </p>
         <p className="mt-1 text-sm text-mist">
-          Misi baru akan segera dibuat. Selesaikan misi yang ada untuk membuka tantangan berikutnya.
+          {filter === "all"
+            ? "Misi baru akan segera dibuat. Selesaikan misi yang ada untuk membuka tantangan berikutnya."
+            : "Coba pilih saringan “Semua” untuk melihat seluruh misimu."}
         </p>
       </div>
     );
   }
 
+  // Judul kelompok hanya perlu muncul kalau isinya memang lebih dari satu macam.
+  const judul = (teks: string) =>
+    jumlahKelompok > 1 ? (
+      <h3 className="text-[11px] font-semibold tracking-wider text-mist uppercase">{teks}</h3>
+    ) : null;
+
   return (
-    <motion.div layout className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <AnimatePresence mode="popLayout">
-        {quests.map((quest) => (
-          <QuestCard
-            key={quest.id}
-            quest={quest}
-            onComplete={(id, proof, proofImageUrl) =>
-              complete.mutateAsync({ id, proof, proofImageUrl })
-            }
-            onReport={(id, proof, proofImageUrl) => lapor.mutateAsync({ id, proof, proofImageUrl })}
-            onClaim={claim.mutate}
-            completing={complete.isPending && complete.variables?.id === quest.id}
-            claiming={claim.isPending && claim.variables === quest.id}
-          />
-        ))}
-      </AnimatePresence>
-    </motion.div>
+    <div className="space-y-5">
+      {aktif.length > 0 ? (
+        <section className="space-y-3">
+          {judul("Perlu dikerjakan")}
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {aktif.map((quest) => (
+              <QuestCard
+                key={quest.id}
+                quest={quest}
+                onComplete={(id, proof, proofImageUrl) =>
+                  complete.mutateAsync({ id, proof, proofImageUrl })
+                }
+                onReport={(id, proof, proofImageUrl) =>
+                  lapor.mutateAsync({ id, proof, proofImageUrl })
+                }
+                completing={complete.isPending && complete.variables?.id === quest.id}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {menunggu.length > 0 ? (
+        <section className="space-y-3">
+          {judul("Menunggu hadiah")}
+          <ul className="panel px-4">
+            {menunggu.map((quest) => (
+              <QuestRow
+                key={quest.id}
+                quest={quest}
+                onClaim={claim.mutate}
+                claiming={claim.isPending && claim.variables === quest.id}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {riwayat.length > 0 ? (
+        <section className="space-y-3">
+          {judul("Riwayat")}
+          <ul className="panel px-4">
+            {riwayat.map((quest) => (
+              <QuestRow key={quest.id} quest={quest} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
