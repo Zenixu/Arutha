@@ -36,74 +36,64 @@ func (q *Queries) CreateNameChange(ctx context.Context, arg CreateNameChangePara
 	return i, err
 }
 
-const listNameChangesSince = `-- name: ListNameChangesSince :many
-SELECT changed_at FROM arutha_name_change
-WHERE user_id = $1 AND changed_at >= $2
-ORDER BY changed_at ASC
+const gantiNamaBersyarat = `-- name: GantiNamaBersyarat :one
+UPDATE arutha_user u
+SET name = $1, updated_at = now()
+FROM arutha_user lama
+WHERE u.id = $2 AND lama.id = $2
+  AND u.name IS DISTINCT FROM $1
+  AND (SELECT count(*) FROM arutha_name_change nc
+        WHERE nc.user_id = u.id AND nc.changed_at >= now() - interval '7 days') < $3::int
+RETURNING u.id, u.name AS nama_baru, lama.name AS nama_lama
 `
 
-type ListNameChangesSinceParams struct {
-	UserID    pgtype.UUID        `json:"user_id"`
-	ChangedAt pgtype.Timestamptz `json:"changed_at"`
+type GantiNamaBersyaratParams struct {
+	Nama  pgtype.Text `json:"nama"`
+	ID    pgtype.UUID `json:"id"`
+	Batas int32       `json:"batas"`
 }
 
-// Riwayat ganti nama dalam jendela waktu tertentu, dari yang paling lama.
-// Dipakai untuk menghitung sisa kuota mingguan dan kapan kuota kembali penuh.
-func (q *Queries) ListNameChangesSince(ctx context.Context, arg ListNameChangesSinceParams) ([]pgtype.Timestamptz, error) {
-	rows, err := q.db.Query(ctx, listNameChangesSince, arg.UserID, arg.ChangedAt)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []pgtype.Timestamptz{}
-	for rows.Next() {
-		var changed_at pgtype.Timestamptz
-		if err := rows.Scan(&changed_at); err != nil {
-			return nil, err
-		}
-		items = append(items, changed_at)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+type GantiNamaBersyaratRow struct {
+	ID       pgtype.UUID `json:"id"`
+	NamaBaru pgtype.Text `json:"nama_baru"`
+	NamaLama pgtype.Text `json:"nama_lama"`
 }
 
-const setUserName = `-- name: SetUserName :one
-UPDATE arutha_user
-SET name = $2, updated_at = now()
-WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+// Mengganti nama panggilan HANYA bila jatah mingguan masih ada, dalam satu
+// perjalanan ke database.
+//
+// Syarat jatah ikut ditulis di dalam WHERE, jadi tidak ada jeda antara
+// "memeriksa" dan "menulis" yang bisa dipakai dua permintaan hampir bersamaan
+// untuk memakai jatah yang sama. Bila tidak ada baris yang kembali, artinya
+// nama tidak berubah atau jatahnya sudah habis (dibedakan lewat StatusGantiNama).
+func (q *Queries) GantiNamaBersyarat(ctx context.Context, arg GantiNamaBersyaratParams) (GantiNamaBersyaratRow, error) {
+	row := q.db.QueryRow(ctx, gantiNamaBersyarat, arg.Nama, arg.ID, arg.Batas)
+	var i GantiNamaBersyaratRow
+	err := row.Scan(&i.ID, &i.NamaBaru, &i.NamaLama)
+	return i, err
+}
+
+const statusGantiNama = `-- name: StatusGantiNama :one
+SELECT u.name AS nama_sekarang,
+       (SELECT count(*)::int FROM arutha_name_change nc
+         WHERE nc.user_id = u.id AND nc.changed_at >= now() - interval '7 days') AS terpakai,
+       (SELECT min(nc.changed_at)::timestamptz FROM arutha_name_change nc
+         WHERE nc.user_id = u.id AND nc.changed_at >= now() - interval '7 days') AS paling_awal
+FROM arutha_user u
+WHERE u.id = $1
 `
 
-type SetUserNameParams struct {
-	ID   pgtype.UUID `json:"id"`
-	Name pgtype.Text `json:"name"`
+type StatusGantiNamaRow struct {
+	NamaSekarang pgtype.Text        `json:"nama_sekarang"`
+	Terpakai     int32              `json:"terpakai"`
+	PalingAwal   pgtype.Timestamptz `json:"paling_awal"`
 }
 
-// Mengubah nama panggilan. Batas 3 kali per 7 hari ditegakkan di handler,
-// bukan di sini, supaya pesan ke pengguna bisa menjelaskan sisa kuotanya.
-func (q *Queries) SetUserName(ctx context.Context, arg SetUserNameParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, setUserName, arg.ID, arg.Name)
-	var i AruthaUser
-	err := row.Scan(
-		&i.ID,
-		&i.Username,
-		&i.Email,
-		&i.PasswordHash,
-		&i.Role,
-		&i.Level,
-		&i.Xp,
-		&i.Streak,
-		&i.LastActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.BirthDate,
-		&i.GoogleID,
-		&i.AvatarUrl,
-		&i.OnboardedAt,
-		&i.TutorialAt,
-	)
+// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
+// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
+func (q *Queries) StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error) {
+	row := q.db.QueryRow(ctx, statusGantiNama, id)
+	var i StatusGantiNamaRow
+	err := row.Scan(&i.NamaSekarang, &i.Terpakai, &i.PalingAwal)
 	return i, err
 }

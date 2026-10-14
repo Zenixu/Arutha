@@ -2,10 +2,12 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/content"
@@ -19,64 +21,67 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	user, err := h.Q.GetUserByID(c.Context(), id)
+
+	// Satu perjalanan ke database untuk data pengguna, lima dimensi karakter,
+	// dan pemakaian jatah ganti nama sekaligus. Sebelumnya tiga permintaan
+	// terpisah, dan setiap perjalanan ke database memakan ratusan milidetik.
+	row, err := h.Q.GetMe(c.Context(), id)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
-	}
-	profile, err := h.Q.GetCharacterProfile(c.Context(), id)
-	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "profil karakter tidak ditemukan")
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+		}
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil data pengguna")
 	}
 
 	// Aturan hari yang sama persis dengan ClaimStreak (dihitung dalam UTC),
 	// supaya klien tahu tombol klaim streak masih tersedia atau tidak.
 	today := time.Now().UTC().Format("2006-01-02")
-	streakClaimedToday := user.LastActive.Valid &&
-		user.LastActive.Time.UTC().Format("2006-01-02") == today
+	streakClaimedToday := row.LastActive.Valid &&
+		row.LastActive.Time.UTC().Format("2006-01-02") == today
 
 	// Rasi bintang & arketipe dikirim lengkap (ikon, unsur, buff, warna) supaya
 	// klien tidak perlu menyalin data dunia.
 	var zodiac any
-	if profile.Zodiac.Valid {
-		if z, ok := content.ZodiacByID(profile.Zodiac.String); ok {
+	if row.Zodiac.Valid {
+		if z, ok := content.ZodiacByID(row.Zodiac.String); ok {
 			zodiac = z
 		}
 	}
 	var arketipe any
-	if profile.Archetype.Valid {
-		if a, ok := content.ArchetypeByID(profile.Archetype.String); ok {
+	if row.Archetype.Valid {
+		if a, ok := content.ArchetypeByID(row.Archetype.String); ok {
 			arketipe = a
 		}
 	}
 
 	birthDate := ""
-	if user.BirthDate.Valid {
-		birthDate = user.BirthDate.Time.Format("2006-01-02")
+	if row.BirthDate.Valid {
+		birthDate = row.BirthDate.Time.Format("2006-01-02")
 	}
 
 	return c.JSON(fiber.Map{
-		"id":                   uuidString(user.ID),
-		"username":             user.Username,
-		"email":                user.Email,
-		"name":                 user.Name.String,
-		"avatar_url":           user.AvatarUrl.String,
+		"id":                   uuidString(row.ID),
+		"username":             row.Username,
+		"email":                row.Email,
+		"name":                 row.Name.String,
+		"avatar_url":           row.AvatarUrl.String,
 		"birth_date":           birthDate,
-		"role":                 user.Role,
-		"level":                user.Level,
-		"xp":                   user.Xp,
-		"streak":               user.Streak,
+		"role":                 row.Role,
+		"level":                row.Level,
+		"xp":                   row.Xp,
+		"streak":               row.Streak,
 		"streak_claimed_today": streakClaimedToday,
-		"onboarded":            user.OnboardedAt.Valid,
-		"tutorial_done":        user.TutorialAt.Valid,
-		"name_change":          h.kuotaGantiNama(c.Context(), id),
+		"onboarded":            row.OnboardedAt.Valid,
+		"tutorial_done":        row.TutorialAt.Valid,
+		"name_change":          kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
 		"zodiac":               zodiac,
 		"archetype":            arketipe,
 		"character": fiber.Map{
-			"jiwa":  profile.Jiwa,
-			"raga":  profile.Raga,
-			"harta": profile.Harta,
-			"ilmu":  profile.Ilmu,
-			"karma": profile.Karma,
+			"jiwa":  row.Jiwa,
+			"raga":  row.Raga,
+			"harta": row.Harta,
+			"ilmu":  row.Ilmu,
+			"karma": row.Karma,
 		},
 	})
 }
@@ -121,21 +126,10 @@ const batasGantiNama = 3
 // jendelaGantiNama adalah panjang jendela pembatasan ganti nama.
 const jendelaGantiNama = 7 * 24 * time.Hour
 
-// kuotaGantiNama menghitung sisa jatah ganti nama panggilan pengguna.
-//
-// Jatah dihitung dari riwayat pergantian pada 7 hari terakhir (jendela
-// berjalan), bukan dari penghitung yang direset tengah malam. Dengan begitu
-// jatah kembali satu per satu, tepat 7 hari setelah tiap pemakaian.
-func (h *Handler) kuotaGantiNama(ctx context.Context, id pgtype.UUID) fiber.Map {
-	riwayat, err := h.Q.ListNameChangesSince(ctx, dbgen.ListNameChangesSinceParams{
-		UserID:    id,
-		ChangedAt: pgtype.Timestamptz{Time: time.Now().Add(-jendelaGantiNama), Valid: true},
-	})
-	if err != nil {
-		riwayat = nil
-	}
-
-	terpakai := len(riwayat)
+// kuotaGantiNamaDari menyusun keterangan jatah ganti nama dari jumlah pemakaian
+// pada 7 hari terakhir. Dipakai bersama oleh GET /me, PATCH nama, dan pesan
+// penolakan, supaya bentuk datanya selalu sama di semua jalur.
+func kuotaGantiNamaDari(terpakai int32, palingAwal pgtype.Timestamptz) fiber.Map {
 	if terpakai > batasGantiNama {
 		terpakai = batasGantiNama
 	}
@@ -144,18 +138,30 @@ func (h *Handler) kuotaGantiNama(ctx context.Context, id pgtype.UUID) fiber.Map 
 		"terpakai": terpakai,
 		"sisa":     batasGantiNama - terpakai,
 	}
-	if terpakai >= batasGantiNama && len(riwayat) > 0 {
-		hasil["bisa_ganti_lagi_pada"] = riwayat[0].Time.
+	if terpakai >= batasGantiNama && palingAwal.Valid {
+		hasil["bisa_ganti_lagi_pada"] = palingAwal.Time.
 			Add(jendelaGantiNama).UTC().Format(time.RFC3339)
 	}
 	return hasil
 }
 
+// kuotaGantiNama membaca nama yang sedang dipakai sekaligus pemakaian jatah
+// ganti nama dalam satu perjalanan ke database.
+func (h *Handler) kuotaGantiNama(ctx context.Context, id pgtype.UUID) fiber.Map {
+	status, err := h.Q.StatusGantiNama(ctx, id)
+	if err != nil {
+		return kuotaGantiNamaDari(0, pgtype.Timestamptz{})
+	}
+	return kuotaGantiNamaDari(status.Terpakai, status.PalingAwal)
+}
+
 // GantiNama — ubah nama panggilan, dibatasi 3 kali per 7 hari.
 //
-// Batas ini ditegakkan di server dengan membaca riwayat pergantian, bukan
-// sekadar disembunyikan di tampilan, sehingga tidak bisa dilewati dari luar
-// aplikasi. Setiap pergantian dicatat sebagai satu baris riwayat.
+// Batas ini ditegakkan di server, bukan sekadar disembunyikan di tampilan,
+// sehingga tidak bisa dilewati dari luar aplikasi. Syarat jatah ikut ditulis di
+// dalam perintah perubahan namanya, jadi tidak ada celah antara "memeriksa" dan
+// "menulis" yang bisa dipakai dua permintaan hampir bersamaan untuk memakai
+// jatah yang sama. Setiap pergantian dicatat sebagai satu baris riwayat.
 func (h *Handler) GantiNama(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -171,57 +177,51 @@ func (h *Handler) GantiNama(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "nama panggilan harus 2–60 huruf")
 	}
 
-	user, err := h.Q.GetUserByID(c.Context(), id)
-	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+	// Satu perjalanan: ganti nama hanya bila jatah mingguan masih ada.
+	diperbarui, err := h.Q.GantiNamaBersyarat(c.Context(), dbgen.GantiNamaBersyaratParams{
+		ID:    id,
+		Nama:  pgtype.Text{String: nama, Valid: true},
+		Batas: batasGantiNama,
+	})
+	if err == nil {
+		// Nama berubah — catat riwayatnya supaya jatah mingguan ikut terhitung.
+		if _, err := h.Q.CreateNameChange(c.Context(), dbgen.CreateNameChangeParams{
+			UserID:  id,
+			OldName: diperbarui.NamaLama,
+			NewName: nama,
+		}); err != nil {
+			return fiber.NewError(fiber.StatusInternalServerError, "gagal mencatat pergantian nama")
+		}
+		return c.JSON(fiber.Map{
+			"name":        diperbarui.NamaBaru.String,
+			"name_change": h.kuotaGantiNama(c.Context(), id),
+			"message":     "Nama panggilan diperbarui.",
+		})
 	}
-	if user.Name.Valid && user.Name.String == nama {
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengganti nama")
+	}
+
+	// Tidak ada baris yang kembali: namanya sama seperti sekarang, atau jatahnya
+	// sudah habis. Keduanya dibedakan lewat satu pembacaan status.
+	status, err := h.Q.StatusGantiNama(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa kuota ganti nama")
+	}
+	kuota := kuotaGantiNamaDari(status.Terpakai, status.PalingAwal)
+
+	if status.NamaSekarang.Valid && status.NamaSekarang.String == nama {
 		return c.JSON(fiber.Map{
 			"name":        nama,
-			"name_change": h.kuotaGantiNama(c.Context(), id),
+			"name_change": kuota,
 			"message":     "Nama tidak berubah karena sama dengan yang sekarang.",
 		})
 	}
 
-	riwayat, err := h.Q.ListNameChangesSince(c.Context(), dbgen.ListNameChangesSinceParams{
-		UserID:    id,
-		ChangedAt: pgtype.Timestamptz{Time: time.Now().Add(-jendelaGantiNama), Valid: true},
-	})
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa kuota ganti nama")
-	}
-	if len(riwayat) >= batasGantiNama {
-		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-			"error": "jatah ganti nama mingguan sudah habis (3 kali per minggu). " +
-				"Jatah kembali satu per satu mulai 7 hari setelah pergantian pertama.",
-			"name_change": fiber.Map{
-				"maks":                 batasGantiNama,
-				"terpakai":             batasGantiNama,
-				"sisa":                 0,
-				"bisa_ganti_lagi_pada": riwayat[0].Time.Add(jendelaGantiNama).UTC().Format(time.RFC3339),
-			},
-		})
-	}
-
-	diperbarui, err := h.Q.SetUserName(c.Context(), dbgen.SetUserNameParams{
-		ID:   id,
-		Name: pgtype.Text{String: nama, Valid: true},
-	})
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengganti nama")
-	}
-	if _, err := h.Q.CreateNameChange(c.Context(), dbgen.CreateNameChangeParams{
-		UserID:  id,
-		OldName: user.Name,
-		NewName: nama,
-	}); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal mencatat pergantian nama")
-	}
-
-	return c.JSON(fiber.Map{
-		"name":        diperbarui.Name.String,
-		"name_change": h.kuotaGantiNama(c.Context(), id),
-		"message":     "Nama panggilan diperbarui.",
+	return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+		"error": "jatah ganti nama mingguan sudah habis (3 kali per minggu). " +
+			"Jatah kembali satu per satu mulai 7 hari setelah pergantian pertama.",
+		"name_change": kuota,
 	})
 }
 

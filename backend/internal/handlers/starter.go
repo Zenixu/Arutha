@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -9,19 +10,22 @@ import (
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
 
-// starterQuest adalah satu misi bawaan untuk pengguna baru.
-type starterQuest struct {
-	Title       string
-	Description string
-	Type        string
-	Dimension   string
-	XpReward    int32
+// misiBawaan adalah satu misi bawaan untuk pengguna baru.
+//
+// Nama kunci JSON-nya harus sama dengan yang dibaca CreateQuestsBulk, karena
+// seluruh daftar dikirim ke database sebagai satu nilai JSON.
+type misiBawaan struct {
+	Judul     string `json:"judul"`
+	Deskripsi string `json:"deskripsi"`
+	Jenis     string `json:"jenis"`
+	Dimensi   string `json:"dimensi"`
+	Xp        int32  `json:"xp"`
 }
 
 // starterQuests — misi awal agar pengguna baru langsung punya langkah pertama
 // dan tidak melihat halaman kosong. Dibuat di server agar setiap klien
 // (web maupun Android) menerima keadaan yang sama.
-var starterQuests = []starterQuest{
+var starterQuests = []misiBawaan{
 	// Misi harian
 	{"Jalan cepat 20 menit", "Berjalan kaki 20 menit tanpa distraksi untuk menjaga kebugaran.", "daily", "raga", 50},
 	{"Tulis tiga hal yang kamu syukuri", "Catat tiga hal baik yang terjadi hari ini.", "daily", "jiwa", 40},
@@ -42,19 +46,21 @@ var starterQuests = []starterQuest{
 }
 
 // seedStarterQuests membuat misi bawaan untuk pengguna baru.
+//
+// Seluruh daftar dikirim sebagai satu nilai JSON dan ditulis dalam satu
+// perjalanan ke database. Sebelumnya sepuluh misi berarti sepuluh perjalanan
+// berurutan, dan itu terasa di halaman pertama setelah mendaftar.
 // Kegagalan di sini tidak membatalkan pendaftaran — hanya dicatat di log.
 func (h *Handler) seedStarterQuests(ctx context.Context, userID pgtype.UUID) {
-	for _, quest := range starterQuests {
-		_, err := h.Q.CreateQuest(ctx, dbgen.CreateQuestParams{
-			UserID:      userID,
-			Title:       quest.Title,
-			Description: pgtype.Text{String: quest.Description, Valid: quest.Description != ""},
-			Type:        quest.Type,
-			Dimension:   pgtype.Text{String: quest.Dimension, Valid: true},
-			XpReward:    quest.XpReward,
-		})
-		if err != nil {
-			log.Printf("gagal membuat misi awal %q: %v", quest.Title, err)
-		}
+	payload, err := json.Marshal(starterQuests)
+	if err != nil {
+		log.Printf("gagal menyusun misi awal: %v", err)
+		return
+	}
+	if err := h.Q.CreateQuestsBulk(ctx, dbgen.CreateQuestsBulkParams{
+		UserID: userID,
+		Misi:   payload,
+	}); err != nil {
+		log.Printf("gagal membuat misi awal: %v", err)
 	}
 }

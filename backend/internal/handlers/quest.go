@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"encoding/json"
 	"math"
 	"strings"
@@ -183,7 +182,11 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof s
 	return out
 }
 
-// ClaimQuest — klaim hadiah XP misi yang sudah selesai (update XP + stat + riwayat).
+// ClaimQuest — klaim hadiah XP misi yang sudah selesai.
+//
+// Hanya dua perjalanan ke database: satu untuk menandai misi diklaim sekaligus
+// membaca XP, level, rasi bintang, dan lima dimensi; satu lagi untuk menerapkan
+// XP, level baru, kenaikan dimensi, dan riwayat statistiknya sekaligus.
 func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -193,50 +196,50 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "id misi tidak valid")
 	}
-	q, err := h.Q.ClaimQuest(c.Context(), dbgen.ClaimQuestParams{ID: questID, UserID: id})
+
+	k, err := h.Q.KlaimMisiLengkap(c.Context(), dbgen.KlaimMisiLengkapParams{
+		ID:     questID,
+		UserID: id,
+	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "misi belum selesai atau sudah diklaim")
 	}
 
 	// Buff rasi bintang: misi yang sejalan dengan zodiakmu memberi XP tambahan.
-	bonusXP, namaBuff := h.buffZodiak(c.Context(), id, q.Dimension.String, q.XpReward)
+	bonusXP, namaBuff := buffZodiak(k.Zodiac, k.Dimension.String, k.XpReward)
 
-	// Tambah XP & hitung ulang level.
-	user, err := h.Q.AddXP(c.Context(), dbgen.AddXPParams{ID: id, Xp: q.XpReward + bonusXP})
+	// Rumus level tetap satu sumber di Go, jadi level barunya dihitung di sini
+	// dari XP yang terbaca, lalu dikirim sebagai nilai akhir ke database.
+	xpBaru := k.UserXp.Int32 + k.XpReward + bonusXP
+
+	hadiah, err := h.Q.TerapkanHadiahMisi(c.Context(), dbgen.TerapkanHadiahMisiParams{
+		ID:      id,
+		Xp:      k.XpReward + bonusXP,
+		Level:   levelForXP(xpBaru),
+		Dimensi: k.Dimension.String,
+	})
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal menambah XP")
-	}
-	if lv := levelForXP(user.Xp); lv != user.Level {
-		if updated, err := h.Q.SetLevel(c.Context(), dbgen.SetLevelParams{ID: id, Level: lv}); err == nil {
-			user = updated
-		}
-	}
-
-	// Naikkan dimensi terkait + catat riwayat.
-	if q.Dimension.Valid {
-		if profile, err := h.Q.GetCharacterProfile(c.Context(), id); err == nil {
-			params := dbgen.UpdateCharacterStatsParams{
-				UserID: id,
-				Jiwa:   profile.Jiwa,
-				Raga:   profile.Raga,
-				Harta:  profile.Harta,
-				Ilmu:   profile.Ilmu,
-				Karma:  profile.Karma,
-			}
-			applyDimension(&params, q.Dimension.String, 1)
-			if updated, err := h.Q.UpdateCharacterStats(c.Context(), params); err == nil {
-				_, _ = h.Q.CreateStatHistory(c.Context(), dbgen.CreateStatHistoryParams{
-					UserID:    id,
-					Dimension: q.Dimension.String,
-					Value:     dimensionValue(updated, q.Dimension.String),
-				})
-			}
-		}
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menambah hadiah misi")
 	}
 
 	return c.JSON(fiber.Map{
-		"quest": q,
-		"user":  fiber.Map{"xp": user.Xp, "level": user.Level},
+		"quest": fiber.Map{
+			"id":              uuidString(k.ID),
+			"user_id":         uuidString(k.UserID),
+			"title":           k.Title,
+			"description":     k.Description.String,
+			"type":            k.Type,
+			"dimension":       k.Dimension.String,
+			"xp_reward":       k.XpReward,
+			"status":          k.Status,
+			"completed_at":    k.CompletedAt,
+			"created_at":      k.CreatedAt,
+			"proof":           k.Proof.String,
+			"proof_image_url": k.ProofImageUrl.String,
+			"proof_verdict":   k.ProofVerdict.String,
+			"proof_feedback":  k.ProofFeedback.String,
+		},
+		"user": fiber.Map{"xp": hadiah.Xp, "level": hadiah.Level},
 		"zodiac_bonus": fiber.Map{
 			"xp":   bonusXP,
 			"buff": namaBuff,
@@ -248,15 +251,11 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 //
 // Buff berlaku hanya bila dimensi misi sama dengan dimensi rasi bintang
 // (mis. Leo → KARMA, Cancer → JIWA). Tanpa rasi bintang, tidak ada tambahan.
-func (h *Handler) buffZodiak(ctx context.Context, userID pgtype.UUID, dimension string, xpDasar int32) (int32, string) {
-	if dimension == "" || xpDasar <= 0 {
+func buffZodiak(zodiac pgtype.Text, dimension string, xpDasar int32) (int32, string) {
+	if dimension == "" || xpDasar <= 0 || !zodiac.Valid {
 		return 0, ""
 	}
-	profile, err := h.Q.GetCharacterProfile(ctx, userID)
-	if err != nil || !profile.Zodiac.Valid {
-		return 0, ""
-	}
-	z, ok := content.ZodiacByID(profile.Zodiac.String)
+	z, ok := content.ZodiacByID(zodiac.String)
 	if !ok || z.Dimension != dimension || z.XPBoost <= 0 {
 		return 0, ""
 	}

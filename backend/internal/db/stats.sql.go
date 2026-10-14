@@ -11,31 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createStatHistory = `-- name: CreateStatHistory :one
-INSERT INTO stat_history (user_id, dimension, value)
-VALUES ($1, $2, $3)
-RETURNING id, user_id, dimension, value, created_at
-`
-
-type CreateStatHistoryParams struct {
-	UserID    pgtype.UUID `json:"user_id"`
-	Dimension string      `json:"dimension"`
-	Value     int32       `json:"value"`
-}
-
-func (q *Queries) CreateStatHistory(ctx context.Context, arg CreateStatHistoryParams) (StatHistory, error) {
-	row := q.db.QueryRow(ctx, createStatHistory, arg.UserID, arg.Dimension, arg.Value)
-	var i StatHistory
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Dimension,
-		&i.Value,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const listStatHistory = `-- name: ListStatHistory :many
 SELECT id, user_id, dimension, value, created_at FROM stat_history
 WHERE user_id = $1

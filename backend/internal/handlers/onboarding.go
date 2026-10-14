@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"time"
@@ -285,51 +286,42 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 	// 5) AI menganalisis (tidak pernah menghalangi: bila gagal, pakai cadangan).
 	hasil := h.analisisOnboarding(c, nama, zodiac, jawaban, arketipeCadangan, dimensiCadangan)
 
-	// 6) Simpan semuanya.
-	user, err := h.Q.CompleteOnboarding(c.Context(), dbgen.CompleteOnboardingParams{
+	// 6) Simpan semuanya — hanya dua perjalanan ke database.
+	//
+	// Satu perintah menyimpan nama, tanggal lahir, arketipe, rasi bintang, dan
+	// lima dimensi sekaligus; satu perintah lagi menulis seluruh jawaban.
+	// Sebelumnya jalur ini memakai 14 permintaan berurutan (3 penyimpanan,
+	// 1 penghapusan, 10 penulisan jawaban).
+	hasilSimpan, err := h.Q.SimpanHasilOnboarding(c.Context(), dbgen.SimpanHasilOnboardingParams{
 		ID:        id,
 		Name:      pgtype.Text{String: nama, Valid: true},
 		BirthDate: pgtype.Date{Time: tgl, Valid: true},
+		Archetype: pgtype.Text{String: hasil.Archetype.ID, Valid: true},
+		Zodiac:    pgtype.Text{String: zodiac.ID, Valid: true},
+		Jiwa:      hasil.Character["jiwa"],
+		Raga:      hasil.Character["raga"],
+		Harta:     hasil.Character["harta"],
+		Ilmu:      hasil.Character["ilmu"],
+		Karma:     hasil.Character["karma"],
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan data dirimu")
 	}
 
-	if _, err := h.Q.SetCharacterIdentity(c.Context(), dbgen.SetCharacterIdentityParams{
-		UserID:    id,
-		Archetype: pgtype.Text{String: hasil.Archetype.ID, Valid: true},
-		Zodiac:    pgtype.Text{String: zodiac.ID, Valid: true},
+	// Jawaban lama yang tidak lagi ada dihapus, jawaban baru ditulis, semuanya
+	// dalam satu perintah. Kegagalannya tidak menghalangi pengguna lanjut,
+	// tetapi tetap dicatat supaya tidak lewat begitu saja.
+	if daftar, err := json.Marshal(jawabanOnboarding(pertanyaanOnboarding, jawaban)); err != nil {
+		log.Printf("gagal menyusun jawaban perkenalan: %v", err)
+	} else if err := h.Q.SimpanJawabanOnboarding(c.Context(), dbgen.SimpanJawabanOnboardingParams{
+		UserID:  id,
+		Jawaban: daftar,
 	}); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan arketipe")
-	}
-
-	if _, err := h.Q.UpdateCharacterStats(c.Context(), dbgen.UpdateCharacterStatsParams{
-		UserID: id,
-		Jiwa:   hasil.Character["jiwa"],
-		Raga:   hasil.Character["raga"],
-		Harta:  hasil.Character["harta"],
-		Ilmu:   hasil.Character["ilmu"],
-		Karma:  hasil.Character["karma"],
-	}); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan dimensi awal")
-	}
-
-	// Simpan jawaban supaya bisa ditelusuri dan ditampilkan ulang.
-	_ = h.Q.DeleteOnboardingAnswers(c.Context(), id)
-	for _, q := range pertanyaanOnboarding {
-		nilai := jawaban[q.ID]
-		if nilai == "" {
-			continue
-		}
-		_, _ = h.Q.CreateOnboardingAnswer(c.Context(), dbgen.CreateOnboardingAnswerParams{
-			UserID:     id,
-			QuestionID: q.ID,
-			Answer:     nilai,
-		})
+		log.Printf("gagal menyimpan jawaban perkenalan: %v", err)
 	}
 
 	return c.JSON(fiber.Map{
-		"user":      userJSON(user),
+		"user":      userJSON(penggunaDariHasilOnboarding(hasilSimpan)),
 		"zodiac":    hasil.Zodiac,
 		"archetype": hasil.Archetype,
 		"character": hasil.Character,
@@ -337,6 +329,44 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 		"provider":  hasil.Provider,
 		"fallback":  hasil.Fallback,
 	})
+}
+
+// jawabanOnboarding menyusun jawaban yang benar-benar terisi menjadi daftar
+// berpasangan, siap dikirim ke database sebagai satu nilai JSON.
+func jawabanOnboarding(pertanyaan []pertanyaan, jawaban map[string]string) []map[string]string {
+	daftar := make([]map[string]string, 0, len(pertanyaan))
+	for _, q := range pertanyaan {
+		if nilai := jawaban[q.ID]; nilai != "" {
+			daftar = append(daftar, map[string]string{"pertanyaan": q.ID, "jawaban": nilai})
+		}
+	}
+	return daftar
+}
+
+// penggunaDariHasilOnboarding menyusun baris pengguna dari hasil penyimpanan
+// onboarding. Bentuk balasan ke klien memakai dbgen.AruthaUser, sedangkan
+// hasil query membawa satu kolom penanda tambahan, jadi barisnya disusun ulang
+// di sini agar bentuk balasan tetap sama di semua jalur.
+func penggunaDariHasilOnboarding(r dbgen.SimpanHasilOnboardingRow) dbgen.AruthaUser {
+	return dbgen.AruthaUser{
+		ID:           r.ID,
+		Username:     r.Username,
+		Email:        r.Email,
+		PasswordHash: r.PasswordHash,
+		Role:         r.Role,
+		Level:        r.Level,
+		Xp:           r.Xp,
+		Streak:       r.Streak,
+		LastActive:   r.LastActive,
+		CreatedAt:    r.CreatedAt,
+		UpdatedAt:    r.UpdatedAt,
+		Name:         r.Name,
+		BirthDate:    r.BirthDate,
+		GoogleID:     r.GoogleID,
+		AvatarUrl:    r.AvatarUrl,
+		OnboardedAt:  r.OnboardedAt,
+		TutorialAt:   r.TutorialAt,
+	}
 }
 
 // batasAnalisisOnboarding adalah pagar waktu untuk SELURUH proses analisis.

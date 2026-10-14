@@ -11,49 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createOnboardingAnswer = `-- name: CreateOnboardingAnswer :one
-
-INSERT INTO onboarding_answer (user_id, question_id, answer)
-VALUES ($1, $2, $3)
-RETURNING id, user_id, question_id, answer, created_at
-`
-
-type CreateOnboardingAnswerParams struct {
-	UserID     pgtype.UUID `json:"user_id"`
-	QuestionID string      `json:"question_id"`
-	Answer     string      `json:"answer"`
-}
-
-// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
-// ditampilkan ulang di halaman profil.
-func (q *Queries) CreateOnboardingAnswer(ctx context.Context, arg CreateOnboardingAnswerParams) (OnboardingAnswer, error) {
-	row := q.db.QueryRow(ctx, createOnboardingAnswer, arg.UserID, arg.QuestionID, arg.Answer)
-	var i OnboardingAnswer
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.QuestionID,
-		&i.Answer,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const deleteOnboardingAnswers = `-- name: DeleteOnboardingAnswers :exec
-DELETE FROM onboarding_answer WHERE user_id = $1
-`
-
-func (q *Queries) DeleteOnboardingAnswers(ctx context.Context, userID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteOnboardingAnswers, userID)
-	return err
-}
-
 const listOnboardingAnswers = `-- name: ListOnboardingAnswers :many
+
 SELECT id, user_id, question_id, answer, created_at FROM onboarding_answer
 WHERE user_id = $1
 ORDER BY created_at
 `
 
+// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
+// ditampilkan ulang di halaman profil.
 func (q *Queries) ListOnboardingAnswers(ctx context.Context, userID pgtype.UUID) ([]OnboardingAnswer, error) {
 	rows, err := q.db.Query(ctx, listOnboardingAnswers, userID)
 	if err != nil {
@@ -78,4 +44,129 @@ func (q *Queries) ListOnboardingAnswers(ctx context.Context, userID pgtype.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const simpanHasilOnboarding = `-- name: SimpanHasilOnboarding :one
+WITH pengguna AS (
+    UPDATE arutha_user u
+    SET name = $2, birth_date = $3, onboarded_at = now(), updated_at = now()
+    WHERE u.id = $1
+    RETURNING u.id, u.username, u.email, u.password_hash, u.role, u.level, u.xp, u.streak, u.last_active, u.created_at, u.updated_at, u.name, u.birth_date, u.google_id, u.avatar_url, u.onboarded_at, u.tutorial_at
+),
+profil AS (
+    UPDATE character_profile cp
+    SET archetype = $4, zodiac = $5,
+        jiwa = $6, raga = $7, harta = $8, ilmu = $9, karma = $10,
+        updated_at = now()
+    WHERE cp.user_id = $1
+    RETURNING cp.id
+)
+SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at, (SELECT count(*)::int FROM profil) AS profil_diperbarui
+FROM pengguna p
+`
+
+type SimpanHasilOnboardingParams struct {
+	ID        pgtype.UUID `json:"id"`
+	Name      pgtype.Text `json:"name"`
+	BirthDate pgtype.Date `json:"birth_date"`
+	Archetype pgtype.Text `json:"archetype"`
+	Zodiac    pgtype.Text `json:"zodiac"`
+	Jiwa      int32       `json:"jiwa"`
+	Raga      int32       `json:"raga"`
+	Harta     int32       `json:"harta"`
+	Ilmu      int32       `json:"ilmu"`
+	Karma     int32       `json:"karma"`
+}
+
+type SimpanHasilOnboardingRow struct {
+	ID               pgtype.UUID        `json:"id"`
+	Username         string             `json:"username"`
+	Email            string             `json:"email"`
+	PasswordHash     pgtype.Text        `json:"password_hash"`
+	Role             string             `json:"role"`
+	Level            int32              `json:"level"`
+	Xp               int32              `json:"xp"`
+	Streak           int32              `json:"streak"`
+	LastActive       pgtype.Date        `json:"last_active"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	Name             pgtype.Text        `json:"name"`
+	BirthDate        pgtype.Date        `json:"birth_date"`
+	GoogleID         pgtype.Text        `json:"google_id"`
+	AvatarUrl        pgtype.Text        `json:"avatar_url"`
+	OnboardedAt      pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt       pgtype.Timestamptz `json:"tutorial_at"`
+	ProfilDiperbarui int32              `json:"profil_diperbarui"`
+}
+
+// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
+// pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan
+// lima dimensi karakter. Sebelumnya tiga perjalanan terpisah (sekitar 900 ms).
+func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnboardingParams) (SimpanHasilOnboardingRow, error) {
+	row := q.db.QueryRow(ctx, simpanHasilOnboarding,
+		arg.ID,
+		arg.Name,
+		arg.BirthDate,
+		arg.Archetype,
+		arg.Zodiac,
+		arg.Jiwa,
+		arg.Raga,
+		arg.Harta,
+		arg.Ilmu,
+		arg.Karma,
+	)
+	var i SimpanHasilOnboardingRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.BirthDate,
+		&i.GoogleID,
+		&i.AvatarUrl,
+		&i.OnboardedAt,
+		&i.TutorialAt,
+		&i.ProfilDiperbarui,
+	)
+	return i, err
+}
+
+const simpanJawabanOnboarding = `-- name: SimpanJawabanOnboarding :exec
+WITH baru AS (
+    SELECT j->>'pertanyaan' AS pertanyaan, j->>'jawaban' AS jawaban
+    FROM jsonb_array_elements($2::jsonb) AS j
+),
+hapus AS (
+    DELETE FROM onboarding_answer
+    WHERE user_id = $1
+      AND question_id NOT IN (SELECT pertanyaan FROM baru)
+)
+INSERT INTO onboarding_answer (user_id, question_id, answer)
+SELECT $1, pertanyaan, jawaban FROM baru
+ON CONFLICT (user_id, question_id) DO UPDATE
+    SET answer = EXCLUDED.answer, created_at = now()
+`
+
+type SimpanJawabanOnboardingParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	Jawaban []byte      `json:"jawaban"`
+}
+
+// Menyimpan seluruh jawaban perkenalan dalam SATU perjalanan: jawaban yang
+// tidak lagi dipakai dihapus, jawaban baru ditulis sekaligus. Sebelumnya satu
+// DELETE ditambah sepuluh INSERT = sebelas perjalanan ke database.
+//
+// Kolom pertanyaan/jawaban dibaca dari tiap unsur JSON, jadi namanya jelas
+// dipakai di kedua perintah di bawah.
+func (q *Queries) SimpanJawabanOnboarding(ctx context.Context, arg SimpanJawabanOnboardingParams) error {
+	_, err := q.db.Exec(ctx, simpanJawabanOnboarding, arg.UserID, arg.Jawaban)
+	return err
 }

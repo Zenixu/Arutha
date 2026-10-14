@@ -11,40 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const claimQuest = `-- name: ClaimQuest :one
-UPDATE arutha_quest_log
-SET status = 'claimed'
-WHERE id = $1 AND user_id = $2 AND status = 'completed'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback
-`
-
-type ClaimQuestParams struct {
-	ID     pgtype.UUID `json:"id"`
-	UserID pgtype.UUID `json:"user_id"`
-}
-
-func (q *Queries) ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQuestLog, error) {
-	row := q.db.QueryRow(ctx, claimQuest, arg.ID, arg.UserID)
-	var i AruthaQuestLog
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Title,
-		&i.Description,
-		&i.Type,
-		&i.Dimension,
-		&i.XpReward,
-		&i.Status,
-		&i.CompletedAt,
-		&i.CreatedAt,
-		&i.Proof,
-		&i.ProofImageUrl,
-		&i.ProofVerdict,
-		&i.ProofFeedback,
-	)
-	return i, err
-}
-
 const completeQuest = `-- name: CompleteQuest :one
 UPDATE arutha_quest_log
 SET status          = 'completed',
@@ -142,6 +108,25 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 	return i, err
 }
 
+const createQuestsBulk = `-- name: CreateQuestsBulk :exec
+INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward)
+SELECT $1, t.judul, t.deskripsi, t.jenis, t.dimensi, t.xp
+FROM jsonb_to_recordset($2::jsonb) AS t(judul text, deskripsi text, jenis text, dimensi text, xp int)
+`
+
+type CreateQuestsBulkParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Misi   []byte      `json:"misi"`
+}
+
+// Membuat banyak misi sekaligus dalam SATU perjalanan ke database.
+// Sepuluh misi bawaan untuk pengguna baru sebelumnya berarti sepuluh perjalanan
+// berurutan (sekitar 3 detik) di jalur pendaftaran; sekarang cukup satu.
+func (q *Queries) CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkParams) error {
+	_, err := q.db.Exec(ctx, createQuestsBulk, arg.UserID, arg.Misi)
+	return err
+}
+
 const getQuestByID = `-- name: GetQuestByID :one
 SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback FROM arutha_quest_log WHERE id = $1 AND user_id = $2
 `
@@ -169,6 +154,85 @@ func (q *Queries) GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (Aru
 		&i.ProofImageUrl,
 		&i.ProofVerdict,
 		&i.ProofFeedback,
+	)
+	return i, err
+}
+
+const klaimMisiLengkap = `-- name: KlaimMisiLengkap :one
+WITH klaim AS (
+    UPDATE arutha_quest_log q
+    SET status = 'claimed'
+    WHERE q.id = $2 AND q.user_id = $1 AND q.status = 'completed'
+    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback
+)
+SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback,
+       u.xp    AS user_xp,
+       u.level AS user_level,
+       p.zodiac, p.jiwa, p.raga, p.harta, p.ilmu, p.karma
+FROM klaim k
+LEFT JOIN arutha_user u       ON u.id = $1
+LEFT JOIN character_profile p ON p.user_id = $1
+`
+
+type KlaimMisiLengkapParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	ID     pgtype.UUID `json:"id"`
+}
+
+type KlaimMisiLengkapRow struct {
+	ID            pgtype.UUID        `json:"id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	Title         string             `json:"title"`
+	Description   pgtype.Text        `json:"description"`
+	Type          string             `json:"type"`
+	Dimension     pgtype.Text        `json:"dimension"`
+	XpReward      int32              `json:"xp_reward"`
+	Status        string             `json:"status"`
+	CompletedAt   pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	Proof         pgtype.Text        `json:"proof"`
+	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
+	ProofVerdict  pgtype.Text        `json:"proof_verdict"`
+	ProofFeedback pgtype.Text        `json:"proof_feedback"`
+	UserXp        pgtype.Int4        `json:"user_xp"`
+	UserLevel     pgtype.Int4        `json:"user_level"`
+	Zodiac        pgtype.Text        `json:"zodiac"`
+	Jiwa          pgtype.Int4        `json:"jiwa"`
+	Raga          pgtype.Int4        `json:"raga"`
+	Harta         pgtype.Int4        `json:"harta"`
+	Ilmu          pgtype.Int4        `json:"ilmu"`
+	Karma         pgtype.Int4        `json:"karma"`
+}
+
+// Mengambil misi yang siap diklaim SEKALIGUS data pengguna dan lima dimensinya,
+// supaya perhitungan hadiah (XP, level, buff rasi bintang) tidak perlu
+// perjalanan tambahan ke database.
+func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapParams) (KlaimMisiLengkapRow, error) {
+	row := q.db.QueryRow(ctx, klaimMisiLengkap, arg.UserID, arg.ID)
+	var i KlaimMisiLengkapRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Description,
+		&i.Type,
+		&i.Dimension,
+		&i.XpReward,
+		&i.Status,
+		&i.CompletedAt,
+		&i.CreatedAt,
+		&i.Proof,
+		&i.ProofImageUrl,
+		&i.ProofVerdict,
+		&i.ProofFeedback,
+		&i.UserXp,
+		&i.UserLevel,
+		&i.Zodiac,
+		&i.Jiwa,
+		&i.Raga,
+		&i.Harta,
+		&i.Ilmu,
+		&i.Karma,
 	)
 	return i, err
 }
@@ -258,4 +322,83 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 		return nil, err
 	}
 	return items, nil
+}
+
+const terapkanHadiahMisi = `-- name: TerapkanHadiahMisi :one
+WITH tambah AS (
+    UPDATE arutha_user u
+    SET xp = u.xp + $2, level = $3, updated_at = now()
+    WHERE u.id = $1
+    RETURNING u.id, u.xp, u.level
+),
+dimensi AS (
+    UPDATE character_profile cp
+    SET jiwa  = LEAST(100, cp.jiwa  + CASE WHEN $4::text = 'jiwa'  THEN 1 ELSE 0 END),
+        raga  = LEAST(100, cp.raga  + CASE WHEN $4::text = 'raga'  THEN 1 ELSE 0 END),
+        harta = LEAST(100, cp.harta + CASE WHEN $4::text = 'harta' THEN 1 ELSE 0 END),
+        ilmu  = LEAST(100, cp.ilmu  + CASE WHEN $4::text = 'ilmu'  THEN 1 ELSE 0 END),
+        karma = LEAST(100, cp.karma + CASE WHEN $4::text = 'karma' THEN 1 ELSE 0 END),
+        updated_at = now()
+    WHERE cp.user_id = $1
+    RETURNING cp.jiwa, cp.raga, cp.harta, cp.ilmu, cp.karma
+),
+riwayat AS (
+    INSERT INTO stat_history (user_id, dimension, value)
+    SELECT $1, $4::text,
+           CASE $4::text WHEN 'jiwa'  THEN d.jiwa
+                         WHEN 'raga'  THEN d.raga
+                         WHEN 'harta' THEN d.harta
+                         WHEN 'ilmu'  THEN d.ilmu
+                         WHEN 'karma' THEN d.karma END
+    FROM dimensi d
+    WHERE $4::text <> ''
+    RETURNING id
+)
+SELECT t.xp, t.level,
+       d.jiwa, d.raga, d.harta, d.ilmu, d.karma,
+       (SELECT count(*)::int FROM riwayat) AS riwayat_tercatat
+FROM tambah t
+LEFT JOIN dimensi d ON true
+`
+
+type TerapkanHadiahMisiParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Xp      int32       `json:"xp"`
+	Level   int32       `json:"level"`
+	Dimensi string      `json:"dimensi"`
+}
+
+type TerapkanHadiahMisiRow struct {
+	Xp              int32       `json:"xp"`
+	Level           int32       `json:"level"`
+	Jiwa            pgtype.Int4 `json:"jiwa"`
+	Raga            pgtype.Int4 `json:"raga"`
+	Harta           pgtype.Int4 `json:"harta"`
+	Ilmu            pgtype.Int4 `json:"ilmu"`
+	Karma           pgtype.Int4 `json:"karma"`
+	RiwayatTercatat int32       `json:"riwayat_tercatat"`
+}
+
+// Menerapkan XP, level baru, kenaikan dimensi, dan riwayat statistik dalam SATU
+// perjalanan ke database (satu transaksi). Level dihitung di Go supaya rumusnya
+// tetap satu sumber kebenaran, lalu dikirim sebagai $3.
+func (q *Queries) TerapkanHadiahMisi(ctx context.Context, arg TerapkanHadiahMisiParams) (TerapkanHadiahMisiRow, error) {
+	row := q.db.QueryRow(ctx, terapkanHadiahMisi,
+		arg.ID,
+		arg.Xp,
+		arg.Level,
+		arg.Dimensi,
+	)
+	var i TerapkanHadiahMisiRow
+	err := row.Scan(
+		&i.Xp,
+		&i.Level,
+		&i.Jiwa,
+		&i.Raga,
+		&i.Harta,
+		&i.Ilmu,
+		&i.Karma,
+		&i.RiwayatTercatat,
+	)
+	return i, err
 }

@@ -6,8 +6,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
-
-	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 )
 
 // isUniqueViolation menandai galat pelanggaran keunikan dari Postgres (kode
@@ -113,37 +111,5 @@ func clampStat(v int32) int32 {
 		return 100
 	default:
 		return v
-	}
-}
-
-func applyDimension(p *dbgen.UpdateCharacterStatsParams, dim string, delta int32) {
-	switch dim {
-	case "jiwa":
-		p.Jiwa = clampStat(p.Jiwa + delta)
-	case "raga":
-		p.Raga = clampStat(p.Raga + delta)
-	case "harta":
-		p.Harta = clampStat(p.Harta + delta)
-	case "ilmu":
-		p.Ilmu = clampStat(p.Ilmu + delta)
-	case "karma":
-		p.Karma = clampStat(p.Karma + delta)
-	}
-}
-
-func dimensionValue(p dbgen.CharacterProfile, dim string) int32 {
-	switch dim {
-	case "jiwa":
-		return p.Jiwa
-	case "raga":
-		return p.Raga
-	case "harta":
-		return p.Harta
-	case "ilmu":
-		return p.Ilmu
-	case "karma":
-		return p.Karma
-	default:
-		return 0
 	}
 }

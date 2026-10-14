@@ -11,9 +11,6 @@ import (
 )
 
 type Querier interface {
-	AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error)
-	ClaimQuest(ctx context.Context, arg ClaimQuestParams) (AruthaQuestLog, error)
-	CompleteOnboarding(ctx context.Context, arg CompleteOnboardingParams) (AruthaUser, error)
 	// Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter
 	// lebih dulu; bila catatannya tidak masuk akal, handler menolak permintaan
 	// ini sehingga misi tetap aktif.
@@ -26,32 +23,51 @@ type Querier interface {
 	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (AruthaUser, error)
 	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
 	CreateNameChange(ctx context.Context, arg CreateNameChangeParams) (AruthaNameChange, error)
-	// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
-	// ditampilkan ulang di halaman profil.
-	CreateOnboardingAnswer(ctx context.Context, arg CreateOnboardingAnswerParams) (OnboardingAnswer, error)
 	CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error)
+	// Membuat banyak misi sekaligus dalam SATU perjalanan ke database.
+	// Sepuluh misi bawaan untuk pengguna baru sebelumnya berarti sepuluh perjalanan
+	// berurutan (sekitar 3 detik) di jalur pendaftaran; sekarang cukup satu.
+	CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkParams) error
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
-	CreateStatHistory(ctx context.Context, arg CreateStatHistoryParams) (StatHistory, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
 	DeleteExpiredAICache(ctx context.Context) error
-	DeleteOnboardingAnswers(ctx context.Context, userID pgtype.UUID) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
 	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
+	// Mengganti nama panggilan HANYA bila jatah mingguan masih ada, dalam satu
+	// perjalanan ke database.
+	//
+	// Syarat jatah ikut ditulis di dalam WHERE, jadi tidak ada jeda antara
+	// "memeriksa" dan "menulis" yang bisa dipakai dua permintaan hampir bersamaan
+	// untuk memakai jatah yang sama. Bila tidak ada baris yang kembali, artinya
+	// nama tidak berubah atau jatahnya sudah habis (dibedakan lewat StatusGantiNama).
+	GantiNamaBersyarat(ctx context.Context, arg GantiNamaBersyaratParams) (GantiNamaBersyaratRow, error)
 	// Query untuk mesin AI Arutha: cache jawaban, riwayat obrolan, dan jurnal suasana hati.
 	GetAICache(ctx context.Context, cacheKey string) (string, error)
 	GetCharacterProfile(ctx context.Context, userID pgtype.UUID) (CharacterProfile, error)
+	// Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
+	// data pengguna, lima dimensi, rasi bintang & arketipe, serta jumlah ganti
+	// nama pada 7 hari terakhir.
+	//
+	// Sebelumnya ini tiga query terpisah (pengguna, profil karakter, riwayat ganti
+	// nama). Database Arutha berada di region Sydney, jadi tiap perjalanan
+	// bolak-balik memakan sekitar 290 ms — tiga perjalanan berarti pengguna
+	// menunggu hampir satu detik setiap kali halaman dibuka.
+	GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error)
 	GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (AruthaQuestLog, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (AruthaUser, error)
 	GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
+	// Mengambil misi yang siap diklaim SEKALIGUS data pengguna dan lima dimensinya,
+	// supaya perhitungan hadiah (XP, level, buff rasi bintang) tidak perlu
+	// perjalanan tambahan ke database.
+	KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapParams) (KlaimMisiLengkapRow, error)
 	// Menyambungkan akun Google ke akun yang sudah ada (email sama).
 	LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) (AruthaUser, error)
 	ListChatLogs(ctx context.Context, arg ListChatLogsParams) ([]ChatLog, error)
 	ListMoodEntries(ctx context.Context, arg ListMoodEntriesParams) ([]AruthaMoodJournal, error)
-	// Riwayat ganti nama dalam jendela waktu tertentu, dari yang paling lama.
-	// Dipakai untuk menghitung sisa kuota mingguan dan kapan kuota kembali penuh.
-	ListNameChangesSince(ctx context.Context, arg ListNameChangesSinceParams) ([]pgtype.Timestamptz, error)
+	// Jawaban onboarding (10 pertanyaan) — dipakai untuk analisis AI dan bisa
+	// ditampilkan ulang di halaman profil.
 	ListOnboardingAnswers(ctx context.Context, userID pgtype.UUID) ([]OnboardingAnswer, error)
 	ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]AruthaQuestLog, error)
 	ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByUserAndTypeParams) ([]AruthaQuestLog, error)
@@ -59,16 +75,27 @@ type Querier interface {
 	// Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
 	// "Selesai" maupun "Lewati tutorial" di dashboard pertama kalinya.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
-	// Mengisi arketipe (hasil analisis onboarding) dan rasi bintang (dari tanggal lahir).
-	SetCharacterIdentity(ctx context.Context, arg SetCharacterIdentityParams) (CharacterProfile, error)
-	SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
-	// Mengubah nama panggilan. Batas 3 kali per 7 hari ditegakkan di handler,
-	// bukan di sini, supaya pesan ke pengguna bisa menjelaskan sisa kuotanya.
-	SetUserName(ctx context.Context, arg SetUserNameParams) (AruthaUser, error)
-	UpdateCharacterStats(ctx context.Context, arg UpdateCharacterStatsParams) (CharacterProfile, error)
+	// Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
+	// pengguna (nama, tanggal lahir, selesai perkenalan) sekaligus identitas dan
+	// lima dimensi karakter. Sebelumnya tiga perjalanan terpisah (sekitar 900 ms).
+	SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnboardingParams) (SimpanHasilOnboardingRow, error)
+	// Menyimpan seluruh jawaban perkenalan dalam SATU perjalanan: jawaban yang
+	// tidak lagi dipakai dihapus, jawaban baru ditulis sekaligus. Sebelumnya satu
+	// DELETE ditambah sepuluh INSERT = sebelas perjalanan ke database.
+	//
+	// Kolom pertanyaan/jawaban dibaca dari tiap unsur JSON, jadi namanya jelas
+	// dipakai di kedua perintah di bawah.
+	SimpanJawabanOnboarding(ctx context.Context, arg SimpanJawabanOnboardingParams) error
+	// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
+	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
+	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)
+	// Menerapkan XP, level baru, kenaikan dimensi, dan riwayat statistik dalam SATU
+	// perjalanan ke database (satu transaksi). Level dihitung di Go supaya rumusnya
+	// tetap satu sumber kebenaran, lalu dikirim sebagai $3.
+	TerapkanHadiahMisi(ctx context.Context, arg TerapkanHadiahMisiParams) (TerapkanHadiahMisiRow, error)
 	// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
-	// (SetUserName) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
+	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
 }

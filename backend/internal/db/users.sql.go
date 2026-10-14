@@ -11,84 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addXP = `-- name: AddXP :one
-UPDATE arutha_user
-SET xp = xp + $2, updated_at = now()
-WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
-`
-
-type AddXPParams struct {
-	ID pgtype.UUID `json:"id"`
-	Xp int32       `json:"xp"`
-}
-
-func (q *Queries) AddXP(ctx context.Context, arg AddXPParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, addXP, arg.ID, arg.Xp)
-	var i AruthaUser
-	err := row.Scan(
-		&i.ID,
-		&i.Username,
-		&i.Email,
-		&i.PasswordHash,
-		&i.Role,
-		&i.Level,
-		&i.Xp,
-		&i.Streak,
-		&i.LastActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.BirthDate,
-		&i.GoogleID,
-		&i.AvatarUrl,
-		&i.OnboardedAt,
-		&i.TutorialAt,
-	)
-	return i, err
-}
-
-const completeOnboarding = `-- name: CompleteOnboarding :one
-UPDATE arutha_user
-SET name         = $2,
-    birth_date   = $3,
-    onboarded_at = now(),
-    updated_at   = now()
-WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
-`
-
-type CompleteOnboardingParams struct {
-	ID        pgtype.UUID `json:"id"`
-	Name      pgtype.Text `json:"name"`
-	BirthDate pgtype.Date `json:"birth_date"`
-}
-
-func (q *Queries) CompleteOnboarding(ctx context.Context, arg CompleteOnboardingParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, completeOnboarding, arg.ID, arg.Name, arg.BirthDate)
-	var i AruthaUser
-	err := row.Scan(
-		&i.ID,
-		&i.Username,
-		&i.Email,
-		&i.PasswordHash,
-		&i.Role,
-		&i.Level,
-		&i.Xp,
-		&i.Streak,
-		&i.LastActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.BirthDate,
-		&i.GoogleID,
-		&i.AvatarUrl,
-		&i.OnboardedAt,
-		&i.TutorialAt,
-	)
-	return i, err
-}
-
 const countUsers = `-- name: CountUsers :one
 SELECT count(*) FROM arutha_user
 `
@@ -187,6 +109,80 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AruthaU
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+	)
+	return i, err
+}
+
+const getMe = `-- name: GetMe :one
+SELECT
+    u.id, u.username, u.email, u.name, u.avatar_url, u.birth_date, u.role,
+    u.level, u.xp, u.streak, u.last_active, u.onboarded_at, u.tutorial_at,
+    p.jiwa, p.raga, p.harta, p.ilmu, p.karma, p.zodiac, p.archetype,
+    (SELECT count(*)::int FROM arutha_name_change nc
+      WHERE nc.user_id = u.id AND nc.changed_at >= now() - interval '7 days')
+      AS name_change_terpakai
+FROM arutha_user u
+LEFT JOIN character_profile p ON p.user_id = u.id
+WHERE u.id = $1
+`
+
+type GetMeRow struct {
+	ID                 pgtype.UUID        `json:"id"`
+	Username           string             `json:"username"`
+	Email              string             `json:"email"`
+	Name               pgtype.Text        `json:"name"`
+	AvatarUrl          pgtype.Text        `json:"avatar_url"`
+	BirthDate          pgtype.Date        `json:"birth_date"`
+	Role               string             `json:"role"`
+	Level              int32              `json:"level"`
+	Xp                 int32              `json:"xp"`
+	Streak             int32              `json:"streak"`
+	LastActive         pgtype.Date        `json:"last_active"`
+	OnboardedAt        pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt         pgtype.Timestamptz `json:"tutorial_at"`
+	Jiwa               pgtype.Int4        `json:"jiwa"`
+	Raga               pgtype.Int4        `json:"raga"`
+	Harta              pgtype.Int4        `json:"harta"`
+	Ilmu               pgtype.Int4        `json:"ilmu"`
+	Karma              pgtype.Int4        `json:"karma"`
+	Zodiac             pgtype.Text        `json:"zodiac"`
+	Archetype          pgtype.Text        `json:"archetype"`
+	NameChangeTerpakai int32              `json:"name_change_terpakai"`
+}
+
+// Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
+// data pengguna, lima dimensi, rasi bintang & arketipe, serta jumlah ganti
+// nama pada 7 hari terakhir.
+//
+// Sebelumnya ini tiga query terpisah (pengguna, profil karakter, riwayat ganti
+// nama). Database Arutha berada di region Sydney, jadi tiap perjalanan
+// bolak-balik memakan sekitar 290 ms — tiga perjalanan berarti pengguna
+// menunggu hampir satu detik setiap kali halaman dibuka.
+func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
+	row := q.db.QueryRow(ctx, getMe, id)
+	var i GetMeRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.Role,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.OnboardedAt,
+		&i.TutorialAt,
+		&i.Jiwa,
+		&i.Raga,
+		&i.Harta,
+		&i.Ilmu,
+		&i.Karma,
+		&i.Zodiac,
+		&i.Archetype,
+		&i.NameChangeTerpakai,
 	)
 	return i, err
 }
@@ -360,43 +356,6 @@ func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaU
 	return i, err
 }
 
-const setLevel = `-- name: SetLevel :one
-UPDATE arutha_user
-SET level = $2, updated_at = now()
-WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
-`
-
-type SetLevelParams struct {
-	ID    pgtype.UUID `json:"id"`
-	Level int32       `json:"level"`
-}
-
-func (q *Queries) SetLevel(ctx context.Context, arg SetLevelParams) (AruthaUser, error) {
-	row := q.db.QueryRow(ctx, setLevel, arg.ID, arg.Level)
-	var i AruthaUser
-	err := row.Scan(
-		&i.ID,
-		&i.Username,
-		&i.Email,
-		&i.PasswordHash,
-		&i.Role,
-		&i.Level,
-		&i.Xp,
-		&i.Streak,
-		&i.LastActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.BirthDate,
-		&i.GoogleID,
-		&i.AvatarUrl,
-		&i.OnboardedAt,
-		&i.TutorialAt,
-	)
-	return i, err
-}
-
 const setStreak = `-- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
@@ -447,7 +406,7 @@ type UpdateProfileParams struct {
 }
 
 // Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
-// (SetUserName) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
+// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error) {
 	row := q.db.QueryRow(ctx, updateProfile, arg.ID, arg.Username)
 	var i AruthaUser

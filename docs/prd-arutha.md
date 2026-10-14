@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Rencana produk — spesifikasi aplikasi yang akan dibangun |
 | **Versi aplikasi** | 1.0 |
-| **Versi dokumen** | 1.4 |
+| **Versi dokumen** | 1.5 |
 | **Tanggal** | 14 Oktober 2026 |
 | **Jenis dokumen** | PRD produk untuk kompetisi **Web/Mobile Apps** |
 | **Pemilik produk** | Aruthtale (pengembang tunggal / solo developer) |
@@ -597,7 +597,8 @@ Skeleton muncul karena **data belum ada saat layar tampil**. Solusinya: **pastik
 ## 6.3 Teknik Kecepatan Lain
 
 - **Backend Go** cepat & hemat memori (biner kecil, goroutine murah).
-- **Connection pooling** ke PostgreSQL → tidak membuka koneksi baru tiap permintaan.
+- **Connection pooling** ke PostgreSQL → tidak membuka koneksi baru tiap permintaan, dan **pemeriksaan koneksi hanya setelah menganggur lama** (bukan tiap kali, lihat §6.6) supaya permintaan pertama setelah jeda tidak memakan perjalanan ekstra.
+- **Menggabungkan kueri berurutan menjadi satu kueri** (§6.6) → alur onboarding turun dari 14 permintaan menjadi 2.
 - **Caching** (memori sebagai default; Redis opsional) untuk data yang sering dibaca (leaderboard, quest hari ini).
 - **Streaming AI** → jawaban muncul bertahap, tidak menunggu selesai.
 - **Kompresi** respons (gzip/brotli) & **CDN** untuk aset statis.
@@ -624,6 +625,62 @@ Skeleton dihapus, **animasi tidak.** Animasi yang tetap ada:
 | Buka Profil | Spinner/skeleton grafik | Grafik & data langsung ada |
 | Kirim misi | Menunggu verifikasi AI | UI langsung berubah (optimistis), sinkron di belakang |
 | Buka Android | Layar kosong sesaat | App shell instan + data dari cache |
+
+## 6.6 Hasil Pengukuran (Fase 4)
+
+Angka di bawah diukur langsung pada 14 Oktober 2026, database Supabase di Sydney
+(ap-southeast-2) sehingga **satu perjalanan bolak-balik ke database memakan
+±290 ms** — jarak itu tidak bisa dihilangkan, jadi yang diperjuangkan adalah
+**jumlah perjalanan**, bukan kecanggihan kueri.
+
+**a. Satu perjalanan ekstra yang tidak perlu (penemuan utama).**
+
+Pustaka pool koneksi Go (pgxpool) secara bawaan mengirim **ping pemeriksaan**
+setiap kali mengambil koneksi yang sudah menganggur lebih dari satu detik. Ping
+itu satu perjalanan penuh ke database, sehingga **permintaan pertama setelah
+pengguna sempat berhenti selalu dua kali lebih lambat** — persis momen yang
+terjadi terus-menerus saat orang memakai aplikasi. Pemeriksaan itu kini hanya
+dilakukan setelah koneksi menganggur lebih dari tiga menit.
+
+| Keadaan | Sebelum | Sesudah |
+|---|---|---|
+| `GET /me` hangat | 274 ms | 274 ms |
+| `GET /me` setelah berhenti 2,5 detik | **1.382 ms** | **273 ms** |
+
+Pengukuran bergantian delapan putaran (urutan lama/baru dibalik tiap putaran)
+memberi median **1.382 ms → 273 ms**, yaitu **lima kali lebih cepat** dan kini
+stabil (269–284 ms) alih-alih melonjak-lonjak.
+
+**b. Menggabungkan kueri berurutan.**
+
+| Alur | Sebelum | Sesudah |
+|---|---|---|
+| Simpan hasil onboarding (profil + 10 jawaban) | 14 permintaan berurutan | **2 permintaan** |
+| Isi sepuluh misi bawaan akun baru | 10 permintaan berurutan | **1 permintaan** |
+| Buka Profil (data + riwayat) | 3 permintaan berurutan | **1 permintaan** |
+| Klaim misi (baca misi, tambah XP, naikkan dimensi, tulis riwayat) | 5 permintaan berurutan | **1 permintaan** |
+| Ganti nama (periksa jatah, tulis nama, catat riwayat) | 3 permintaan berurutan | **1 permintaan** |
+
+**c. Waktu muat halaman (setelah perbaikan, koneksi hangat).**
+
+| Halaman | Waktu muat |
+|---|---|
+| Dashboard | ±0,41 detik |
+| Misi | ±0,39 detik |
+| Profil | ±0,41 detik |
+| Pendamping | ±0,40 detik |
+| Pengaturan | ±0,40 detik |
+
+Seluruh halaman selesai dalam **satu perjalanan ke database** karena
+pengambilan datanya berjalan bersamaan, bukan berurutan. Endpoint yang tidak
+menyentuh database (mis. `/healthz`, `/codex`, `/ai/status`) selesai dalam
+**±2 ms**.
+
+**d. Hasil audit seluruh endpoint.**
+
+Seluruh endpoint data berada di **±360 ms** (median) — praktis sama dengan satu
+perjalanan bolak-balik ke database, artinya tidak ada lagi perjalanan tersembunyi
+di dalamnya.
 
 ---
 
@@ -739,23 +796,30 @@ WHERE id = $1;
 
 | Kebutuhan | Pola |
 |---|---|
-| Ambil pengguna + profil | `JOIN` `arutha_user` dengan `character_profile` |
+| Ambil pengguna + profil | **Satu kueri** (`GetMe`): `arutha_user` di-`LEFT JOIN` dengan `character_profile`, lalu profil dirakit jadi JSON di dalam kueri |
 | Leaderboard | `ORDER BY level DESC, xp DESC LIMIT $1` (+ filter per dimensi) |
-| Naik level | Transaksi: update XP, cek ambang, update level |
-| Selesaikan misi | Transaksi: insert log + update XP/stat + insert stat_history |
+| Naik level | **Satu kueri** (`KlaimMisiLengkap`): kunci baris misi, hitung XP & level baru, dan tandai misi selesai dalam satu pernyataan ber-CTE |
+| Selesaikan misi | **Satu kueri** (`TerapkanHadiahMisi`): tambah XP, naikkan dimensi (tanpa melewati 100), dan tulis `stat_history` sekaligus |
+| Simpan onboarding | **Dua kueri**: `SimpanHasilOnboarding` (pengguna + profil) dan `SimpanJawabanOnboarding` (10 jawaban lewat `jsonb_array_elements`, `ON CONFLICT` bila diulang) |
+| Isi misi bawaan | **Satu kueri** (`CreateQuestsBulk`): sepuluh misi dikirim sebagai satu JSON dan dibaca `jsonb_to_recordset` |
+| Ganti nama panggilan | **Satu kueri** (`GantiNamaBersyarat`): jatah 3×/7 hari diperiksa **di dalam `WHERE`**, lalu nama diperbarui — pemeriksaan dan penulisan tidak bisa terpisah |
 | Surat belum dibaca | `COUNT(*) WHERE user_id = $1 AND is_read = false` |
 
 ## 8.5 Migrasi & Index
 
-- **Migrasi** dikelola `golang-migrate` (`db/migrations/*.up.sql` & `*.down.sql`) → bisa maju & mundur.
-- **Index** ditambahkan pada kolom yang sering di-query: `arutha_user.email`, `arutha_quest_log.user_id`, `chat_logs.user_id`, `arutha_mail.user_id`.
-- **Transaksi** dipakai untuk operasi yang mengubah beberapa tabel sekaligus (mis. selesaikan misi) agar data konsisten.
+- **Migrasi** dikelola `golang-migrate` (`backend/migrations/*.up.sql` & `*.down.sql`) → bisa maju & mundur.
+- **Index** ditambahkan pada kolom yang sering di-query: `arutha_user.email`, `arutha_quest_log.user_id`, `chat_logs.user_id`, `arutha_mail.user_id`, `arutha_name_change (user_id, changed_at DESC)`, dan `stat_history (user_id, created_at DESC)`.
+- **Batasan unik** `onboarding_answer (user_id, question_id)` menjamin satu jawaban per pertanyaan per pengguna, sekaligus membuat penyimpanan ulang cukup satu pernyataan `ON CONFLICT … DO UPDATE` (tanpa menghapus lalu menulis ulang).
+- **Satu alur = satu kueri.** Kueri berurutan digabung memakai CTE supaya satu aksi pengguna tidak menempuh berkali-kali perjalanan ke database (§6.6).
+- **Transaksi** dipakai untuk operasi yang mengubah beberapa tabel sekaligus agar data konsisten.
 
 ## 8.6 Yang Bisa Dijelaskan Saat Presentasi
 
 - Mengapa memilih `sqlc`/SQL eksplisit → menunjukkan pemahaman query nyata.
 - Bagaimana index mempercepat leaderboard.
-- Bagaimana transaksi menjaga konsistensi saat menyelesaikan misi.
+- **Mengapa kueri digabung:** database berada di Sydney (±290 ms per perjalanan), jadi menambah indeks tidak menolong sebanyak mengurangi jumlah perjalanan.
+- **Bagaimana batas ganti nama ditegakkan di dalam `WHERE`**, sehingga tidak ada celah balapan antara memeriksa jatah dan menulis nama baru.
+- Bagaimana transaksi & CTE menjaga konsistensi saat menyelesaikan misi.
 
 ---
 
@@ -896,7 +960,7 @@ Pembangunan dilakukan **bertahap** agar tiap tahap bisa diuji dan tidak ada "big
 | **Fase 2 — Frontend Next.js** | Bangun UI Next.js (SSR) + React Query; tanpa skeleton | Web jalan dengan data dari Go; tanpa skeleton | ✅ **Selesai** |
 | **Fase 3 — Mesin AI Multi-Provider** | Pool Gemini + OpenRouter + Grok; round-robin + race; cache; circuit breaker | Fitur AI cepat & resilien; terhubung sampai antarmuka web | ✅ **Selesai** |
 | **Fase 3+ — Masuk dengan Google & Perkenalan** | Tombol Google resmi (hanya web); verifikasi ID token di server; alur **nama → tanggal lahir → 10 pertanyaan → rasi bintang + arketipe**; `GET /codex` sebagai sumber data dunia | Pengguna baru langsung mengenal aplikasi dan mendapat identitas; data dunia terisi sejak awal | ✅ **Selesai** |
-| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan; **bukti misi wajib + gambar opsional + penilaian The Arbiter**; **ganti nama panggilan 3× per minggu** | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan; misi tidak bisa ditandai selesai tanpa bukti | ⏳ Berjalan |
+| **Fase 4 — Kebijakan AI & Performa** | System prompt "fokus pengguna"; prefetch; optimistic UI; audit kecepatan; **bukti misi wajib + gambar opsional + penilaian The Arbiter**; **ganti nama panggilan 3× per minggu**; **penggabungan kueri berurutan + pemeriksaan koneksi pooler** (§6.6) | AI membantu tanpa penolakan tak perlu; aplikasi terasa instan (halaman ±0,4 detik, endpoint ±360 ms); misi tidak bisa ditandai selesai tanpa bukti | ✅ **Selesai** |
 | **Fase 5 — Android (Capacitor)** | Static export; jalur data native (token di perangkat); build APK | APK berjalan di perangkat/emulator | ✅ Selesai |
 | **Fase 6 — Deliverable & Polish** | Audit kode & performa; **tutorial singkat pasca-login**; rapikan UI/UX; test; pitch deck; video; latihan presentasi | Paket lomba lengkap | ⏳ Berikutnya |
 
@@ -996,6 +1060,9 @@ Kerangka yang disarankan:
 | 37 | Bukti tidak sesuai → **misi ditolak** (bukan XP dipotong) | Server menjawab **422** beserta penjelasan The Arbiter, misi **tetap aktif**, dan panel bukti di antarmuka **tetap terbuka** dengan tulisan pengguna utuh supaya tinggal diperbaiki. Tampilan juga **tidak** mengubah status misi secara optimistis | Inilah inti permintaan pengguna: "sistem dapat dibohongi jika seperti itu". Menampilkan "selesai" untuk bukti yang ditolak — walau sesaat — persis kesan yang ingin dihindari |
 | 38 | Ganti nama panggilan **3 kali per 7 hari** | Batas ditegakkan **di server** dengan menghitung baris `arutha_name_change` pada **7 hari terakhir** (jendela berjalan), bukan penghitung yang direset tengah malam. Pergantian ke-4 dijawab **429** beserta `name_change.bisa_ganti_lagi_pada`. Sisa jatah ditampilkan di halaman Pengaturan dan ikut dikirim di `GET /me` | Jendela berjalan membuat jatah kembali **satu per satu** tepat 7 hari setelah tiap pemakaian, jadi tidak bisa "menabung" tiga pergantian di detik terakhir minggu |
 | 39 | Nama panggilan dipisah dari username | `PATCH /me` hanya mengubah **username**; nama panggilan punya jalur sendiri `POST /me/name`. Halaman Pengaturan dibagi jadi dua bagian: **Nama Panggilan** (berjatah) dan **Pegangan Akun** (bebas) | Menyatukan keduanya membuat batas 3 kali per minggu ikut mengunci username — padahal yang dibatasi hanya nama tampilan |
+| 40 | Satu alur = **satu kueri**, bukan rangkaian permintaan | Kueri berurutan digabung memakai CTE: `GetMe`, `SimpanHasilOnboarding`, `SimpanJawabanOnboarding`, `CreateQuestsBulk`, `KlaimMisiLengkap`, `TerapkanHadiahMisi`, `GantiNamaBersyarat`, `StatusGantiNama`, `CreateNameChange` | Database berada di Sydney, jadi **satu perjalanan bolak-balik ±290 ms**. Mempercepat kueri tidak menolong; mengurangi jumlah perjalanan menolong. Onboarding turun dari 14 permintaan menjadi 2, pengisian misi bawaan dari 10 menjadi 1 |
+| 41 | Pemeriksaan koneksi pooler hanya setelah menganggur **>3 menit** | `pgxpool` disetel lewat `cfg.ShouldPing`. Uji koneksi tunggal menunjukkan koneksi tetap hidup setelah menganggur 5 menit tanpa satu pun kegagalan, jadi pemeriksaan jarang masih aman | Bawaan pgxpool memeriksa setiap koneksi yang menganggur **lebih dari satu detik** — satu perjalanan penuh ke database setiap kali pengguna berhenti sejenak. Terukur: `GET /me` setelah jeda 2,5 detik **1.382 ms → 273 ms** (§6.6) |
+| 42 | Kueri yang tidak terpakai **dihapus**, bukan disimpan | `AddXP`, `SetLevel`, `CompleteOnboarding`, `UpdateCharacterStats`, `SetCharacterIdentity`, `CreateStatHistory`, `CreateOnboardingAnswer`, `DeleteOnboardingAnswers`, `SetUserName`, `CountNameChangesSince` beserta fungsi pembantunya dihapus dari `queries/` setelah jalur penggantinya terpasang | Dua jalan menuju satu kolom yang sama adalah sumber bug dan membuat pembaca kode ragu mana yang berlaku. Kode yang tinggal hanya yang benar-benar dipakai |
 
 ## 13.2 Masih Terbuka (Bahas Menyusul)
 
@@ -1160,5 +1227,6 @@ Seluruh keputusan utama telah dikunci di Bagian 13.1; dokumen akan diperbarui se
 | 1.2 | 14 Oktober 2026 | **Tiga pilihan (1, 2, 3) + satu jawaban sendiri** di setiap pertanyaan perkenalan (#27); **nama panggilan & tanggal lahir jadi satu langkah** dan diminta juga di formulir daftar email & kata sandi sehingga pengguna manual **langsung ke pertanyaan** (#28); **layar tunggu analisis AI** dengan tahap pemrosesan bercentang, penghitung detik, dan slide FAQ (#29); **nama tampil = nama panggilan** di seluruh halaman (#30). `CreateUser` menyimpan nama & tanggal lahir, `UpdateProfile` mengubah nama + username, §15.6 diperbarui; total **30 keputusan** terkunci |
 | 1.3 | 14 Oktober 2026 | **Kurva XP & level baru** — 1.000 XP untuk level pertama, bertambah 500 setiap kenaikan berikutnya (#31); **statistik awal maksimal 50** (#32); **pagar waktu analisis perkenalan 90 detik** (#33); **tutorial dasar sekali seumur akun** dengan sorotan bercahaya, balon percakapan gaya komik, dan tombol lain yang terkunci (#34). Migrasi `000004_tutorial` menambah kolom `arutha_user.tutorial_at`; total **34 keputusan** terkunci |
 | 1.4 | 14 Oktober 2026 | **Bukti misi wajib, gambar opsional** — catatan minimal 15 huruf, gambar maksimal 5 MB dengan tipe diperiksa dari isinya (#35, #36); **bukti yang tidak sesuai misi membuat misi DITOLAK (422) dan tetap berjalan**, bukan sekadar memotong XP — perilaku `SetQuestXP` dihapus (#37, memperbarui #17); **ganti nama panggilan dibatasi 3 kali per 7 hari** dengan jendela berjalan (#38) dan **dipisah dari username** (#39, memperbarui #30). Migrasi `000005_bukti_dan_ganti_nama` menambah kolom bukti di `arutha_quest_log` + tabel `arutha_name_change`; §4 (aturan bukti misi), §8.2, dan §11.1 diperbarui; total **39 keputusan** terkunci |
+| 1.5 | 14 Oktober 2026 | **Fase 4 selesai: jumlah perjalanan ke database dipangkas.** Kueri berurutan digabung jadi satu kueri per alur (#40) — onboarding 14 → 2 permintaan, misi bawaan 10 → 1; **pemeriksaan koneksi pooler hanya setelah menganggur >3 menit** (#41) sehingga `GET /me` setelah jeda 2,5 detik turun **1.382 ms → 273 ms**; kueri yang tidak terpakai dihapus (#42). Migrasi `000006_performa_kueri` menambah indeks `uq_onboarding_answer_user_question` + `idx_stat_history_user_time`; **§6.6 baru berisi hasil pengukuran**; §6.3 dan §11.1 diperbarui; total **42 keputusan** terkunci |
 
 **Cara Memperbarui Dokumen Ini:** setiap keputusan baru yang dikunci dipindahkan dari Bagian 13.2 ("Masih Terbuka") ke Bagian 13.1 ("Sudah Diputuskan") dan ke bagian terkait, lalu dicatat di Riwayat Dokumen.

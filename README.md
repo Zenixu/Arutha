@@ -250,7 +250,16 @@ ada di server — aplikasi tidak pernah memegangnya.
       isinya, nama acak, hanya bisa dibuka pemiliknya). Di halaman **Pengaturan** ada bagian
       **Nama Panggilan** dengan batas **3 kali per 7 hari** (jendela berjalan, ditegakkan di
       server) dan bagian **Pegangan Akun** untuk username yang bebas diubah.
-- [ ] Fase 4 — Kebijakan AI & performa (audit kecepatan, prefetch)
+- [x] **Fase 4 — Kebijakan AI & performa**: aplikasi dipangkas supaya **tidak menempuh
+      perjalanan ke database lebih banyak dari yang perlu**. Kueri berurutan digabung jadi
+      satu kueri per alur (onboarding **14 → 2** permintaan, pengisian misi bawaan **10 → 1**,
+      klaim misi dan ganti nama masing-masing jadi **1**), kueri lama yang tidak terpakai
+      dihapus, dan **pemeriksaan koneksi pooler hanya dilakukan setelah menganggur lebih dari
+      tiga menit** — sebelumnya pool bawaan memeriksa setiap koneksi yang menganggur lebih
+      dari satu detik, sehingga permintaan pertama setelah pengguna berhenti sejenak selalu
+      dua kali lebih lambat. Terukur: `GET /me` setelah jeda 2,5 detik turun dari **1.382 ms
+      menjadi 273 ms**; seluruh halaman web selesai dalam **±0,4 detik** (satu perjalanan ke
+      database) dan seluruh endpoint data **±360 ms**. Rinciannya di PRD §6.6.
 - [x] **Fase 5 — Android (Capacitor)**: dari **satu basis kode** yang sama, halaman
       diekspor statis (`output: 'export'`) dan dibundel menjadi **APK**. Di Android
       aplikasi memanggil API Go langsung dengan token di penyimpanan privat
