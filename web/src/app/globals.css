@@ -27,6 +27,19 @@
   --color-aurum: #f2c85b;
   --color-aurum2: #d9a12c;
 
+  /* Palet BERANDA — hanya dipakai halaman depan (`app/page.tsx`).
+     Kanvas dan permukaannya digeser ke indigo supaya halaman depan terasa
+     sebagai pintu masuk yang lebih dalam, sementara warna AKSI tetap violet
+     yang sama dengan dalam aplikasi: satu aksi, satu warna. Judul tampil
+     memakai gading (bukan putih murni) dan label kecil memakai emas redup —
+     dua-duanya hanya di beranda. */
+  --color-beranda: #0b0a16; /* kanvas beranda: indigo sangat gelap */
+  --color-indigo-tua: #14122a; /* permukaan besar: panel visual */
+  --color-indigo-royal: #4f46e5; /* aksen kuat */
+  --color-indigo-lembut: #a9a4d4; /* teks sekunder beranda */
+  --color-gading: #f4f1e9; /* judul tampil */
+  --color-aurum-lembut: #c6a463; /* label kecil (eyebrow) */
+
   /* Lima dimensi — satu busur, bukan lima warna acak. Terang dan chroma dibuat
      sama persis (L 75% · C 0,14) dan hue melangkah rata 39°, jadi tidak ada satu
      dimensi yang lebih "berat" dari yang lain. Palet lama menyebar 24 poin pada
@@ -103,31 +116,6 @@
       radial-gradient(55% 50% at 92% 8%, color-mix(in oklab, var(--color-arcana2) 18%, transparent), transparent 72%),
       radial-gradient(70% 60% at 50% 110%, color-mix(in oklab, var(--color-arcana2) 22%, transparent), transparent 70%);
   }
-  /* Cahaya latar yang bergerak sangat pelan — tiga titik violet yang mengambang
-     di belakang isi halaman, supaya kanvas tidak terbaca sebagai hitam mati.
-     Yang dianimasikan hanya `transform` dan `opacity`: keduanya dikerjakan
-     kartu grafis, jadi tidak ada perhitungan ulang tata letak per bingkai.
-     Satu putaran penuh 44 detik — cukup lambat untuk tidak menarik perhatian,
-     cukup hidup untuk menghapus kesan polos. */
-  .aurora-hidup {
-    background:
-      radial-gradient(
-        42% 34% at 18% 12%,
-        color-mix(in oklab, var(--color-arcana) 22%, transparent),
-        transparent 68%
-      ),
-      radial-gradient(
-        38% 30% at 82% 6%,
-        color-mix(in oklab, var(--color-arcana2) 18%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        52% 44% at 50% 92%,
-        color-mix(in oklab, var(--color-arcana) 14%, transparent),
-        transparent 72%
-      );
-    animation: arutha-aurora 44s ease-in-out infinite;
-  }
   .panel {
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
     border: 1px solid var(--color-line);
@@ -153,11 +141,6 @@
 }
 
 /* ── Animasi ───────────────────────────────────────────────── */
-@keyframes arutha-aurora {
-  0%, 100% { transform: translate3d(-2%, -1%, 0) scale(1.06); opacity: 0.72; }
-  50% { transform: translate3d(2%, 2%, 0) scale(1.14); opacity: 1; }
-}
-
 @keyframes arutha-shimmer {
   0% { background-position: -160% 0; }
   100% { background-position: 260% 0; }
@@ -191,7 +174,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet, .shimmer, .aurora-hidup { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .shimmer { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

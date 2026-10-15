@@ -491,11 +491,27 @@ ada di server — aplikasi tidak pernah memegangnya.
       dipasang lewat **portal ke `document.body`**: kartu beranimasi `anim-rise` berakhir pada
       `transform`, dan itu menjadikannya acuan bagi keturunan `position: fixed` — tanpa portal,
       latarnya hanya menutupi sekotak kecil di dalam kartu.
+- [x] **Beranda ditata ulang total mengikuti referensi tata letak**: susunannya diganti mengikuti
+      gambar referensi yang dikirim pemilik produk. **Pembuka dua kolom** — teks di kiri (7/12),
+      blok contoh aplikasi di kanan (5/12). **Lima dimensi jadi kisi berselang 3 × 2**: kolom tengah
+      digeser turun **64 px** dan kolom kanan **32 px**, jadi tepinya tidak rata seperti susunan bata
+      (dulu lima baris berpemisah garis); petak keenam diisi catatan singkat *"cara membacanya"*
+      supaya tidak ada lubang di kanan bawah. **Fitur jadi dua kolom** — teks pengantar sempit di kiri
+      (5/12), enam butir di kanan (7/12), tiap butir hanya ikon berbingkai tipis + judul + keterangan.
+      **Cara kerja** tetap tiga kolom bergaris dan **ajakan akhir** jadi satu panel terpusat; seluruh
+      bagian dipisah **garis rambut 1 px**. Token warna baru **khusus beranda**: kanvas `#0b0a16`,
+      permukaan `#14122a`, teks sekunder `#a9a4d4`, judul gading `#f4f1e9`, label kecil emas redup
+      `#c6a463` — **tombol tetap violet `#8b5cf6`** karena warna aksi sudah dikunci. Cahaya latar
+      bergerak `aurora-hidup` beserta keyframes-nya **dihapus** (melanggar aturan "tanpa gradien &
+      tanpa glow", dan tidak terpakai lagi setelah halaman ini ditulis ulang). Diperiksa di peramban
+      pada **390 px dan 1440 px**: tanpa geser horizontal, audit `getComputedStyle` menemukan
+      **0 gradien/bayangan/blur**, dan tampilan pengguna yang sudah masuk menampilkan
+      **"Buka Dashboard"**.
 
 ### Halaman web
 | Path | Isi |
 |---|---|
-| `/` | Beranda: penjelasan lima dimensi, fitur, cara kerja |
+| `/` | Beranda: pembuka dua kolom, kisi berselang lima dimensi, fitur, cara kerja, ajakan akhir |
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
