@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { CompanionChat } from "@/components/companion-chat";
-import { MentalCheck } from "@/components/mental-check";
+import { SusunanPendamping } from "@/components/companion-layout";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchAiHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
@@ -12,25 +11,23 @@ export default async function CompanionPage() {
   const riwayat = NATIVE ? undefined : await fetchAiHistory(12);
 
   return (
-    <div className="space-y-5">
-      <header className="anim-rise">
+    <>
+      {/* Judul halaman hanya muncul di layar lebar. Di ponsel, halaman ini
+          langsung dibuka oleh pemilih pendamping: judul dan paragraf
+          pengantarnya memakan sepertiga layar tanpa menambah apa pun, dan
+          percakapanlah yang seharusnya mendapat ruang itu. */}
+      <header className="anim-rise mb-5 hidden lg:block">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Pendamping</h1>
         <p className="mt-1 max-w-2xl text-sm text-mist">
           The Arbiter menemanimu menyusun strategi, Soul Guard menemanimu mengelola perasaan.
-          Tulis apa saja — keduanya menjawab di sini.
+          Tulis apa saja, keduanya menjawab di sini.
         </p>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <CompanionChat initial={riwayat} />
-
-        <div className="space-y-5">
-          <MentalCheck />
-        </div>
-      </div>
+      <SusunanPendamping riwayat={riwayat} />
 
       {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="pendamping" />
-    </div>
+    </>
   );
 }

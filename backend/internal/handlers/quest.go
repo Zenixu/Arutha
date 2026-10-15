@@ -332,7 +332,7 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 		out.Sumber = "aturan"
 		out.Provider = "aturan"
 		out.Approved = false
-		out.Feedback = "Fotonya belum bisa kami periksa sekarang, jadi bukti ini belum bisa diterima. Kirim ulang tanpa foto, atau coba lagi beberapa saat lagi."
+		out.Feedback = "Fotonya belum bisa aku periksa sekarang, jadi bukti ini belum bisa aku terima. Coba kirim ulang tanpa foto, atau balik lagi beberapa saat lagi."
 		return out
 	}
 
@@ -341,7 +341,7 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 		// AI tidak tersedia → jangan menghalangi pengguna menyelesaikan misi.
 		out.Sumber = "bawaan"
 		out.Approved = true
-		out.Feedback = "Bukti tersimpan. Mesin penilai sedang sibuk, jadi buktimu diterima apa adanya."
+		out.Feedback = "Bukti tersimpan. Penilai otomatisnya lagi nggak bisa dipanggil, jadi buktimu aku terima dulu."
 		return out
 	}
 	out.Sumber = "ai"
@@ -359,7 +359,7 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 	// walau catatannya terdengar meyakinkan.
 	if len(req.Images) > 0 && !parsed.ImageMatch {
 		out.Approved = false
-		out.Feedback = "Fotonya belum berhubungan dengan misi ini. Kirim foto yang benar-benar menunjukkan pengerjaan misinya."
+		out.Feedback = "Fotonya kayaknya belum nyambung sama misi ini. Kirim foto yang benar-benar nunjukin kamu lagi ngerjain misinya."
 		return out
 	}
 
@@ -367,7 +367,7 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 	out.Feedback = truncateRunes(strings.TrimSpace(parsed.Feedback), 240)
 	if out.Feedback == "" {
 		if out.Approved {
-			out.Feedback = "Bukti diterima. Kerja bagus!"
+			out.Feedback = "Bukti diterima. Lanjut, ya."
 		} else {
 			out.Feedback = "Catatanmu belum menggambarkan misinya. Ceritakan apa yang benar-benar kamu lakukan."
 		}

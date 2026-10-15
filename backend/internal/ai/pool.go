@@ -64,16 +64,25 @@ type Pool struct {
 	log       *slog.Logger
 	raceN     int
 	timeout   time.Duration
+	total     time.Duration
 	rr        atomic.Uint64
 }
 
 // NewPool membuat mesin AI dari daftar penyedia.
-func NewPool(providers []Provider, cache *Cache, raceN int, timeout time.Duration, log *slog.Logger) *Pool {
+//
+// raceN membatasi berapa penyedia yang ditembak serentak, timeout membatasi
+// tahap balapan, dan total membatasi satu permintaan secara utuh (termasuk
+// tahap cadangan berurutan). Bila total <= 0, pagar menyeluruh dihitung dari
+// timeout supaya pemanggil lama tetap mendapat batas yang masuk akal.
+func NewPool(providers []Provider, cache *Cache, raceN int, timeout, total time.Duration, log *slog.Logger) *Pool {
 	if raceN < 1 {
 		raceN = 2
 	}
 	if timeout <= 0 {
 		timeout = 25 * time.Second
+	}
+	if total <= 0 {
+		total = timeout + timeout/2
 	}
 	if log == nil {
 		log = slog.Default()
@@ -85,6 +94,7 @@ func NewPool(providers []Provider, cache *Cache, raceN int, timeout time.Duratio
 		log:       log,
 		raceN:     raceN,
 		timeout:   timeout,
+		total:     total,
 	}
 	for i := range p.breakers {
 		p.breakers[i] = &breaker{}
@@ -109,6 +119,15 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 	if len(p.providers) == 0 {
 		return p.fallback(req), nil
 	}
+
+	// Pagar waktu menyeluruh untuk satu permintaan.
+	//
+	// Tanpa ini, tahap cadangan berurutan bisa menembus beberapa penyedia yang
+	// masing-masing menggantung sampai batas waktunya sendiri. Pengguna sedang
+	// menunggu balasan di layar: lebih baik menerima jawaban cadangan setelah
+	// setengah menit daripada balasan asli setelah dua menit.
+	ctx, cancel := context.WithTimeout(ctx, p.total)
+	defer cancel()
 
 	// Tahap 0 — cache: jawaban yang sama tidak perlu dihitung dua kali.
 	if req.CacheKey != "" && p.cache != nil {

@@ -11,18 +11,13 @@ function errorMessage(error: unknown, fallback: string) {
 
 /** Kirim satu pesan ke The Arbiter / Soul Guard. */
 export function useChat() {
-  const push = useToast((s) => s.push);
-
+  // Tanpa toast di sini. Kegagalan obrolan ditampilkan DI DALAM percakapan
+  // (lihat `companion-chat.tsx`), lengkap dengan tombol coba lagi. Toast hanya
+  // lewat sekilas, sementara pengguna butuh tahu bahwa pesannya belum terkirim
+  // dan bisa dikirim ulang tanpa mengetik lagi.
   return useMutation({
     mutationFn: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>
       api.chat(body),
-    onError: (error) => {
-      push({
-        kind: "error",
-        title: "Pendamping tidak menjawab",
-        desc: errorMessage(error, "Periksa koneksi lalu coba lagi."),
-      });
-    },
   });
 }
 

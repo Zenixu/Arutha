@@ -40,7 +40,7 @@ func (f *fakeProvider) Generate(ctx context.Context, _ Request) (Response, error
 
 func newTestPool(t *testing.T, raceN int, providers ...Provider) *Pool {
 	t.Helper()
-	return NewPool(providers, NewCache(time.Minute, nil), raceN, 3*time.Second, nil)
+	return NewPool(providers, NewCache(time.Minute, nil), raceN, 3*time.Second, 5*time.Second, nil)
 }
 
 func TestPoolMemakaiPenyediaTercepat(t *testing.T) {
@@ -83,7 +83,7 @@ func TestPoolSelaluMemberiJawaban(t *testing.T) {
 }
 
 func TestPoolTanpaPenyediaTetapMenjawab(t *testing.T) {
-	p := NewPool(nil, NewCache(time.Minute, nil), 2, time.Second, nil)
+	p := NewPool(nil, NewCache(time.Minute, nil), 2, time.Second, 2*time.Second, nil)
 	resp, err := p.Generate(context.Background(), Request{Messages: []Message{{Role: RoleUser, Content: "hai"}}})
 	if err != nil {
 		t.Fatalf("tidak mengharapkan galat: %v", err)
@@ -256,5 +256,35 @@ func TestStatusMelaporkanPenyedia(t *testing.T) {
 	status := p.Status()
 	if len(status) != 1 || status[0].Name != "a" || !status[0].Available || !status[0].Healthy {
 		t.Fatalf("status penyedia tidak sesuai: %+v", status)
+	}
+}
+
+// TestPoolPagarWaktuMenyeluruh memastikan satu permintaan tidak bisa berlarut
+// melewati batas total, walau setiap penyedia menggantung lebih lama daripada
+// batas itu. Tanpa pagar ini, tahap cadangan berurutan menunggu tiap penyedia
+// sampai batas waktunya sendiri dan pengguna menunggu tanpa ujung.
+func TestPoolPagarWaktuMenyeluruh(t *testing.T) {
+	lambat := &fakeProvider{name: "lambat", delay: 30 * time.Second, text: "tak akan sampai"}
+	p := NewPool(
+		[]Provider{lambat, lambat, lambat, lambat},
+		NewCache(time.Minute, nil),
+		1,                     // hanya satu penyedia ikut balapan
+		500*time.Millisecond,  // batas tahap balapan
+		1200*time.Millisecond, // batas satu permintaan secara utuh
+		nil,
+	)
+
+	mulai := time.Now()
+	resp, err := p.Generate(context.Background(), Request{System: "x", Fallback: "cadangan"})
+	lewat := time.Since(mulai)
+
+	if err != nil {
+		t.Fatalf("Generate mengembalikan galat: %v", err)
+	}
+	if resp.Text != "cadangan" {
+		t.Errorf("ingin jawaban cadangan, dapat %q", resp.Text)
+	}
+	if lewat > 3*time.Second {
+		t.Errorf("permintaan berlarut %v, seharusnya berhenti di sekitar 1,2 detik", lewat)
 	}
 }

@@ -14,6 +14,24 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ path: string[] }> };
 
 /**
+ * Balasan saat backend Go tidak bisa dihubungi sama sekali.
+ *
+ * Tanpa ini, `fetch` yang gagal melempar galat tak tertangani dan Next menjawab
+ * 500 dengan badan KOSONG — persis yang dulu terlihat di halaman Pendamping
+ * sebagai "500 (Internal Server Error)" tanpa keterangan apa pun. Penyebab
+ * terseringnya sepele: backend sedang dijalankan ulang. Pengguna berhak tahu
+ * bahwa yang salah bukan pesannya.
+ */
+const TAK_TERJANGKAU = {
+  error: "Server Arutha sedang tidak bisa dihubungi. Coba lagi sebentar lagi.",
+};
+
+/** Balasan saat backend hidup tetapi menjawab galat tanpa keterangan. */
+const SERVER_BERMASALAH = {
+  error: "Server Arutha sedang bermasalah. Coba lagi sebentar lagi.",
+};
+
+/**
  * Proxy terautentikasi: meneruskan permintaan browser ke backend Go
  * dengan menyisipkan access token dari cookie httpOnly.
  * Bila backend menjawab 401, token diperbarui sekali lalu permintaan diulang —
@@ -22,6 +40,9 @@ type Ctx = { params: Promise<{ path: string[] }> };
  * Badan permintaan dan balasan diteruskan sesuai jenisnya: JSON sebagai teks,
  * unggahan gambar sebagai data biner, dan balasan gambar apa adanya. Tanpa ini
  * gambar bukti misi akan rusak saat melewati proxy.
+ *
+ * Setiap kegagalan disajikan sebagai JSON berisi `error`, tidak pernah sebagai
+ * 500 kosong: klien selalu punya sesuatu untuk ditampilkan kepada pengguna.
  */
 async function handle(req: NextRequest, ctx: Ctx) {
   const { path } = await ctx.params;
@@ -29,11 +50,16 @@ async function handle(req: NextRequest, ctx: Ctx) {
 
   const tipeMasuk = req.headers.get("content-type") ?? "";
   const adaBadan = req.method !== "GET" && req.method !== "HEAD";
-  const body: BodyInit | undefined = !adaBadan
-    ? undefined
-    : tipeMasuk.includes("multipart/form-data")
-      ? await req.arrayBuffer()
-      : await req.text();
+  let body: BodyInit | undefined;
+  try {
+    body = !adaBadan
+      ? undefined
+      : tipeMasuk.includes("multipart/form-data")
+        ? await req.arrayBuffer()
+        : await req.text();
+  } catch {
+    return NextResponse.json({ error: "Isi permintaan tidak terbaca." }, { status: 400 });
+  }
 
   const send = (token?: string) =>
     fetch(target, {
@@ -46,7 +72,13 @@ async function handle(req: NextRequest, ctx: Ctx) {
       cache: "no-store",
     });
 
-  let res = await send(req.cookies.get(ACCESS_COOKIE)?.value);
+  let res: Response;
+  try {
+    res = await send(req.cookies.get(ACCESS_COOKIE)?.value);
+  } catch {
+    return NextResponse.json(TAK_TERJANGKAU, { status: 503 });
+  }
+
   let rotated: TokenPair | null = null;
 
   if (res.status === 401) {
@@ -60,25 +92,40 @@ async function handle(req: NextRequest, ctx: Ctx) {
       }).catch(() => null);
 
       if (refreshed?.ok) {
-        rotated = (await refreshed.json()) as TokenPair;
-        res = await send(rotated.access_token);
+        rotated = (await refreshed.json().catch(() => null)) as TokenPair | null;
+        if (rotated?.access_token) {
+          try {
+            res = await send(rotated.access_token);
+          } catch {
+            return NextResponse.json(TAK_TERJANGKAU, { status: 503 });
+          }
+        }
       }
     }
   }
 
   const tipeBalasan = res.headers.get("content-type") ?? "";
   let out: NextResponse;
-  if (res.status === 204) {
-    out = new NextResponse(null, { status: 204 });
-  } else if (tipeBalasan.includes("application/json")) {
-    const payload = await res.json().catch(() => null);
-    out = NextResponse.json(payload, { status: res.status });
-  } else {
-    out = new NextResponse(await res.arrayBuffer(), {
-      status: res.status,
-      headers: { "Content-Type": tipeBalasan || "application/octet-stream" },
-    });
+  try {
+    if (res.status === 204) {
+      out = new NextResponse(null, { status: 204 });
+    } else if (tipeBalasan.includes("application/json")) {
+      const payload = await res.json().catch(() => null);
+      out = NextResponse.json(payload, { status: res.status });
+    } else if (res.status >= 500) {
+      // Backend menjawab galat tanpa JSON (mis. panic): jangan teruskan badan
+      // kosong ke klien, karena UI tidak punya apa pun untuk ditampilkan.
+      out = NextResponse.json(SERVER_BERMASALAH, { status: res.status });
+    } else {
+      out = new NextResponse(await res.arrayBuffer(), {
+        status: res.status,
+        headers: { "Content-Type": tipeBalasan || "application/octet-stream" },
+      });
+    }
+  } catch {
+    return NextResponse.json(SERVER_BERMASALAH, { status: 502 });
   }
+
 
   if (rotated) {
     out.cookies.set(ACCESS_COOKIE, rotated.access_token, cookieOptions(ACCESS_MAX_AGE));

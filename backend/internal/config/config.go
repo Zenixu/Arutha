@@ -37,8 +37,15 @@ type AIConfig struct {
 	GrokKeys         []string
 	GrokModels       []string
 	RaceTimeout      time.Duration
-	CacheTTL         time.Duration
-	RaceWidth        int
+	// TotalTimeout adalah pagar waktu untuk SATU permintaan secara utuh.
+	//
+	// RaceTimeout hanya membatasi tahap balapan. Tanpa pagar menyeluruh, tahap
+	// cadangan berurutan bisa menembus beberapa penyedia yang masing-masing
+	// menggantung sampai batas waktunya sendiri — pengguna lalu menunggu
+	// menit demi menit hanya untuk menerima jawaban cadangan.
+	TotalTimeout time.Duration
+	CacheTTL     time.Duration
+	RaceWidth    int
 }
 
 // ProviderRingkas mengembalikan nama penyedia yang siap dipakai.
@@ -75,11 +82,12 @@ func Load() Config {
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),
 			OpenRouterKeys:   splitCSV(os.Getenv("OPENROUTER_API_KEY")),
-			OpenRouterModels: splitCSV(getenv("OPENROUTER_MODELS", "cohere/north-mini-code:free,dots-studio/dots-3-note-preview:free,nvidia/nemotron-3-super-120b-a12b:free")),
+			OpenRouterModels: splitCSV(getenv("OPENROUTER_MODELS", "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-super-120b-a12b:free,dots-studio/dots-3-note-preview:free")),
 			GrokBaseURL:      getenv("GROK_BASE_URL", "https://api.x.ai/v1"),
 			GrokKeys:         splitCSV(os.Getenv("GROK_API_KEY")),
 			GrokModels:       splitCSV(getenv("GROK_MODELS", "grok-3-mini,grok-3")),
 			RaceTimeout:      getdur("AI_RACE_TIMEOUT", 25*time.Second),
+			TotalTimeout:     getdur("AI_TOTAL_TIMEOUT", 35*time.Second),
 			CacheTTL:         getdur("AI_CACHE_TTL", 24*time.Hour),
 			RaceWidth:        2,
 		},

@@ -63,14 +63,27 @@ func (h *Handler) Chat(c *fiber.Ctx) error {
 	msgs = append(msgs, ai.Message{Role: ai.RoleUser, Content: in.Message})
 
 	// Mesin AI selalu mengembalikan jawaban (cadangan bila semua penyedia gagal).
+	//
+	// Nada pesan cadangannya sengaja tetap hangat dan tidak menyebut "sistem",
+	// "server", atau "layanan" — pengguna sedang mengobrol dengan pendampingnya,
+	// bukan sedang membaca status layanan. Yang penting: dia tahu pesannya tidak
+	// hilang, dan tahu apa yang harus dilakukan.
 	resp, _ := h.AI.Generate(c.Context(), ai.Request{
 		System:      system,
 		Messages:    msgs,
 		MaxTokens:   1600,
 		Temperature: 0.7,
-		Fallback: "Seluruh layanan AI sedang sibuk, jadi aku belum bisa menjawab sekarang. " +
-			"Coba kirim ulang sebentar lagi, ya.",
+		Fallback: "Aku lagi nggak bisa mikir jernih sebentar ini, kayak sinyal yang " +
+			"hilang di tengah jalan. Pesanmu nggak hilang, kok. Coba kirim ulang " +
+			"sebentar lagi, ya.",
 	})
+
+	// Balasan dibersihkan dulu sebelum disimpan dan dikirim: tanda pisah panjang,
+	// judul markdown, dan tanda kutip melengkung sering tetap muncul walau sudah
+	// dilarang di system prompt, dan tampilannya jelek di layar ponsel.
+	// Dibersihkan di sini supaya riwayat yang tersimpan sama dengan yang dilihat
+	// pengguna — bukan hanya tampilannya yang dirapikan.
+	resp.Text = ai.RapikanBalasan(resp.Text)
 
 	// Simpan riwayat percakapan (kegagalan pencatatan tidak menggagalkan jawaban).
 	_, _ = h.Q.CreateChatLog(c.Context(), dbgen.CreateChatLogParams{
@@ -222,10 +235,17 @@ type generatedQuestList struct {
 
 // misiCadangan dipakai bila seluruh penyedia AI tidak dapat dihubungi,
 // supaya tombol "misi baru" tetap memberi hasil (PRD §10.5).
+//
+// Disimpan lima, bukan tiga, supaya saat pengguna meminta lima misi sekaligus
+// tombolnya tetap terisi penuh. Bahasanya sengaja dibuat pendek dan santai —
+// sama seperti arahan di PromptQuestGen — agar misi dari AI dan misi cadangan
+// tidak terasa berasal dari dua aplikasi berbeda.
 const misiCadangan = `{"quests":[
-{"title":"Jalan cepat 20 menit","description":"Keluar rumah dan berjalan cepat selama 20 menit tanpa berhenti.","type":"daily","dimension":"raga","xp_reward":25},
-{"title":"Baca 10 halaman buku","description":"Baca 10 halaman buku pilihanmu, lalu tulis satu kalimat yang paling berkesan.","type":"daily","dimension":"ilmu","xp_reward":25},
-{"title":"Bantu satu orang hari ini","description":"Bantu satu orang tanpa diminta, sekecil apa pun bantuannya.","type":"daily","dimension":"karma","xp_reward":25}]}`
+{"title":"Jalan cepat 20 menit","description":"Keluar rumah, jalan cepat 20 menit tanpa berhenti. Nggak usah jauh, keliling kompleks juga cukup.","type":"daily","dimension":"raga","xp_reward":25},
+{"title":"Baca 10 halaman","description":"Baca 10 halaman buku apa saja. Habis itu tulis satu kalimat yang paling nempel di kepala.","type":"daily","dimension":"ilmu","xp_reward":25},
+{"title":"Bantu satu orang","description":"Bantu satu orang hari ini, tanpa diminta dan tanpa perlu diceritakan ke siapa-siapa.","type":"daily","dimension":"karma","xp_reward":25},
+{"title":"Duduk diam 10 menit","description":"Cari tempat sepi, duduk diam 10 menit. Taruh HP jauh-jauh. Cuma napas dan sekitarmu.","type":"daily","dimension":"jiwa","xp_reward":20},
+{"title":"Catat pengeluaran hari ini","description":"Tulis semua yang kamu keluarkan hari ini, sekecil apa pun. Cukup di catatan HP.","type":"daily","dimension":"harta","xp_reward":20}]}`
 
 // RefreshQuests — minta AI menyusun misi baru sesuai kondisi pengguna.
 func (h *Handler) RefreshQuests(c *fiber.Ctx) error {

@@ -45,5 +45,5 @@ func NewFromConfig(cfg config.AIConfig, store Store, log *slog.Logger) *Pool {
 		).DenganGambar()) // Grok juga bisa "melihat" gambar
 	}
 
-	return NewPool(providers, NewCache(cfg.CacheTTL, store), cfg.RaceWidth, timeout, log)
+	return NewPool(providers, NewCache(cfg.CacheTTL, store), cfg.RaceWidth, timeout, cfg.TotalTimeout, log)
 }
