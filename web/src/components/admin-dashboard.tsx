@@ -141,7 +141,7 @@ function BarisPengguna({ p }: { p: PenggunaAdmin }) {
         <p className="text-sm leading-tight font-semibold break-words text-white">
           {p.nama || p.username}
           {p.role === "admin" ? (
-            <span className="ml-2 rounded-full border border-aurum/40 bg-aurum/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-aurum">
+            <span className="ml-2 rounded-full border border-arcana/40 bg-arcana/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-arcana">
               admin
             </span>
           ) : null}
@@ -150,7 +150,7 @@ function BarisPengguna({ p }: { p: PenggunaAdmin }) {
       </div>
 
       <div className="order-2 flex shrink-0 items-center gap-2 text-[11px]">
-        <span className="rounded-full border border-aurum/40 bg-aurum/10 px-2 py-0.5 font-semibold text-aurum">
+        <span className="rounded-full border border-arcana/40 bg-arcana/10 px-2 py-0.5 font-semibold text-arcana">
           Lv {p.level}
         </span>
         <span className="rounded-full border border-line px-2 py-0.5 text-mist">
@@ -223,9 +223,9 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
   // di bawah ini bisa dibaca sebagai satu kesatuan — bukan empat angka lepas.
   const segmen = [
     { label: "Berjalan", nilai: r.misi_berjalan, warna: "bg-ilmu" },
-    { label: "Menunggu klaim", nilai: r.misi_selesai, warna: "bg-aurum" },
+    { label: "Menunggu klaim", nilai: r.misi_selesai, warna: "bg-arcana" },
     { label: "Diklaim", nilai: r.misi_diklaim, warna: "bg-karma" },
-    { label: "Terlewat", nilai: r.misi_terlewat, warna: "bg-raga" },
+    { label: "Terlewat", nilai: r.misi_terlewat, warna: "bg-bahaya" },
   ];
   const jumlahSegmen = segmen.reduce((n, s) => n + s.nilai, 0);
 
@@ -233,7 +233,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white sm:text-3xl">
-          <ShieldCheck className="h-6 w-6 text-aurum" />
+          <ShieldCheck className="h-6 w-6 text-arcana" />
           Dasbor admin
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-mist">
@@ -280,7 +280,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
             label="Rata-rata level"
             value={formatNumber(r.rata_level)}
             hint="Dari seluruh pengguna"
-            tone="text-aurum"
+            tone="text-arcana"
           />
         </div>
       </section>
@@ -323,7 +323,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
       </section>
 
       <section className="space-y-2.5">
-        <JudulBagian icon={<Sparkles className="h-4 w-4 text-aurum" />} judul="Aktivitas lain" />
+        <JudulBagian icon={<Sparkles className="h-4 w-4 text-arcana" />} judul="Aktivitas lain" />
         <div className="grid gap-2 sm:grid-cols-3">
           <Keterangan
             icon={<Target className="h-4 w-4" />}
@@ -344,7 +344,7 @@ export function AdminDashboardView({ initial }: { initial?: AdminDashboard | nul
             label="Surat belum dibaca"
             hint="Di seluruh kotak surat"
             nilai={formatNumber(r.surat_belum_dibaca)}
-            tone="text-aurum"
+            tone="text-arcana"
           />
         </div>
       </section>

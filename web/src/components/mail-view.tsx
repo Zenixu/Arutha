@@ -29,7 +29,7 @@ function BarisSurat({
       transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.03 }}
       className={cn(
         "overflow-hidden rounded-xl border transition",
-        belumDibaca ? "border-aurum/35 bg-aurum/[0.06]" : "border-line bg-white/[0.02]",
+        belumDibaca ? "border-arcana/35 bg-arcana/[0.06]" : "border-line bg-white/[0.02]",
       )}
     >
       <button
@@ -41,7 +41,7 @@ function BarisSurat({
         <span
           className={cn(
             "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full",
-            belumDibaca ? "bg-aurum/15 text-aurum" : "bg-white/5 text-mist",
+            belumDibaca ? "bg-arcana/15 text-arcana" : "bg-white/5 text-mist",
           )}
         >
           {belumDibaca ? <MailIcon className="h-4 w-4" /> : <MailOpen className="h-4 w-4" />}
@@ -68,7 +68,7 @@ function BarisSurat({
               {MAIL_KIND_LABEL[surat.jenis]}
             </span>
             {belumDibaca ? (
-              <span className="h-1.5 w-1.5 rounded-full bg-aurum" aria-label="Belum dibaca" />
+              <span className="h-1.5 w-1.5 rounded-full bg-arcana" aria-label="Belum dibaca" />
             ) : null}
           </span>
           <span className="mt-0.5 block text-[11px] text-mist">

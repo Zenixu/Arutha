@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+
 import { DashboardView } from "@/components/dashboard-view";
-import { fetchQuests, fetchStats, fetchTarotHariIni } from "@/lib/api-server";
+import {
+  fetchQuests,
+  fetchStats,
+  fetchStatsHistory,
+  fetchTalents,
+  fetchTarotHariIni,
+} from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -8,9 +15,27 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   // Di Android tidak ada render server — dashboard mengambil datanya sendiri
   // di perangkat (lihat `DashboardView`).
-  const [quests, stats, tarot] = NATIVE
-    ? [undefined, undefined, undefined]
-    : await Promise.all([fetchQuests(), fetchStats(), fetchTarotHariIni()]);
+  //
+  // Keadaan bakat ikut diambil supaya ajakan memilih bakat muncul bersama
+  // halaman, bukan menyusul sesaat setelahnya (yang membuat isi beranda
+  // bergeser ke bawah).
+  const [quests, stats, history, tarot, bakat] = NATIVE
+    ? [undefined, undefined, undefined, undefined, undefined]
+    : await Promise.all([
+        fetchQuests(),
+        fetchStats(),
+        fetchStatsHistory(60),
+        fetchTarotHariIni(),
+        fetchTalents(),
+      ]);
 
-  return <DashboardView quests={quests} stats={stats ?? undefined} tarot={tarot} />;
+  return (
+    <DashboardView
+      quests={quests}
+      stats={stats ?? undefined}
+      history={history}
+      tarot={tarot}
+      bakat={bakat}
+    />
+  );
 }

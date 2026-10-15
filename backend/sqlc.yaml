@@ -11,6 +11,7 @@ sql:
       - "migrations/000008_laporan_harian.up.sql"
       - "migrations/000009_tarot_dan_penalti.up.sql"
       - "migrations/000010_misi_ai_penalti_tutorial.up.sql"
+      - "migrations/000011_bakat.up.sql"
     queries: "queries"
     gen:
       go:

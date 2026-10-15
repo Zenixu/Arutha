@@ -19,6 +19,7 @@ import type {
   MentalCheck,
   NameChangeQuota,
   OnboardingAnswer,
+  OnboardingFollowUp,
   OnboardingQuestions,
   OnboardingResult,
   Quest,
@@ -26,6 +27,7 @@ import type {
   QuestVerdict,
   RefreshQuestsResult,
   StatHistoryEntry,
+  TalentState,
   TarotHariIni,
   TutorialPerHalaman,
   User,
@@ -175,6 +177,23 @@ export const api = {
     request<OnboardingQuestions>("/onboarding/questions", {
       method: "POST",
       body: JSON.stringify({ birth_date: birthDate }),
+    }),
+
+  /**
+   * Minta 5 pertanyaan lanjutan yang dibuat AI dari jawaban 10 pertanyaan baku.
+   *
+   * Balasannya selalu berisi 5 pertanyaan: bila AI tidak tersedia, server
+   * memakai daftar cadangannya sendiri — jadi perkenalan tidak pernah berhenti
+   * di langkah ini.
+   */
+  onboardingFollowUp: (body: {
+    name: string;
+    birth_date: string;
+    answers: OnboardingAnswer[];
+  }) =>
+    request<OnboardingFollowUp>("/onboarding/follow-up", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
 
   /** Selesaikan perkenalan: server menentukan arketipe & dimensi awal lewat AI. */
@@ -338,6 +357,24 @@ export const api = {
 
   /** Ensiklopedia dunia Arutha: rasi bintang, arketipe, bakat, tarot, dll. */
   codex: () => request<Codex>("/codex"),
+
+  /** Keadaan undian bakat: sisa jatah, kandidat yang menunggu, dan yang dimiliki. */
+  talents: () => request<TalentState>("/talents"),
+
+  /**
+   * Undi satu kandidat bakat.
+   *
+   * Bila sudah ada kandidat yang belum diputuskan, kandidat ITU yang
+   * dikembalikan — bukan undian baru. Hasil undiannya disimpan server, jadi
+   * menyegarkan halaman tidak bisa dipakai untuk mengundi ulang.
+   */
+  rollTalent: () => request<TalentState>("/talents/roll", { method: "POST" }),
+
+  /** Ambil kandidat yang sedang menunggu sebagai milik. */
+  selectTalent: () => request<TalentState>("/talents/select", { method: "POST" }),
+
+  /** Buang kandidat; ia tidak muncul lagi pada roll berikutnya di sesi ini. */
+  discardTalent: () => request<TalentState>("/talents/discard", { method: "POST" }),
 
   /** Tandai satu surat sudah dibaca. */
   bacaSurat: (id: string) =>

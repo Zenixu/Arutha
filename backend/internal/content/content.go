@@ -50,15 +50,33 @@ type Archetype struct {
 }
 
 // Talent adalah satu bakat yang bisa dimiliki pengguna.
+//
+// Sebuah bakat memberi SALAH SATU dari dua jenis bonus, tidak keduanya:
+// XPBoost menambah XP yang didapat, StatBoost menambah laju kenaikan satu
+// dimensi. Karena itu keduanya penunjuk — bakat yang tidak memakai salah
+// satunya tidak mengirim kolom kosong ke klien.
 type Talent struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Desc    string `json:"desc"`
-	Rarity  string `json:"rarity"`
-	XPBoost struct {
-		Condition string  `json:"condition"`
-		Value     float64 `json:"value"`
-	} `json:"xpBoost"`
+	ID        string           `json:"id"`
+	Name      string           `json:"name"`
+	Desc      string           `json:"desc"`
+	Rarity    string           `json:"rarity"`
+	XPBoost   *TalentXPBoost   `json:"xpBoost,omitempty"`
+	StatBoost *TalentStatBoost `json:"statBoost,omitempty"`
+}
+
+// TalentXPBoost adalah bonus XP milik sebuah bakat.
+type TalentXPBoost struct {
+	// Condition membatasi kapan bonus berlaku: ALWAYS, MORNING, NIGHT,
+	// STREAK_3, atau STREAK_7.
+	Condition string  `json:"condition"`
+	Value     float64 `json:"value"`
+}
+
+// TalentStatBoost adalah bonus laju satu dimensi milik sebuah bakat.
+type TalentStatBoost struct {
+	// Stat adalah nama dimensi: JIWA, RAGA, HARTA, ILMU, atau KARMA.
+	Stat  string  `json:"stat"`
+	Value float64 `json:"value"`
 }
 
 // TarotCard adalah satu kartu Major Arcana.
@@ -132,6 +150,9 @@ func init() {
 	if len(world.Archetypes) != 16 {
 		panic(fmt.Sprintf("content: arketipe harus 16, ditemukan %d", len(world.Archetypes)))
 	}
+
+	// Katalog bakat dan tabel bobotnya harus cocok — lihat bakat.go.
+	periksaBakat()
 }
 
 // All mengembalikan seluruh data dunia (salinan dangkal, aman untuk dibaca).

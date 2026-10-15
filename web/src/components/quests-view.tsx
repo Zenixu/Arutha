@@ -83,7 +83,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 <span
                   className={cn(
                     "rounded-md px-1.5 py-0.5 text-[11px] font-bold",
-                    active ? "bg-aurum/20 text-aurum" : "bg-white/5 text-mist",
+                    active ? "bg-arcana/20 text-arcana" : "bg-white/5 text-mist",
                   )}
                 >
                   {counts[item.value]}
@@ -97,7 +97,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
       </div>
 
       {pendingClaim > 0 ? (
-        <p className="flex items-center gap-2 rounded-xl border border-aurum/30 bg-aurum/5 px-3.5 py-2 text-[13px] text-aurum">
+        <p className="flex items-center gap-2 rounded-xl border border-arcana/30 bg-arcana/5 px-3.5 py-2 text-[13px] text-arcana">
           <Gift className="h-4 w-4 shrink-0" />
           Ada {pendingClaim} misi selesai yang belum diklaim hadiahnya.
         </p>

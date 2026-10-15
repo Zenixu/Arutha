@@ -85,9 +85,9 @@ export function MentalCheck() {
           >
             <p className="text-sm leading-relaxed text-white">{check.data.reflection}</p>
             <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface2/50 p-3">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-aurum" />
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-arcana" />
               <div>
-                <p className="text-xs font-semibold text-aurum">Satu langkah kecil</p>
+                <p className="text-xs font-semibold text-arcana">Satu langkah kecil</p>
                 <p className="mt-0.5 text-sm leading-relaxed text-mist">{check.data.suggestion}</p>
               </div>
             </div>

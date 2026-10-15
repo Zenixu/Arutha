@@ -1,29 +1,50 @@
 @import "tailwindcss";
 
 /* ── Tema Arutha ──────────────────────────────────────────────
-   Palet "dark fantasy": latar malam, aksen emas (aurum) & violet (arcana). */
+   Palet "ink": kanvas gelap nyaris netral, satu aksen aksi (violet) dan satu
+   warna merek (emas). */
 @theme {
-  --color-void: #0a0913;
-  --color-void2: #0f0d1e;
-  --color-surface: #16132b;
-  --color-surface2: #1e1a3a;
-  --color-line: #2e2856;
+  /* Palet "ink". Kanvas nyaris netral (sedikit sejuk), permukaan naik makin
+     hangat: terang jadi isyarat kedalaman, pergeseran hue jadi isyarat kedua.
+     Chroma diturunkan 3-4x dari palet lama — inilah yang menghapus kesan
+     "ungu keruh" pada permukaan yang seharusnya paling terang. */
+  --color-void: #0a0b0e; /* kanvas   L 15,0%  C 0,006  H 262° */
+  --color-void2: #030405; /* tenggelam: jalur progres, kolom masukan */
+  --color-surface: #17161d; /* panel    L 20,5%  C 0,013  H 288° */
+  --color-surface2: #24212a; /* kartu    L 25,5%  C 0,017  H 300° */
+  /* Garis jadi rambut putih, bukan garis ungu gelap: terbaca sebagai tepi
+     cahaya, bukan sebagai kotak. */
+  --color-line: rgba(255, 255, 255, 0.075);
   --color-mist: #a8a3cc;
-  --color-aurum: #f2c85b;
-  --color-aurum2: #d9a12c;
+  /* Aksen AKSI — violet. Dipakai untuk semua tombol utama, tautan, keadaan
+     terpilih, dan cincin fokus. Sebelumnya peran ini dipegang emas; emas
+     dipindah karena tombol emas di atas kanvas gelap terbaca kotor. */
   --color-arcana: #8b5cf6;
   --color-arcana2: #6d3ff0;
 
-  /* Lima dimensi. Warnanya sengaja disebar merata pada roda warna supaya enam
-     pilihan di papan peringkat (Level + lima dimensi) bisa dibedakan sekilas.
-     HARTA dulu kuning-oranye — nyaris kembar dengan emas Arutha, jadi ia
-     berpindah ke hijau limau: tetap terasa "harta", tetapi jelas berbeda dari
-     emas (Level) maupun hijau zamrud (KARMA). */
-  --color-jiwa: #a78bfa;
-  --color-raga: #fb7185;
-  --color-harta: #a3e635;
-  --color-ilmu: #38bdf8;
-  --color-karma: #34d399;
+  /* Warna MEREK — emas. Hanya untuk lambang "A" (bilah atas, beranda, layar
+     masuk, footer) dan medali peringkat 1. Tidak lagi dipakai di tombol. */
+  --color-aurum: #f2c85b;
+  --color-aurum2: #d9a12c;
+
+  /* Lima dimensi — satu busur, bukan lima warna acak. Terang dan chroma dibuat
+     sama persis (L 75% · C 0,14) dan hue melangkah rata 39°, jadi tidak ada satu
+     dimensi yang lebih "berat" dari yang lain. Palet lama menyebar 24 poin pada
+     terang, sehingga kelimanya saling berebut perhatian.
+     Ujung busur sengaja berhenti di H150°, bukan lebih kuning: wilayah
+     kuning-hijau butuh chroma lebih tinggi supaya terbaca bersih, kalau tidak
+     ia justru tampak keruh. */
+  --color-jiwa: #c495f4; /* H 306° */
+  --color-raga: #86aaff; /* H 267° */
+  --color-harta: #22bef3; /* H 228° */
+  --color-ilmu: #00c9c0; /* H 189° */
+  --color-karma: #65c67d; /* H 150° */
+
+  /* Bahaya/galat. Sebelumnya memakai warna dimensi RAGA (merah muda), jadi
+     pesan galat kebetulan berwarna benar. Begitu RAGA pindah ke busur sejuk,
+     galat akan tampil biru — makanya makna "salah" dipisahkan dari warna
+     dimensi. */
+  --color-bahaya: #fb7185;
 
   /* Rentetan hari (streak): oranye api. Sengaja BUKAN salah satu warna dimensi
      maupun emas Arutha, supaya lencana rentetan tidak pernah tertukar dengan
@@ -56,7 +77,7 @@
     background: color-mix(in oklab, var(--color-arcana) 55%, transparent);
   }
   *:focus-visible {
-    outline: 2px solid var(--color-aurum);
+    outline: 2px solid var(--color-arcana);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -79,8 +100,33 @@
   .aurora {
     background:
       radial-gradient(60% 55% at 12% 0%, color-mix(in oklab, var(--color-arcana) 30%, transparent), transparent 70%),
-      radial-gradient(55% 50% at 92% 8%, color-mix(in oklab, var(--color-aurum) 18%, transparent), transparent 72%),
+      radial-gradient(55% 50% at 92% 8%, color-mix(in oklab, var(--color-arcana2) 18%, transparent), transparent 72%),
       radial-gradient(70% 60% at 50% 110%, color-mix(in oklab, var(--color-arcana2) 22%, transparent), transparent 70%);
+  }
+  /* Cahaya latar yang bergerak sangat pelan — tiga titik violet yang mengambang
+     di belakang isi halaman, supaya kanvas tidak terbaca sebagai hitam mati.
+     Yang dianimasikan hanya `transform` dan `opacity`: keduanya dikerjakan
+     kartu grafis, jadi tidak ada perhitungan ulang tata letak per bingkai.
+     Satu putaran penuh 44 detik — cukup lambat untuk tidak menarik perhatian,
+     cukup hidup untuk menghapus kesan polos. */
+  .aurora-hidup {
+    background:
+      radial-gradient(
+        42% 34% at 18% 12%,
+        color-mix(in oklab, var(--color-arcana) 22%, transparent),
+        transparent 68%
+      ),
+      radial-gradient(
+        38% 30% at 82% 6%,
+        color-mix(in oklab, var(--color-arcana2) 18%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        52% 44% at 50% 92%,
+        color-mix(in oklab, var(--color-arcana) 14%, transparent),
+        transparent 72%
+      );
+    animation: arutha-aurora 44s ease-in-out infinite;
   }
   .panel {
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
@@ -107,6 +153,11 @@
 }
 
 /* ── Animasi ───────────────────────────────────────────────── */
+@keyframes arutha-aurora {
+  0%, 100% { transform: translate3d(-2%, -1%, 0) scale(1.06); opacity: 0.72; }
+  50% { transform: translate3d(2%, 2%, 0) scale(1.14); opacity: 1; }
+}
+
 @keyframes arutha-shimmer {
   0% { background-position: -160% 0; }
   100% { background-position: 260% 0; }
@@ -132,7 +183,7 @@
   background-image: linear-gradient(
     100deg,
     transparent 20%,
-    color-mix(in oklab, var(--color-aurum) 45%, transparent) 50%,
+    color-mix(in oklab, var(--color-arcana) 45%, transparent) 50%,
     transparent 80%
   );
   background-size: 200% 100%;
@@ -140,7 +191,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet, .shimmer { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .shimmer, .aurora-hidup { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

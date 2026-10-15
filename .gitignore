@@ -34,3 +34,7 @@ web/android/app/src/main/assets/capacitor.config.json
 # editor & OS
 .DS_Store
 *.log
+
+# halaman pratinjau lokal (alat kerja saat mengembangkan tampilan, bukan
+# bagian dari aplikasi — sengaja tidak dirapikan agar tidak ikut terkirim)
+web/src/app/pratinjau-*/

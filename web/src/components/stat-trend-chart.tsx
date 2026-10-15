@@ -90,7 +90,7 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
               y1={yFor(value)}
               x2={W - PAD.right}
               y2={yFor(value)}
-              stroke="#2e2856"
+              stroke="var(--color-line)"
               strokeWidth={1}
               strokeDasharray={value === 0 ? undefined : "3 5"}
             />
@@ -100,7 +100,7 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
               textAnchor="end"
               dominantBaseline="middle"
               fontSize={13}
-              fill="#a8a3cc"
+              fill="var(--color-mist)"
             >
               {value}
             </text>
@@ -139,10 +139,10 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
           );
         })}
 
-        <text x={PAD.left} y={H - 8} fontSize={13} fill="#a8a3cc">
+        <text x={PAD.left} y={H - 8} fontSize={13} fill="var(--color-mist)">
           {shortStamp(rows[0].at)}
         </text>
-        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={13} fill="#a8a3cc">
+        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={13} fill="var(--color-mist)">
           {shortStamp(rows[rows.length - 1].at)}
         </text>
       </svg>

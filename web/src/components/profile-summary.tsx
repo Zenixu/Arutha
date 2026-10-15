@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 function Penjelasan({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="group mt-2.5">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold text-arcana transition hover:text-aurum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aurum [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold text-arcana transition hover:text-arcana focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arcana [&::-webkit-details-marker]:hidden">
         {label}
         <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
       </summary>

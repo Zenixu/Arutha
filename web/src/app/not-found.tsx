@@ -4,14 +4,14 @@ export default function NotFound() {
   return (
     <main className="aurora grid min-h-dvh place-items-center px-4">
       <div className="panel panel-glow max-w-md p-8 text-center">
-        <p className="text-aurum text-5xl font-black">404</p>
+        <p className="text-arcana text-5xl font-black">404</p>
         <h1 className="mt-3 text-xl font-bold text-white">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm text-mist">
           Tautan yang kamu tuju tidak ada atau sudah dipindahkan.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-aurum px-6 py-3 text-sm font-semibold text-void transition hover:bg-aurum2"
+          className="mt-6 inline-block rounded-xl bg-arcana px-6 py-3 text-sm font-semibold text-white transition hover:bg-arcana2"
         >
           Kembali ke beranda
         </Link>

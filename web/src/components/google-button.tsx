@@ -138,7 +138,7 @@ export function GoogleButton({
         <p className="text-center text-xs text-mist">Menyiapkan tombol Google…</p>
       ) : null}
       {keadaan === "gagal" ? (
-        <p className="text-center text-xs text-raga">
+        <p className="text-center text-xs text-bahaya">
           Tombol Google gagal dimuat. Periksa koneksi internetmu, lalu muat ulang halaman.
         </p>
       ) : null}

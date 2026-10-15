@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
@@ -10,6 +11,7 @@ import {
   DIMENSION_LABEL,
   DIMENSIONS,
   type Dimension,
+  type OnboardingAnswer,
   type OnboardingQuestion,
   type OnboardingResult,
   type Zodiac,
@@ -21,12 +23,18 @@ import { Input } from "./ui/input";
 import { Memuat } from "./ui/memuat";
 
 /**
- * Alur perkenalan: tentang dirimu → 10 pertanyaan → analisis AI → hasil.
+ * Alur perkenalan: tentang dirimu → 10 pertanyaan → 5 soal lanjutan → analisis
+ * AI → hasil.
  *
  * Langkah pertama mengumpulkan nama dan tanggal lahir sekaligus (satu panel).
  * Bila keduanya sudah diketahui — misalnya baru mendaftar lewat email di mana
  * nama dan tanggal lahir sudah diisi — langkah itu dilewati dan pengguna
  * langsung dibawa ke pertanyaan.
+ *
+ * Lima soal terakhir tidak baku: dibuat AI dari jawaban pengguna, sehingga
+ * pertanyaannya benar-benar menyambung dari apa yang barusan ia tulis. Server
+ * selalu mengirim lima (memakai daftar cadangan bila AI tidak tersedia), jadi
+ * jumlah soal yang dijanjikan di bilah kemajuan tidak pernah meleset.
  *
  * Alur ini sengaja tidak memakai kerangka aplikasi (tanpa bilah navigasi)
  * supaya terasa seperti pembukaan sebuah permainan.
@@ -34,8 +42,17 @@ import { Memuat } from "./ui/memuat";
 
 type Langkah = "diri" | "tanya" | "analisis" | "hasil";
 
+/** 10 soal baku dari server, lalu 5 soal lanjutan yang dibuat AI. */
+const SOAL_BAKU = 10;
+const SOAL_LANJUTAN = 5;
+
 const TRANSISI = { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const };
 const MASUK = { opacity: 0, y: 16 };
+
+/** Soal lanjutan selalu ber-id `f1`–`f5`. */
+function soalLanjutan(id: string) {
+  return /^f\d+$/.test(id);
+}
 
 /** Batas tanggal lahir pada pemilih tanggal: hari ini. */
 function hariIni() {
@@ -65,35 +82,47 @@ export function OnboardingFlow({
   const [hasil, setHasil] = useState<OnboardingResult | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  /** 5 soal lanjutan sudah dimuat — jangan diminta dua kali. */
+  const [lanjutan, setLanjutan] = useState(false);
+  /** Sedang meminta 5 soal lanjutan dari AI. */
+  const [menyusun, setMenyusun] = useState(false);
 
-  const total = pertanyaan.length || 10;
+  const total = pertanyaan.length || SOAL_BAKU;
   const soal = pertanyaan[index];
 
   const kemajuan = useMemo(() => {
     switch (langkah) {
       case "diri":
         return 0.08;
-      case "tanya":
-        return 0.15 + (index / total) * 0.7;
+      case "tanya": {
+        // Sepuluh soal baku menempati 60% bilah, lima soal lanjutan 25%.
+        // Pembagian tetap begini membuat bilah TIDAK PERNAH mundur ketika soal
+        // lanjutan masuk dan jumlah soal berubah dari 10 menjadi 15.
+        const baku = Math.min(index, SOAL_BAKU) / SOAL_BAKU;
+        const sisa = Math.max(0, index - SOAL_BAKU) / SOAL_LANJUTAN;
+        return 0.15 + baku * 0.6 + sisa * 0.25;
+      }
       case "analisis":
         return 0.92;
       default:
         return 1;
     }
-  }, [langkah, index, total]);
+  }, [langkah, index]);
 
   const keterangan = useMemo(() => {
     switch (langkah) {
       case "diri":
         return "Langkah 1 dari 2 · Tentang dirimu";
       case "tanya":
-        return `Langkah 2 dari 2 · Pertanyaan ${index + 1} dari ${total}`;
+        return menyusun
+          ? "The Arbiter sedang menyusun soal lanjutan"
+          : `Langkah 2 dari 2 · Pertanyaan ${index + 1} dari ${total}`;
       case "analisis":
         return "The Arbiter sedang menganalisis";
       default:
         return "Perkenalan selesai";
     }
-  }, [langkah, index, total]);
+  }, [langkah, index, total, menyusun]);
 
   /** Ambil 10 pertanyaan + rasi bintang dari server. */
   const muatPertanyaan = useCallback(async (tanggal: string) => {
@@ -156,7 +185,42 @@ export function OnboardingFlow({
     setGalat(null);
   }
 
-  function jawab(nilai: string) {
+  /** Jawaban yang sudah terisi, dalam bentuk yang diminta server. */
+  function daftarJawaban(semua: Record<string, string>): OnboardingAnswer[] {
+    return Object.entries(semua)
+      .filter(([, answer]) => answer.length > 0)
+      .map(([question_id, answer]) => ({ question_id, answer }));
+  }
+
+  /**
+   * Minta 5 soal lanjutan dari AI, lalu sambungkan ke daftar soal.
+   *
+   * Mengembalikan `true` bila soal lanjutan berhasil ditambahkan. Kegagalannya
+   * sengaja TIDAK ditampilkan sebagai galat: perkenalan diteruskan ke analisis
+   * memakai 10 jawaban yang sudah ada, jadi tidak ada jawaban yang hilang dan
+   * pengguna tidak pernah terjebak di layar ini.
+   */
+  async function muatLanjutan(semua: Record<string, string>) {
+    setMenyusun(true);
+    try {
+      const data = await api.onboardingFollowUp({
+        name: nama,
+        birth_date: lahir,
+        answers: daftarJawaban(semua),
+      });
+      const lima = data.questions ?? [];
+      if (lima.length === 0) return false;
+      setPertanyaan((lama) => [...lama, ...lima]);
+      setLanjutan(true);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setMenyusun(false);
+    }
+  }
+
+  async function jawab(nilai: string) {
     if (!soal) return;
     const baru = { ...jawaban, [soal.id]: nilai.trim() };
     setJawaban(baru);
@@ -164,9 +228,19 @@ export function OnboardingFlow({
 
     if (index + 1 < pertanyaan.length) {
       setIndex(index + 1);
-    } else {
-      void selesaikan(baru);
+      return;
     }
+
+    // Soal baku sudah habis dan soal lanjutan belum dimuat → minta dulu.
+    if (!lanjutan) {
+      const berhasil = await muatLanjutan(baru);
+      if (berhasil) {
+        setIndex(index + 1);
+        return;
+      }
+    }
+
+    void selesaikan(baru);
   }
 
   async function selesaikan(semua: Record<string, string>) {
@@ -176,9 +250,7 @@ export function OnboardingFlow({
       const data = await api.analyzeOnboarding({
         name: nama,
         birth_date: lahir,
-        answers: Object.entries(semua)
-          .filter(([, answer]) => answer.length > 0)
-          .map(([question_id, answer]) => ({ question_id, answer })),
+        answers: daftarJawaban(semua),
       });
       setHasil(data);
       setLangkah("hasil");
@@ -283,7 +355,27 @@ export function OnboardingFlow({
                 transition={TRANSISI}
                 className="w-full"
               >
-                {pertanyaan.length === 0 ? (
+                {menyusun ? (
+                  <motion.div
+                    key="menyusun-lanjutan"
+                    initial={MASUK}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={TRANSISI}
+                    className="panel w-full p-6 text-center sm:p-8"
+                    aria-live="polite"
+                  >
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-arcana">
+                      <Sparkles className="h-6 w-6 text-white" aria-hidden />
+                    </span>
+                    <p className="mt-3 text-base font-semibold text-white">
+                      Menyusun 5 soal lanjutan…
+                    </p>
+                    <p className="mx-auto mt-1 max-w-sm text-sm text-mist">
+                      The Arbiter membaca jawabanmu dulu, supaya soal lanjutannya menyambung
+                      dengan ceritamu — bukan pertanyaan umum.
+                    </p>
+                  </motion.div>
+                ) : pertanyaan.length === 0 ? (
                   <Memuat label="Menyiapkan pertanyaan…" />
                 ) : (
                   <motion.div
@@ -295,7 +387,12 @@ export function OnboardingFlow({
                   >
                     {soal ? (
                       <>
-                        {zodiac ? (
+                        {soalLanjutan(soal.id) ? (
+                          <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-arcana/40 bg-arcana/10 px-3 py-1 text-xs font-medium text-arcana">
+                            <Sparkles className="h-3 w-3" aria-hidden />
+                            Soal lanjutan · dibuat dari jawabanmu
+                          </p>
+                        ) : zodiac ? (
                           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface2/70 px-3 py-1 text-xs text-mist">
                             <span aria-hidden>{zodiac.icon}</span> {zodiac.name} ·{" "}
                             {zodiac.element}
@@ -318,7 +415,7 @@ export function OnboardingFlow({
                                 className={cn(
                                   "flex w-full items-center gap-3 rounded-xl border px-4 py-2 text-left text-sm transition",
                                   terpilih
-                                    ? "border-aurum bg-aurum/10 text-white"
+                                    ? "border-arcana bg-arcana/10 text-white"
                                     : "border-line bg-surface2/60 text-mist hover:border-arcana/60 hover:bg-surface2 hover:text-white",
                                 )}
                               >
@@ -326,7 +423,7 @@ export function OnboardingFlow({
                                   className={cn(
                                     "grid h-6 w-6 shrink-0 place-items-center rounded-lg border text-xs font-bold",
                                     terpilih
-                                      ? "border-aurum bg-aurum text-void"
+                                      ? "border-arcana bg-arcana text-white"
                                       : "border-line bg-surface2 text-mist",
                                   )}
                                   aria-hidden
@@ -525,7 +622,7 @@ export function OnboardingFlow({
 function PesanGalat({ pesan }: { pesan: string | null }) {
   if (!pesan) return null;
   return (
-    <p role="alert" className="mt-4 rounded-xl border border-raga/40 bg-raga/10 px-3.5 py-2.5 text-sm text-raga">
+    <p role="alert" className="mt-4 rounded-xl border border-bahaya/40 bg-bahaya/10 px-3.5 py-2.5 text-sm text-bahaya">
       {pesan}
     </p>
   );

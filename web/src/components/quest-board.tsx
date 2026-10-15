@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hooks/use-quests";
 import type { Quest, QuestType } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { QuestCard } from "./quest-card";
 import { QuestRow } from "./quest-row";
 import { Memuat } from "./ui/memuat";
@@ -25,11 +26,18 @@ export function QuestBoard({
   initial,
   limit,
   filter = "all",
+  layout = "grid",
 }: {
   initial?: Quest[];
   /** Jumlah kartu paling banyak yang ditampilkan (tanpa batas bila kosong). */
   limit?: number;
   filter?: QuestType | "all";
+  /**
+   * `grid` — misi aktif tampil sebagai kartu berjajar (halaman Misi).
+   * `rows` — misi aktif tampil sebagai baris ramping (dashboard), mengikuti
+   *          aturan tata letak PRD §16.1: dashboard tidak boleh seragam grid.
+   */
+  layout?: "grid" | "rows";
 }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
@@ -75,30 +83,44 @@ export function QuestBoard({
   // Judul kelompok hanya perlu muncul kalau isinya memang lebih dari satu macam.
   const judul = (teks: string) =>
     jumlahKelompok > 1 ? (
-      <h3 className="text-[11px] font-semibold tracking-wider text-mist uppercase">{teks}</h3>
+      <h3
+        className={cn(
+          "text-[11px] font-semibold tracking-wider text-mist uppercase",
+          layout === "rows" && "border-b border-line pb-2",
+        )}
+      >
+        {teks}
+      </h3>
     ) : null;
+
+  // Satu kartu misi aktif. Yang berbeda antara kedua tata letak hanya bentuk
+  // kartunya dan pembungkusnya — bukan isi maupun aksinya.
+  const kartuAktif = (quest: Quest, index: number) => (
+    <QuestCard
+      key={quest.id}
+      quest={quest}
+      variant={layout === "rows" ? "row" : "card"}
+      tour={index === 0 ? "misi-daftar" : undefined}
+      onComplete={(id, proof, proofImageUrl) =>
+        complete.mutateAsync({ id, proof, proofImageUrl })
+      }
+      onReport={(id, proof, proofImageUrl) => lapor.mutateAsync({ id, proof, proofImageUrl })}
+      completing={complete.isPending && complete.variables?.id === quest.id}
+    />
+  );
 
   return (
     <div className="space-y-5">
       {aktif.length > 0 ? (
         <section className="space-y-3">
           {judul("Perlu dikerjakan")}
-          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {aktif.map((quest, index) => (
-              <QuestCard
-                key={quest.id}
-                quest={quest}
-                tour={index === 0 ? "misi-daftar" : undefined}
-                onComplete={(id, proof, proofImageUrl) =>
-                  complete.mutateAsync({ id, proof, proofImageUrl })
-                }
-                onReport={(id, proof, proofImageUrl) =>
-                  lapor.mutateAsync({ id, proof, proofImageUrl })
-                }
-                completing={complete.isPending && complete.variables?.id === quest.id}
-              />
-            ))}
-          </div>
+          {layout === "rows" ? (
+            <ul>{aktif.map(kartuAktif)}</ul>
+          ) : (
+            <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {aktif.map(kartuAktif)}
+            </div>
+          )}
         </section>
       ) : null}
 

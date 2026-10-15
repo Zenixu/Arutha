@@ -40,7 +40,7 @@ const ICONS = {
 
 const TONES: Record<ToastKind, string> = {
   success: "border-karma/40 text-karma",
-  error: "border-raga/40 text-raga",
+  error: "border-bahaya/40 text-bahaya",
   info: "border-ilmu/40 text-ilmu",
 };
 

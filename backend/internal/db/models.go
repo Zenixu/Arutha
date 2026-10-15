@@ -92,6 +92,18 @@ type AruthaQuestReport struct {
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
+type AruthaTalentRoll struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Level     int32              `json:"level"`
+	Urutan    int32              `json:"urutan"`
+	TalentID  string             `json:"talent_id"`
+	Rarity    string             `json:"rarity"`
+	Aksi      string             `json:"aksi"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	DecidedAt pgtype.Timestamptz `json:"decided_at"`
+}
+
 type AruthaTarotDraw struct {
 	ID        pgtype.UUID        `json:"id"`
 	UserID    pgtype.UUID        `json:"user_id"`

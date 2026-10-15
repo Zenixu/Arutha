@@ -45,7 +45,7 @@ const TYPE_TONE: Record<QuestType, string> = {
   daily: "border-arcana/40 bg-arcana/10 text-arcana",
   weekly: "border-ilmu/40 bg-ilmu/10 text-ilmu",
   monthly: "border-harta/40 bg-harta/10 text-harta",
-  special: "border-aurum/50 bg-aurum/10 text-aurum",
+  special: "border-arcana/50 bg-arcana/10 text-arcana",
 };
 
 export function QuestTypeBadge({ type }: { type: QuestType }) {
@@ -57,7 +57,7 @@ const STATUS_TONE: Record<QuestStatus, string> = {
   active: "border-line bg-white/5 text-mist",
   completed: "border-ilmu/40 bg-ilmu/10 text-ilmu",
   claimed: "border-karma/40 bg-karma/10 text-karma",
-  expired: "border-raga/40 bg-raga/10 text-raga",
+  expired: "border-bahaya/40 bg-bahaya/10 text-bahaya",
 };
 
 export function StatusBadge({ status }: { status: QuestStatus }) {

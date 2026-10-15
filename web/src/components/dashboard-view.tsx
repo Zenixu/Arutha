@@ -4,16 +4,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { CharacterPanel } from "@/components/character-panel";
+import { AjakanBakat } from "@/components/dasbor/ajakan-bakat";
+import { PitaRingkasan } from "@/components/dasbor/pita-ringkasan";
+import { RelDasbor } from "@/components/dasbor/rel-dasbor";
 import { QuestBoard } from "@/components/quest-board";
-import { SummaryPanel } from "@/components/summary-panel";
-import { TarotCard } from "@/components/tarot-card";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
 import { namaTampil } from "@/lib/identity";
-import type { CharacterStats, Quest, TarotHariIni } from "@/lib/types";
+import type { CharacterStats, Quest, StatHistoryEntry, TalentState, TarotHariIni } from "@/lib/types";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -23,24 +23,45 @@ function greeting() {
   return "Selamat malam";
 }
 
+function tanggalHariIni() {
+  const kini = new Date();
+  return {
+    hari: new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(kini),
+    tanggal: new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(kini),
+  };
+}
+
 /**
  * Isi dashboard. Di web seluruh datanya sudah tersedia dari render server
  * (tanpa layar tunggu); di Android data yang belum ada diambil di perangkat.
  *
- * Urutannya mengikuti apa yang perlu dilakukan pengguna: sapaan singkat →
- * satu panel ringkasan (level, XP, rentetan, tiga angka misi) → kartu tarot
- * harian → misi yang bisa dikerjakan sekarang → lima dimensi. Misi selesai dan
- * diklaim tidak lagi tampil sebagai kartu penuh, melainkan baris riwayat di
- * dalam bagian misi.
+ * Susunannya mengikuti alur kerja pengguna, tetapi dalam bentuk dua kolom:
+ *
+ *   1. sapaan singkat + tanggal,
+ *   2. jalur instrumen — cincin level, penggaris XP, tiga angka misi, ticker,
+ *   3. kolom utama: misi yang bisa dikerjakan sekarang, sebagai baris;
+ *      rel kanan: kartu tarot, lima dimensi, rentetan hari.
+ *
+ * Dua kolom dipakai justru supaya halaman ini TIDAK menjadi tumpukan kartu
+ * seragam dari atas ke bawah — misi tampil sebagai baris, dan angka-angka
+ * pendamping pindah ke rel di sampingnya.
  */
 export function DashboardView({
   quests: awalQuests,
   stats: awalStats,
+  history: awalHistory = [],
   tarot: awalTarot,
+  bakat: awalBakat,
 }: {
   quests?: Quest[];
   stats?: CharacterStats;
+  history?: StatHistoryEntry[];
   tarot?: TarotHariIni | null;
+  bakat?: TalentState | null;
 }) {
   const { data: me } = useMe();
   const { data: quests } = useQuests(awalQuests);
@@ -65,7 +86,7 @@ export function DashboardView({
     return (
       <div className="panel p-6 text-sm text-mist">
         Sesi kamu berakhir. Silakan{" "}
-        <Link href="/login" className="font-semibold text-aurum hover:underline">
+        <Link href="/login" className="font-semibold text-arcana hover:underline">
           masuk kembali
         </Link>
         .
@@ -73,36 +94,60 @@ export function DashboardView({
     );
   }
 
+  const daftar = quests ?? [];
+  const berjalan = daftar.filter((q) => q.status === "active").length;
+  const menunggu = daftar.filter((q) => q.status === "completed").length;
+  const { hari, tanggal } = tanggalHariIni();
+
   return (
-    <div className="space-y-4">
-      <header className="anim-rise">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">
-          {greeting()}, {namaTampil(me)}
-        </h1>
-        <p className="mt-1 text-sm text-mist">
-          Kerjakan satu misi kecil saja hari ini — itu sudah cukup.
+    <div>
+      <header className="anim-rise flex flex-col items-start gap-1.5 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-3 sm:pb-6">
+        <div className="min-w-0">
+          <h1 className="text-[21px] leading-tight font-medium tracking-[-.018em] text-white sm:text-2xl">
+            {greeting()}, {namaTampil(me)}
+          </h1>
+          <p className="mt-1.5 max-w-[48ch] text-[13px] text-mist">
+            Kerjakan satu misi kecil saja hari ini — itu sudah cukup.
+          </p>
+        </div>
+        <p className="text-[11px] leading-[1.75] text-mist sm:text-right">
+          <span className="block tracking-[.12em] uppercase">{hari}</span>
+          <span className="block">{tanggal}</span>
         </p>
       </header>
 
-      <SummaryPanel quests={quests} />
+      <PitaRingkasan quests={quests} history={awalHistory} />
 
-      <TarotCard initial={awalTarot} />
+      <AjakanBakat initial={awalBakat} />
 
-      <section className="space-y-3" data-tour="misi">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-white">Misi untukmu</h2>
-          <Link
-            href="/quests"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-aurum transition hover:gap-2.5"
-          >
-            Lihat semua misi <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-        <QuestBoard initial={awalQuests} limit={6} />
-      </section>
+      <div className="grid grid-cols-1 gap-9 pt-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-12">
+        <section className="min-w-0" data-tour="misi">
+          <div className="flex h-auto flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 lg:h-[38px] lg:flex-nowrap lg:pb-0">
+            <h2 className="text-base font-medium tracking-[-.01em] text-white">Misi untukmu</h2>
+            <div className="flex items-baseline gap-3.5">
+              <span className="hidden text-[11px] text-mist sm:inline">
+                <b className="font-medium text-white">{berjalan}</b> berjalan ·{" "}
+                <b className="font-medium text-white">{menunggu}</b> menunggu
+              </span>
+              <Link
+                href="/quests"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-arcana transition-all hover:gap-2.5"
+              >
+                Lihat semua misi <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
 
-      <div data-tour="dimensi">
-        <CharacterPanel initialStats={stats ?? me.character} />
+          <div className="mt-6">
+            <QuestBoard initial={awalQuests} limit={6} layout="rows" />
+          </div>
+        </section>
+
+        <RelDasbor
+          stats={stats ?? me.character}
+          history={awalHistory}
+          tarot={awalTarot}
+        />
       </div>
 
       <TutorialGate halaman="dashboard" />

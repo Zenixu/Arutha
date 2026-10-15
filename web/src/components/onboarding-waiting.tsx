@@ -113,7 +113,7 @@ export function LayarMenungguAI({
           ⚠️
         </p>
         <h1 className="mt-3 text-xl font-bold text-white">Analisis belum selesai</h1>
-        <p className="mt-2 text-sm text-raga">{galat}</p>
+        <p className="mt-2 text-sm text-bahaya">{galat}</p>
         <p className="mt-3 text-xs text-mist">
           Jawabanmu sudah tersimpan, jadi kamu tidak perlu mengulang dari awal.
         </p>
@@ -136,7 +136,7 @@ export function LayarMenungguAI({
       {/* ── Kartu proses AI ─────────────────────────────────────────────── */}
       <div className="panel panel-glow p-6 text-center sm:p-7">
         <motion.span
-          className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-arcana/40 bg-surface2/70 text-3xl text-aurum"
+          className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-arcana/40 bg-surface2/70 text-3xl text-arcana"
           animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.05, 1] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
           aria-hidden
@@ -172,8 +172,8 @@ export function LayarMenungguAI({
                 <span
                   className={cn(
                     "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold",
-                    selesai && "border-aurum bg-aurum text-void",
-                    aktif && "border-arcana bg-arcana/25 text-aurum",
+                    selesai && "border-arcana bg-arcana text-white",
+                    aktif && "border-arcana bg-arcana/25 text-arcana",
                     !selesai && !aktif && "border-line bg-surface2/60 text-mist",
                   )}
                   aria-hidden
@@ -221,7 +221,7 @@ export function LayarMenungguAI({
                 key={s.judul}
                 className={cn(
                   "h-1.5 rounded-full transition-all",
-                  i === slide ? "w-4 bg-aurum" : "w-1.5 bg-line",
+                  i === slide ? "w-4 bg-arcana" : "w-1.5 bg-line",
                 )}
               />
             ))}

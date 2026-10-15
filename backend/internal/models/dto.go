@@ -64,6 +64,16 @@ type OnboardingAnswer struct {
 	Answer     string `json:"answer"` // nilai pilihan, atau teks bebas
 }
 
+// OnboardingFollowUpRequest — payload permintaan 5 pertanyaan lanjutan.
+//
+// Isinya sama dengan jawaban yang dikirim ke analisis, karena pertanyaan
+// lanjutan memang dibuat DARI jawaban 10 pertanyaan baku.
+type OnboardingFollowUpRequest struct {
+	Name      string             `json:"name"`
+	BirthDate string             `json:"birth_date"` // format 2006-01-02
+	Answers   []OnboardingAnswer `json:"answers"`
+}
+
 // OnboardingAnalyzeRequest — payload penyelesaian onboarding.
 type OnboardingAnalyzeRequest struct {
 	Name      string             `json:"name"`

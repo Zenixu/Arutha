@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
+  ArrowRight,
   BookOpen,
   ChevronDown,
   Compass,
@@ -93,7 +95,7 @@ const RARITY_TONE: Record<string, string> = {
   uncommon: "bg-ilmu/10 text-ilmu ring-ilmu/20",
   rare: "bg-arcana/10 text-arcana ring-arcana/20",
   epic: "bg-arcana/20 text-arcana ring-arcana/30",
-  legendary: "bg-aurum/10 text-aurum ring-aurum/20",
+  legendary: "bg-arcana/10 text-arcana ring-arcana/20",
   mythic: "bg-karma/10 text-karma ring-karma/20",
 };
 
@@ -122,35 +124,118 @@ function Lencana({ teks, tone }: { teks: string; tone?: string }) {
 function Arti({ teks }: { teks?: string }) {
   if (!teks) return null;
   return (
-    <p className="mt-3 flex gap-2 rounded-xl border border-aurum/20 bg-aurum/5 p-3 text-xs leading-relaxed text-mist">
-      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-aurum" />
+    <p className="mt-3 flex gap-2 rounded-xl border border-arcana/20 bg-arcana/5 p-3 text-xs leading-relaxed text-mist">
+      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-arcana" />
       <span>{teks}</span>
     </p>
   );
 }
 
+/**
+ * Kartu Codex yang menampilkan ringkasan dulu, detailnya dibuka oleh pembaca.
+ *
+ * Sebelumnya setiap kartu langsung memuat seluruh isinya — judul, deskripsi,
+ * kotak "artinya untukmu", contoh, dan efek. Dengan 43 bakat dan 18 istilah,
+ * halaman ini jadi dinding teks: tidak ada yang bisa dipindai, dan yang dicari
+ * justru tenggelam. Sekarang yang tampil hanya judul + dua baris ringkasan;
+ * sisanya muncul setelah kartunya diketuk.
+ *
+ * `paksaBuka` dipakai saat kotak pencarian berisi sesuatu: kalau pembaca sedang
+ * mencari kata tertentu, menyembunyikan bagian yang cocok justru menyesatkan.
+ */
+function Kartu({
+  judul,
+  lencana,
+  ikon,
+  ringkas,
+  paksaBuka = false,
+  bisaBuka = true,
+  children,
+}: {
+  judul: string;
+  lencana?: React.ReactNode;
+  ikon?: React.ReactNode;
+  ringkas?: string;
+  paksaBuka?: boolean;
+  bisaBuka?: boolean;
+  children?: React.ReactNode;
+}) {
+  const [buka, setBuka] = useState(false);
+
+  // Tanpa isi tambahan, kartu tidak perlu bisa dibuka — tombol yang tidak
+  // memunculkan apa pun hanya membingungkan.
+  if (!bisaBuka) {
+    return (
+      <article className="panel anim-rise flex flex-col p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-sm font-semibold text-white">{judul}</h3>
+          {lencana}
+        </div>
+        {ringkas ? <p className="mt-1.5 text-sm leading-relaxed text-mist">{ringkas}</p> : null}
+      </article>
+    );
+  }
+
+  const tampil = buka || paksaBuka;
+
+  return (
+    <article className="panel anim-rise flex flex-col overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setBuka((v) => !v)}
+        aria-expanded={tampil}
+        className="flex w-full items-start gap-3 p-4 text-left transition hover:bg-white/5"
+      >
+        {ikon}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-sm font-semibold text-white">{judul}</span>
+            {lencana}
+          </span>
+          {ringkas ? (
+            <span
+              className={`mt-1 block text-xs leading-relaxed text-mist ${tampil ? "" : "line-clamp-2"}`}
+            >
+              {ringkas}
+            </span>
+          ) : null}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={`mt-0.5 h-4 w-4 shrink-0 text-mist transition ${tampil ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {tampil ? <div className="border-t border-line px-4 pt-3 pb-4">{children}</div> : null}
+    </article>
+  );
+}
+
 /** Satu kartu penjelasan (dipakai untuk dimensi, aturan, istilah, benda, pencapaian). */
-function KartuEntri({ entri }: { entri: CodexEntry }) {
+function KartuEntri({ entri, paksaBuka }: { entri: CodexEntry; paksaBuka?: boolean }) {
   const judul = entri.title ?? entri.name ?? "Tanpa judul";
   return (
-    <article className="panel flex flex-col p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-sm font-semibold text-white">{judul}</h3>
-        {entri.rarity ? (
+    <Kartu
+      judul={judul}
+      paksaBuka={paksaBuka}
+      ringkas={entri.desc}
+      // Entri tanpa arti dan tanpa contoh (mis. istilah) tidak punya isi
+      // tambahan apa pun — kartunya dibiarkan terbuka sejak awal.
+      bisaBuka={Boolean(entri.arti || entri.examples)}
+      lencana={
+        entri.rarity ? (
           <Lencana
             teks={RARITY_LABEL[entri.rarity.toLowerCase()] ?? entri.rarity}
             tone={RARITY_TONE[entri.rarity.toLowerCase()]}
           />
-        ) : null}
-      </div>
-      {entri.desc ? (
-        <p className="mt-1.5 text-sm leading-relaxed text-mist">{entri.desc}</p>
-      ) : null}
+        ) : null
+      }
+    >
       <Arti teks={entri.arti} />
       {entri.examples ? (
         <p className="mt-2 text-xs leading-relaxed text-mist">Contoh: {entri.examples}</p>
       ) : null}
-    </article>
+    </Kartu>
   );
 }
 
@@ -167,7 +252,7 @@ function Kisi({ children, kosong }: { children: React.ReactNode; kosong: boolean
     );
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tour="codex-daftar">
+    <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tour="codex-daftar">
       {children}
     </div>
   );
@@ -207,6 +292,9 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
   // Pencarian bekerja pada bagian yang sedang dibuka saja, supaya hasilnya
   // tetap mudah dibaca dan tidak mencampur delapan daftar sekaligus.
   const kunci = cari.trim().toLowerCase();
+  // Saat mencari, semua kartu dibuka: menyembunyikan bagian yang cocok
+  // membuat hasil pencarian terlihat seperti tidak ketemu.
+  const cariAktif = kunci !== "";
   const cocok = (...teks: (string | undefined)[]) =>
     kunci === "" || teks.filter(Boolean).join(" ").toLowerCase().includes(kunci);
 
@@ -244,7 +332,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
           aria-expanded={panduan}
           className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-white/5 sm:px-5"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-aurum/10 text-aurum">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-arcana/10 text-arcana">
             <Lightbulb className="h-4 w-4" />
           </span>
           <span className="mr-auto min-w-0">
@@ -312,47 +400,64 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                 aktifTab
-                  ? "bg-aurum text-ink shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
+                  ? "bg-arcana text-white shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
                   : "bg-white/5 text-mist hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               {item.label}
-              <span className={aktifTab ? "text-ink/60" : "text-mist"}>{jumlah[item.id]}</span>
+              <span className={aktifTab ? "text-white/60" : "text-mist"}>{jumlah[item.id]}</span>
             </button>
           );
         })}
       </div>
 
       {/* Penjelasan singkat isi bagian yang sedang dibuka. */}
-      <p className="anim-rise -mt-2 text-xs leading-relaxed text-mist">{aktif.hint}</p>
+      <div className="anim-rise -mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-xs leading-relaxed text-mist">{aktif.hint}</p>
+        {tab === "talents" ? (
+          // Codex memuat SELURUH katalog bakat sebagai bacaan; yang bisa
+          // diundi dan yang sudah dimiliki ada di halamannya sendiri.
+          <Link
+            href="/bakat"
+            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-arcana transition-all hover:gap-2.5"
+          >
+            Bakatmu & undiannya <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        ) : (
+          <p className="text-[11px] text-mist">Ketuk kartu untuk membaca selengkapnya.</p>
+        )}
+      </div>
 
       {tab === "zodiacs" ? (
         <Kisi kosong={zodiacs.length === 0}>
           {zodiacs.map((z) => (
-            <article key={z.id} className="panel anim-rise flex flex-col p-4">
-              <div className="flex items-center gap-3">
+            <Kartu
+              key={z.id}
+              judul={z.name}
+              paksaBuka={cariAktif}
+              ikon={
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">
                   {z.icon}
                 </span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-white">{z.name}</h3>
-                  <p className="text-[11px] text-mist">Unsur {z.element}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-mist">{z.description}</p>
-              <Arti teks={z.arti} />
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              }
+              ringkas={z.description}
+              lencana={
                 <Lencana
                   teks={`+${Math.round(z.xpBoost * 100)}% XP ${DIMENSION_LABEL[z.dimension]}`}
                   tone={RARITY_TONE.legendary}
                 />
+              }
+            >
+              <div className="flex flex-wrap gap-1.5">
+                <Lencana teks={`Unsur ${z.element}`} />
                 <Lencana teks={`Buff: ${z.buff}`} />
               </div>
+              <Arti teks={z.arti} />
               {z.rpgEffect ? (
                 <p className="mt-2 text-xs leading-relaxed text-mist">{z.rpgEffect}</p>
               ) : null}
-            </article>
+            </Kartu>
           ))}
         </Kisi>
       ) : null}
@@ -360,14 +465,15 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "archetypes" ? (
         <Kisi kosong={archetypes.length === 0}>
           {archetypes.map((a) => (
-            <article key={a.id} className="panel anim-rise flex flex-col p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-white">{a.title}</h3>
-                <Lencana teks={`Golongan ${a.group}`} />
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-mist">{a.desc}</p>
+            <Kartu
+              key={a.id}
+              judul={a.title}
+              paksaBuka={cariAktif}
+              ringkas={a.desc}
+              lencana={<Lencana teks={`Golongan ${a.group}`} />}
+            >
               <Arti teks={a.arti} />
-            </article>
+            </Kartu>
           ))}
         </Kisi>
       ) : null}
@@ -375,26 +481,26 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "talents" ? (
         <Kisi kosong={talents.length === 0}>
           {talents.map((t) => (
-            <article key={t.id} className="panel anim-rise flex flex-col p-4">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-sm font-semibold text-white">{t.name}</h3>
+            <Kartu
+              key={t.id}
+              judul={t.name}
+              paksaBuka={cariAktif}
+              ringkas={t.desc}
+              lencana={
                 <Lencana
                   teks={RARITY_LABEL[t.rarity.toLowerCase()] ?? t.rarity}
                   tone={RARITY_TONE[t.rarity.toLowerCase()]}
                 />
-              </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-mist">{t.desc}</p>
-              {t.xpBoost ? (
-                <p className="mt-2 text-xs leading-relaxed text-mist">
-                  Bonus +{Math.round(t.xpBoost.value * 100)}% XP{" "}
-                  {SYARAT[t.xpBoost.condition] ?? "saat kondisi tertentu terpenuhi"}.
-                </p>
-              ) : (
-                <p className="mt-2 text-xs leading-relaxed text-mist">
-                  Bonus mempercepat kenaikan dimensi terkait.
-                </p>
-              )}
-            </article>
+              }
+            >
+              <p className="text-xs leading-relaxed text-mist">
+                {t.xpBoost
+                  ? `Bonus +${Math.round(t.xpBoost.value * 100)}% XP ${
+                      SYARAT[t.xpBoost.condition] ?? "saat kondisi tertentu terpenuhi"
+                    }.`
+                  : "Bonus mempercepat kenaikan dimensi terkait."}
+              </p>
+            </Kartu>
           ))}
         </Kisi>
       ) : null}
@@ -425,7 +531,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "dimensions" ? (
         <Kisi kosong={dimensions.length === 0}>
           {dimensions.map((e, i) => (
-            <KartuEntri key={e.id ?? i} entri={e} />
+            <KartuEntri key={`${tab}-${e.id ?? i}`} entri={e} paksaBuka={cariAktif} />
           ))}
         </Kisi>
       ) : null}
@@ -433,7 +539,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "glosarium" ? (
         <Kisi kosong={glosarium.length === 0}>
           {glosarium.map((e, i) => (
-            <KartuEntri key={e.id ?? i} entri={e} />
+            <KartuEntri key={`${tab}-${e.id ?? i}`} entri={e} paksaBuka={cariAktif} />
           ))}
         </Kisi>
       ) : null}
@@ -441,7 +547,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "rules" ? (
         <Kisi kosong={rules.length === 0}>
           {rules.map((e, i) => (
-            <KartuEntri key={e.id ?? i} entri={e} />
+            <KartuEntri key={`${tab}-${e.id ?? i}`} entri={e} paksaBuka={cariAktif} />
           ))}
         </Kisi>
       ) : null}
@@ -449,7 +555,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
       {tab === "achievements" ? (
         <Kisi kosong={achievements.length === 0}>
           {achievements.map((e, i) => (
-            <KartuEntri key={e.id ?? i} entri={e} />
+            <KartuEntri key={`${tab}-${e.id ?? i}`} entri={e} paksaBuka={cariAktif} />
           ))}
         </Kisi>
       ) : null}
@@ -461,7 +567,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
           <h2 className="text-sm font-semibold text-white">Fitur pendukung</h2>
           <Kisi kosong={false}>
             {benda.map((e, i) => (
-              <KartuEntri key={e.id ?? i} entri={e} />
+              <KartuEntri key={`${tab}-${e.id ?? i}`} entri={e} paksaBuka={cariAktif} />
             ))}
           </Kisi>
         </section>

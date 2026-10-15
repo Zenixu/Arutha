@@ -70,7 +70,7 @@ export function KartuKarakter() {
             <span className="font-semibold text-white">{me.streak}</span> hari berturut-turut
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-aurum" aria-hidden />
+            <Sparkles className="h-3.5 w-3.5 text-arcana" aria-hidden />
             <span className="font-semibold text-white">{formatNumber(me.xp)}</span> XP terkumpul
           </span>
         </div>
@@ -237,7 +237,7 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
                     {DIMENSION_LABEL[entri.dimension]}
                   </span>
                   {index === 0 ? (
-                    <span className="hidden shrink-0 rounded-md bg-aurum/15 px-1.5 py-0.5 text-[10px] font-bold text-aurum sm:inline">
+                    <span className="hidden shrink-0 rounded-md bg-arcana/15 px-1.5 py-0.5 text-[10px] font-bold text-arcana sm:inline">
                       terbaru
                     </span>
                   ) : null}
@@ -245,7 +245,7 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
                 <span
                   className={cn(
                     "w-9 shrink-0 text-right text-xs font-semibold tabular-nums",
-                    entri.selisih === null ? "text-mist" : entri.selisih > 0 ? "text-karma" : "text-raga",
+                    entri.selisih === null ? "text-mist" : entri.selisih > 0 ? "text-karma" : "text-bahaya",
                   )}
                 >
                   {entri.selisih === null
@@ -267,7 +267,7 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
             <button
               type="button"
               onClick={() => setTampilSemua(true)}
-              className="mt-3 rounded-lg text-xs font-semibold text-arcana transition hover:text-aurum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aurum"
+              className="mt-3 rounded-lg text-xs font-semibold text-arcana transition hover:text-arcana focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arcana"
             >
               Tampilkan semua ({catatan.length})
             </button>

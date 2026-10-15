@@ -31,8 +31,10 @@ const NAV = [
   { href: "/codex", label: "Codex", icon: BookOpen },
   { href: "/companion", label: "Pendamping", icon: Sparkles },
   { href: "/profile", label: "Karakter", icon: UserRound },
-  { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
+// "Pengaturan" sengaja TIDAK ada di daftar ini: pintunya ikon gerigi di kanan
+// bilah atas. Dulu ia muncul dua kali — sebagai butir menu dan sebagai lencana
+// level — sehingga satu halaman punya dua jalan yang bersaing.
 
 /** Menu tambahan yang hanya muncul untuk akun berperan admin. */
 const NAV_ADMIN = [{ href: "/admin", label: "Dasbor admin", icon: ShieldCheck }];
@@ -100,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-aurum text-base font-black text-void">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-aurum text-base font-black text-void">
         A
       </span>
       <span className="leading-tight">
@@ -128,11 +130,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="mr-auto min-w-0">{brand}</div>
+          <div className="min-w-0">{brand}</div>
 
           {/* Di layar lebar, menunya tampil langsung di bilah atas supaya sekali
-              klik sudah pindah halaman. Di layar sempit, semuanya lewat laci. */}
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
+              klik sudah pindah halaman. Di layar sempit, semuanya lewat laci.
+
+              Jarak dari merek sengaja lega: 12px jarak flex + margin kiri.
+              Di layar sangat lebar marginnya 56px (jadi 68px) supaya merek dan
+              menu terbaca sebagai dua hal terpisah, bukan satu blok. Di lebar
+              menengah marginnya diturunkan ke 32px (jadi 44px) — pada 1024px
+              sisa ruangnya cuma 12px, dan rentetan hari yang panjang akan
+              mendorong merek sampai terpotong.
+
+              `shrink-0` penting: tanpa itu menu ini yang diperas flexbox dan
+              labelnya berdesakan; merek (yang punya `min-w-0`) cukup jadi
+              penyerapnya. */}
+          <nav
+            className="hidden shrink-0 items-center gap-1 lg:ml-8 lg:flex xl:ml-14"
+            aria-label="Navigasi utama"
+          >
             {nav.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -151,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
             <Link
               href="/mail"
@@ -161,29 +177,36 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Mail className="h-4 w-4" />
               {belumDibaca > 0 ? (
-                <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-aurum px-1 text-[10px] font-bold text-void">
+                <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-arcana px-1 text-[10px] font-bold text-white">
                   {belumDibaca > 9 ? "9+" : belumDibaca}
                 </span>
               ) : null}
             </Link>
 
-            {/* Level & rentetan hari tidak diulang di halaman yang sudah
-                menampilkannya besar. */}
+            {/* Rentetan hari tidak diulang di halaman yang sudah menampilkannya
+                besar. Lencana level DIHAPUS dari sini: angkanya sudah ada di
+                ringkasan, dan tempatnya dipakai pintu Pengaturan. */}
             {!sembunyikanPenanda ? (
-              <>
-                <span
-                  title={`Rentetan hari: ${me.data.streak}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2 py-1 text-[11px] font-semibold text-streak sm:px-2.5 sm:py-1.5 sm:text-xs"
-                >
-                  <Flame className="h-3.5 w-3.5" />
-                  {me.data.streak}
-                </span>
-
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-aurum/40 bg-aurum/10 px-2 py-1 text-[11px] font-semibold text-aurum sm:px-2.5 sm:py-1.5 sm:text-xs">
-                  <Term name="level" /> {me.data.level}
-                </span>
-              </>
+              <span
+                title={`Rentetan hari: ${me.data.streak}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2 py-1 text-[11px] font-semibold text-streak sm:px-2.5 sm:py-1.5 sm:text-xs"
+              >
+                <Flame className="h-3.5 w-3.5" />
+                {me.data.streak}
+              </span>
             ) : null}
+
+            {/* Pengaturan: ikon, bukan label. Karena butir "Pengaturan" sudah
+                dilepas dari menu, ini satu-satunya pintunya — jadi ia selalu
+                ada, termasuk di halaman yang menyembunyikan lencana. */}
+            <Link
+              href="/settings"
+              aria-label="Pengaturan"
+              title="Pengaturan"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
+            >
+              <Settings className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </header>
@@ -208,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-label="Menu utama"
-              className="fixed inset-y-0 left-0 z-[75] flex w-[19rem] max-w-[86vw] flex-col overflow-y-auto border-r border-line bg-void2 px-4 py-5 shadow-[24px_0_60px_-30px_rgba(0,0,0,0.9)]"
+              className="fixed inset-y-0 left-0 z-[75] flex w-[19rem] max-w-[86vw] flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 shadow-[24px_0_60px_-30px_rgba(0,0,0,0.9)]"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -238,13 +261,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       data-tour={`nav-${item.href.replace("/", "")}`}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                        // `py-3` (bukan `py-2.5`) supaya tiap butir setinggi
+                        // 44px — ambang sasaran sentuh yang nyaman untuk ibu jari.
+                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
                         active
                           ? "bg-arcana/15 text-white shadow-[inset_0_0_0_1px_rgba(139,92,246,0.35)]"
                           : "text-mist hover:bg-white/5 hover:text-white",
                       )}
                     >
-                      <Icon className={cn("h-5 w-5", active && "text-aurum")} />
+                      <Icon className={cn("h-5 w-5", active && "text-arcana")} />
                       {item.label}
                     </Link>
                   );
@@ -261,7 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <p className="truncate text-sm font-semibold text-white">{namaTampil(me.data)}</p>
                     <p className="text-[11px] text-mist">
                       <Term name="level">Level {me.data.level}</Term> ·{" "}
-                      <span className="font-semibold text-aurum">{formatNumber(me.data.xp)} XP</span>
+                      <span className="font-semibold text-arcana">{formatNumber(me.data.xp)} XP</span>
                     </p>
                   </div>
                 </div>

@@ -200,6 +200,248 @@ func susunPertanyaan(zodiac content.Zodiac) []pertanyaan {
 	return out
 }
 
+// ── 5 pertanyaan lanjutan (dibuat AI, ada cadangan tetap) ───────────────────
+//
+// Sepuluh pertanyaan baku memetakan kecenderungan; lima pertanyaan lanjutan
+// menggali lebih dalam dari apa yang benar-benar dijawab pengguna. Isinya
+// dibuat AI saat itu juga, jadi tidak ada dua pengguna yang menerima daftar
+// yang sama.
+//
+// Bila AI tidak tersedia — atau jawabannya tidak bisa dipercaya — daftar di
+// bawah ini yang dipakai: satu pertanyaan untuk tiap dimensi, supaya
+// perkenalan tetap lengkap dan tidak pernah gagal di tengah jalan.
+
+var pertanyaanLanjutanBawaan = []pertanyaan{
+	{
+		ID:    "f1",
+		Text:  "Kalau pikiranmu sedang penuh, apa yang paling membantu menenangkannya?",
+		Hint:  "Pilih yang paling sering benar-benar kamu lakukan.",
+		Bebas: true,
+		Options: []pilihanJawaban{
+			{Value: "Menepi sebentar dan mengatur napas", Label: "Menepi sebentar dan mengatur napas"},
+			{Value: "Menuliskannya sampai rapi", Label: "Menuliskannya sampai rapi"},
+			{Value: "Bercerita ke orang yang dipercaya", Label: "Bercerita ke orang yang dipercaya"},
+		},
+	},
+	{
+		ID:    "f2",
+		Text:  "Soal menjaga tubuh, mana yang paling ingin kamu perbaiki dulu?",
+		Hint:  "Bukan yang paling berat — yang paling mungkin kamu mulai.",
+		Bebas: true,
+		Options: []pilihanJawaban{
+			{Value: "Jam tidur yang lebih teratur", Label: "Jam tidur yang lebih teratur"},
+			{Value: "Bergerak rutin, walau sebentar", Label: "Bergerak rutin, walau sebentar"},
+			{Value: "Makan yang lebih dijaga", Label: "Makan yang lebih dijaga"},
+		},
+	},
+	{
+		ID:    "f3",
+		Text:  "Kalau soal uang, hal mana yang paling membuatmu gelisah?",
+		Hint:  "Jawab yang paling dekat dengan keadaanmu sekarang.",
+		Bebas: true,
+		Options: []pilihanJawaban{
+			{Value: "Belum punya tabungan cadangan", Label: "Belum punya tabungan cadangan"},
+			{Value: "Pengeluaran lebih besar dari pemasukan", Label: "Pengeluaran lebih besar dari pemasukan"},
+			{Value: "Belum tahu ke mana uangnya pergi", Label: "Belum tahu ke mana uangnya pergi"},
+		},
+	},
+	{
+		ID:    "f4",
+		Text:  "Satu hal baru apa yang paling ingin kamu kuasai tahun ini?",
+		Hint:  "Yang kalau bisa, kamu akan bangga pada dirimu sendiri.",
+		Bebas: true,
+		Options: []pilihanJawaban{
+			{Value: "Keterampilan yang berguna untuk kerja", Label: "Keterampilan yang berguna untuk kerja"},
+			{Value: "Bahasa asing", Label: "Bahasa asing"},
+			{Value: "Keterampilan tangan atau seni", Label: "Keterampilan tangan atau seni"},
+		},
+	},
+	{
+		ID:    "f5",
+		Text:  "Kepada siapa kamu paling ingin lebih hadir belakangan ini?",
+		Hint:  "Tidak harus yang paling sering — yang paling terasa kurang.",
+		Bebas: true,
+		Options: []pilihanJawaban{
+			{Value: "Keluarga di rumah", Label: "Keluarga di rumah"},
+			{Value: "Sahabat lama yang sudah lama tak disapa", Label: "Sahabat lama yang sudah lama tak disapa"},
+			{Value: "Orang di sekitar yang butuh bantuan", Label: "Orang di sekitar yang butuh bantuan"},
+		},
+	},
+}
+
+// batasLanjutanOnboarding adalah pagar waktu pembuatan 5 pertanyaan lanjutan.
+//
+// Lebih pendek dari pagar analisis (90 detik) karena pengguna menunggu di
+// tengah alur mengisi, bukan di akhir: 25 detik sudah cukup, dan lewat itu
+// daftar cadangan yang dipakai supaya perkenalan tidak terasa menggantung.
+const batasLanjutanOnboarding = 25 * time.Second
+
+// OnboardingFollowUp — susun 5 pertanyaan lanjutan dari jawaban pengguna.
+//
+// Urutannya: cache → AI → daftar cadangan. Apa pun yang terjadi, balasannya
+// selalu berisi 5 pertanyaan yang layak ditampilkan.
+func (h *Handler) OnboardingFollowUp(c *fiber.Ctx) error {
+	if _, err := currentUserID(c); err != nil {
+		return err
+	}
+	var req models.OnboardingFollowUpRequest
+	_ = c.BodyParser(&req)
+
+	tgl, err := parseTanggalLahir(req.BirthDate)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	zodiac, _ := content.ZodiacForDate(tgl)
+
+	nama := strings.TrimSpace(req.Name)
+	if nama == "" {
+		nama = "pengguna"
+	}
+	jawaban := rapikanJawaban(req.Answers, 300)
+
+	// Pagar waktu: pembuatan pertanyaan tidak boleh menahan perkenalan.
+	ctx, batal := context.WithTimeout(c.Context(), batasLanjutanOnboarding)
+	defer batal()
+
+	kunci := "lanjutan:" + kunciJawaban(nama, zodiac.ID, jawaban)
+	cache := h.AI.Cache()
+	if cache != nil {
+		if teks, ok := cache.Get(ctx, kunci); ok {
+			if lima, ok := bacaPertanyaanLanjutan(teks); ok {
+				return c.JSON(fiber.Map{
+					"questions": lima,
+					"provider":  "cache",
+					"fallback":  false,
+				})
+			}
+		}
+	}
+
+	resp, _ := h.AI.Generate(ctx, ai.Request{
+		System: ai.PromptLanjutanOnboarding,
+		Messages: []ai.Message{{
+			Role:    ai.RoleUser,
+			Content: ai.LanjutanOnboardingPrompt(nama, zodiac, daftarJawaban(jawaban)),
+		}},
+		MaxTokens:   1200,
+		Temperature: 0.6,
+		JSON:        true,
+		Fallback:    "{}",
+	})
+
+	// Bila AI tidak tersedia atau hasilnya tidak lolos pemeriksaan, daftar
+	// cadangan yang dipakai — dan itu bukan kegagalan, hanya jalur lain.
+	if !resp.Fallback {
+		if lima, ok := bacaPertanyaanLanjutan(resp.Text); ok {
+			if cache != nil {
+				cache.Put(ctx, kunci, resp.Text)
+			}
+			return c.JSON(fiber.Map{
+				"questions": lima,
+				"provider":  resp.Provider,
+				"fallback":  false,
+			})
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"questions": pertanyaanLanjutanBawaan,
+		"provider":  "bawaan",
+		"fallback":  true,
+	})
+}
+
+// bacaPertanyaanLanjutan membaca keluaran AI menjadi tepat 5 pertanyaan yang
+// layak ditampilkan. Mengembalikan false bila hasilnya tidak bisa dipercaya —
+// pemanggil memakai daftar cadangan.
+//
+// Pemeriksaannya sengaja ketat. Pertanyaan yang cacat (tanpa pilihan, pilihan
+// kembar, teks nyaris kosong) lebih baik diganti cadangan daripada muncul di
+// tengah perkenalan pengguna baru.
+func bacaPertanyaanLanjutan(teks string) ([]pertanyaan, bool) {
+	mentah := cariJSONTerakhir(teks)
+	if mentah == "" {
+		mentah = extractJSON(teks)
+	}
+	if mentah == "" {
+		return nil, false
+	}
+
+	parsed := struct {
+		Questions []struct {
+			Text    string `json:"text"`
+			Hint    string `json:"hint"`
+			Options []struct {
+				Value string `json:"value"`
+				Label string `json:"label"`
+			} `json:"options"`
+		} `json:"questions"`
+	}{}
+	if err := json.Unmarshal([]byte(mentah), &parsed); err != nil {
+		return nil, false
+	}
+	if len(parsed.Questions) != len(pertanyaanLanjutanBawaan) {
+		return nil, false
+	}
+
+	out := make([]pertanyaan, 0, len(parsed.Questions))
+	for i, q := range parsed.Questions {
+		text := truncateRunes(strings.TrimSpace(q.Text), 160)
+		if len([]rune(text)) < 12 {
+			return nil, false
+		}
+		if len(q.Options) != 3 {
+			return nil, false
+		}
+
+		opsi := make([]pilihanJawaban, 0, 3)
+		terpakai := map[string]bool{}
+		for _, o := range q.Options {
+			label := truncateRunes(strings.TrimSpace(o.Label), 90)
+			if len([]rune(label)) < 3 || terpakai[label] {
+				return nil, false
+			}
+			terpakai[label] = true
+			// Nilai jawaban = labelnya sendiri. Jawaban soal lanjutan tidak
+			// dipetakan ke kode sifat seperti 10 soal baku, jadi menyimpan
+			// teksnya membuat jawaban itu terbaca manusia dan bisa langsung
+			// dipakai sebagai bahan analisis.
+			opsi = append(opsi, pilihanJawaban{Value: label, Label: label})
+		}
+
+		out = append(out, pertanyaan{
+			// Id selalu ditata ulang di sini (f1..f5) supaya klien tidak
+			// bergantung pada id buatan model.
+			ID:      fmt.Sprintf("f%d", i+1),
+			Text:    text,
+			Hint:    truncateRunes(strings.TrimSpace(q.Hint), 120),
+			Bebas:   true,
+			Options: opsi,
+		})
+	}
+	return out, true
+}
+
+// rapikanJawaban membersihkan jawaban yang datang dari klien: kunci dan nilai
+// dirapikan, nilai dipotong pada batas `maks` huruf, dan jawaban kosong
+// dibuang. Dipakai jalur pertanyaan lanjutan maupun analisis supaya keduanya
+// memperlakukan masukan dengan cara yang sama.
+func rapikanJawaban(daftar []models.OnboardingAnswer, maks int) map[string]string {
+	out := make(map[string]string, len(daftar))
+	for _, a := range daftar {
+		kunci := strings.TrimSpace(a.QuestionID)
+		nilai := strings.TrimSpace(a.Answer)
+		if kunci == "" || nilai == "" {
+			continue
+		}
+		if len([]rune(nilai)) > maks {
+			nilai = string([]rune(nilai)[:maks])
+		}
+		out[kunci] = nilai
+	}
+	return out
+}
+
 // parseTanggalLahir memeriksa format dan kewajaran tanggal lahir.
 func parseTanggalLahir(s string) (time.Time, error) {
 	s = strings.TrimSpace(s)
@@ -258,19 +500,8 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 	}
 	zodiac, _ := content.ZodiacForDate(tgl)
 
-	// 3) Jawaban 10 pertanyaan.
-	jawaban := map[string]string{}
-	for _, a := range req.Answers {
-		kunci := strings.TrimSpace(a.QuestionID)
-		nilai := strings.TrimSpace(a.Answer)
-		if kunci == "" || nilai == "" {
-			continue
-		}
-		if len([]rune(nilai)) > 300 {
-			nilai = string([]rune(nilai)[:300])
-		}
-		jawaban[kunci] = nilai
-	}
+	// 3) Jawaban 10 pertanyaan baku + 5 pertanyaan lanjutan (bila ada).
+	jawaban := rapikanJawaban(req.Answers, 300)
 	for _, q := range pertanyaanOnboarding {
 		if q.Optional {
 			continue // pertanyaan terbuka, boleh dikosongkan
@@ -344,6 +575,11 @@ func jawabanOnboarding(pertanyaan []pertanyaan, jawaban map[string]string) []map
 		if nilai := jawaban[q.ID]; nilai != "" {
 			daftar = append(daftar, map[string]string{"pertanyaan": q.ID, "jawaban": nilai})
 		}
+	}
+	// Jawaban soal lanjutan ikut disimpan supaya hasil perkenalan bisa
+	// ditampilkan ulang utuh — bukan hanya 10 jawaban bakunya.
+	for _, id := range jawabanTambahan(jawaban) {
+		daftar = append(daftar, map[string]string{"pertanyaan": id, "jawaban": jawaban[id]})
 	}
 	return daftar
 }
@@ -621,6 +857,11 @@ func pilihArketipe(id string) content.Archetype {
 }
 
 // daftarJawaban menyusun jawaban menjadi teks bernomor untuk prompt AI.
+//
+// Sepuluh jawaban baku ditulis lengkap dengan teks pertanyaannya; jawaban soal
+// lanjutan menyusul di bawahnya. Teks pertanyaan lanjutan tidak ikut ditulis
+// karena memang tidak disimpan di server — teks jawabannya sendiri sudah
+// membawa maknanya.
 func daftarJawaban(jawaban map[string]string) string {
 	var b strings.Builder
 	for i, q := range pertanyaanOnboarding {
@@ -637,7 +878,33 @@ func daftarJawaban(jawaban map[string]string) string {
 		}
 		fmt.Fprintf(&b, "%d. %s\n   Jawaban: %s\n", i+1, q.Text, label)
 	}
+
+	if lanjutan := jawabanTambahan(jawaban); len(lanjutan) > 0 {
+		b.WriteString("\nJawaban pertanyaan lanjutan (digali khusus dari jawaban di atas):\n")
+		for _, id := range lanjutan {
+			fmt.Fprintf(&b, "- %s\n", jawaban[id])
+		}
+	}
 	return b.String()
+}
+
+// jawabanTambahan mengembalikan id jawaban yang BUKAN bagian dari 10 pertanyaan
+// baku — yaitu jawaban soal lanjutan — dalam urutan tetap supaya hasilnya bisa
+// diuji dan kunci cache-nya tidak berubah-ubah.
+func jawabanTambahan(jawaban map[string]string) []string {
+	baku := make(map[string]bool, len(pertanyaanOnboarding))
+	for _, q := range pertanyaanOnboarding {
+		baku[q.ID] = true
+	}
+	out := make([]string, 0, 5)
+	for id, nilai := range jawaban {
+		if baku[id] || strings.TrimSpace(nilai) == "" {
+			continue
+		}
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func kunciJawaban(nama, zodiacID string, jawaban map[string]string) string {
@@ -647,6 +914,12 @@ func kunciJawaban(nama, zodiacID string, jawaban map[string]string) string {
 	for _, q := range pertanyaanOnboarding {
 		h.Write([]byte(q.ID))
 		h.Write([]byte(jawaban[q.ID]))
+	}
+	// Jawaban soal lanjutan ikut masuk kunci: dua pengguna dengan 10 jawaban
+	// yang sama persis tetapi soal lanjutan berbeda tidak boleh berbagi cache.
+	for _, id := range jawabanTambahan(jawaban) {
+		h.Write([]byte(id))
+		h.Write([]byte(jawaban[id]))
 	}
 	return hex.EncodeToString(h.Sum(nil))[:24]
 }

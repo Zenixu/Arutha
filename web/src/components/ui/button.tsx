@@ -9,10 +9,10 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-aurum text-void font-semibold hover:bg-aurum2",
+    "bg-arcana text-white font-semibold hover:bg-arcana2",
   outline: "border border-line bg-surface2/60 text-white hover:border-arcana/60 hover:bg-surface2",
   ghost: "text-mist hover:bg-white/5 hover:text-white",
-  danger: "border border-raga/40 text-raga hover:bg-raga/10",
+  danger: "border border-bahaya/40 text-bahaya hover:bg-bahaya/10",
 };
 
 const SIZES: Record<Size, string> = {

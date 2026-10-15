@@ -34,7 +34,7 @@ export function Term({
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClick={() => setOpen((v) => !v)}
-        className="cursor-help border-b border-dotted border-aurum/60 text-inherit"
+        className="cursor-help border-b border-dotted border-arcana/60 text-inherit"
       >
         {children ?? entry.term}
       </button>
@@ -44,7 +44,7 @@ export function Term({
           role="tooltip"
           className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-xl border border-line bg-surface2 p-3 text-left text-xs leading-relaxed text-mist shadow-2xl"
         >
-          <span className="mb-1 block font-semibold text-aurum">
+          <span className="mb-1 block font-semibold text-arcana">
             {entry.term} · {entry.label}
           </span>
           {entry.desc}

@@ -30,13 +30,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         className={cn(
           "h-11 w-full rounded-xl border bg-void2/70 px-3.5 text-sm text-white placeholder:text-mist",
           "transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30",
-          error ? "border-raga/60" : "border-line",
+          error ? "border-bahaya/60" : "border-line",
           className,
         )}
         {...props}
       />
       {error ? (
-        <p id={`${inputId}-error`} className="text-xs text-raga">
+        <p id={`${inputId}-error`} className="text-xs text-bahaya">
           {error}
         </p>
       ) : hint ? (

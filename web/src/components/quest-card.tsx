@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, QUEST_TYPES, type Quest } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DIMENSION_HEX } from "./dimension-radar";
 import { DIMENSION_TONE } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -40,6 +41,7 @@ export function QuestCard({
   onReport,
   completing = false,
   tour,
+  variant = "card",
 }: {
   quest: Quest;
   /** Mengirim bukti penyelesaian. Panel bukti hanya menutup bila janji ini tidak gagal. */
@@ -49,6 +51,12 @@ export function QuestCard({
   completing?: boolean;
   /** Nama jangkar tutorial, bila kartu ini yang disorot saat perkenalan halaman. */
   tour?: string;
+  /**
+   * `card` — kartu penuh, dipakai halaman Misi yang menampilkannya berjajar.
+   * `row`  — satu baris ramping, dipakai dashboard supaya misi tidak menjadi
+   *          dinding kartu yang seragam (lihat aturan tata letak PRD §16.1).
+   */
+  variant?: "card" | "row";
 }) {
   // Panel catatan dipakai untuk dua hal: menyelesaikan misi dan mengirim
   // laporan harian. `mode` menentukan mana yang sedang terbuka.
@@ -143,15 +151,95 @@ export function QuestCard({
     }
   }
 
+  // Satu aksi utama sesuai keadaan misi, dipakai bersama oleh bentuk kartu dan
+  // bentuk baris supaya aturannya tidak mungkin berbeda di antara keduanya.
+  // Untuk misi berkala, laporan harian adalah langkah pertama — jadi tombol
+  // laporannya yang menjadi aksi utama, dan penyelesaian misi menyusul setelah
+  // laporannya cukup (aturannya ditegakkan server: penyelesaian dijawab 422
+  // bila belum). Kemajuannya sudah terbaca di baris keterangan (mis. "laporan
+  // 0/3 hari"), jadi tidak perlu kalimat penjelas tambahan.
+  const aksi = (
+    <>
+      {punyaLaporan && !laporanCukup && onReport ? (
+        <Button size="sm" onClick={() => setMode("report")}>
+          <ClipboardCheck className="h-4 w-4" />
+          Laporan hari ini
+        </Button>
+      ) : null}
+
+      {punyaLaporan && laporanCukup && onReport && !quest.lapor_hari_ini ? (
+        <Button size="sm" variant="ghost" onClick={() => setMode("report")}>
+          <ClipboardCheck className="h-4 w-4" />
+          Kirim laporan hari ini
+        </Button>
+      ) : null}
+
+      {!punyaLaporan || laporanCukup ? (
+        onComplete ? (
+          <Button size="sm" onClick={() => setMode("complete")} disabled={completing}>
+            <Sparkles className="h-4 w-4" />
+            Kerjakan &amp; kirim bukti
+          </Button>
+        ) : null
+      ) : null}
+    </>
+  );
+
   return (
     <>
+      {variant === "row" ? (
+        /* Bentuk baris: dipakai dashboard. Di layar sempit ia menjadi tiga
+           kolom — batang dimensi, isi, hadiah — dengan aksi turun ke baris
+           kedua supaya tidak berdesakan. */
+        <li
+          data-tour={tour}
+          className="group grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 border-b border-line px-0.5 py-3.5 transition hover:bg-[linear-gradient(90deg,rgba(242,200,91,.05),transparent_60%)] sm:flex sm:items-center sm:gap-3.5"
+        >
+          <span
+            aria-hidden
+            className="row-span-2 min-h-[26px] w-[3px] self-stretch rounded-[2px] opacity-65 transition group-hover:opacity-100 sm:row-auto sm:h-7 sm:min-h-0 sm:self-center"
+            style={{
+              backgroundColor: quest.dimension
+                ? DIMENSION_HEX[quest.dimension]
+                : "var(--color-line)",
+            }}
+          />
+
+          <div className="col-start-2 min-w-0 sm:flex-1">
+            <p className="text-[13.5px] leading-snug font-medium text-white">{quest.title}</p>
+            <p className="mt-0.5 truncate text-[11px] text-mist">
+              <em
+                className={cn(
+                  "font-semibold tracking-[.06em] not-italic",
+                  quest.dimension ? DIMENSION_TONE[quest.dimension].text : "text-mist",
+                )}
+              >
+                {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "UMUM"}
+              </em>
+              {" · "}
+              {jenis}
+              {punyaLaporan ? ` · laporan ${quest.jumlah_laporan}/${quest.min_laporan} hari` : ""}
+              {quest.lapor_hari_ini ? <span className="text-karma"> · terkirim hari ini</span> : null}
+              {quest.description ? ` · ${quest.description}` : ""}
+            </p>
+          </div>
+
+          <span className="col-start-3 shrink-0 text-[11.5px] text-mist sm:min-w-[58px] sm:text-right">
+            <b className="font-medium text-white">+{quest.xp_reward}</b> XP
+          </span>
+
+          <div className="col-start-2 col-end-4 row-start-2 flex items-center gap-3 justify-self-end sm:col-auto sm:row-auto sm:justify-self-auto">
+            {aksi}
+          </div>
+        </li>
+      ) : (
       <article className="panel-soft anim-rise flex flex-col p-4" data-tour={tour}>
         {/* XP diletakkan menempel pada judul, bukan didorong ke ujung kanan
             kartu: dengan begitu tidak ada jarak kosong lebar antara judul
             pendek dan lencana XP-nya. */}
         <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-snug font-semibold text-white">
           <span className="min-w-0">{quest.title}</span>
-          <span className="shrink-0 rounded-md bg-aurum/10 px-1.5 py-0.5 text-[11px] font-bold text-aurum">
+          <span className="shrink-0 rounded-md bg-arcana/10 px-1.5 py-0.5 text-[11px] font-bold text-arcana">
             +{quest.xp_reward} XP
           </span>
         </h3>
@@ -207,35 +295,9 @@ export function QuestCard({
             (aturannya ditegakkan server: penyelesaian dijawab 422 bila belum).
             Kemajuannya sudah terbaca di baris keterangan (mis. "Laporan 0/3
             hari"), jadi tidak perlu kalimat penjelas tambahan di sini. */}
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          {punyaLaporan && !laporanCukup && onReport ? (
-            <Button size="sm" onClick={() => setMode("report")}>
-              <ClipboardCheck className="h-4 w-4" />
-              Laporan hari ini
-            </Button>
-          ) : null}
-
-          {punyaLaporan && laporanCukup && onReport && !quest.lapor_hari_ini ? (
-            <Button size="sm" variant="ghost" onClick={() => setMode("report")}>
-              <ClipboardCheck className="h-4 w-4" />
-              Kirim laporan hari ini
-            </Button>
-          ) : null}
-
-          {!punyaLaporan || laporanCukup ? (
-            onComplete ? (
-              <Button
-                size="sm"
-                onClick={() => setMode("complete")}
-                disabled={completing}
-              >
-                <Sparkles className="h-4 w-4" />
-                Kerjakan &amp; kirim bukti
-              </Button>
-            ) : null
-          ) : null}
-        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">{aksi}</div>
       </article>
+      )}
 
       {/* Panel bukti — muncul hanya untuk misi yang sedang dikerjakan.
           Sengaja tanpa pustaka animasi: panelnya cukup memudar naik sekali saat

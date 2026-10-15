@@ -1,11 +1,19 @@
 import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type Dimension } from "@/lib/types";
 
+/**
+ * Warna dimensi dibaca dari token tema, bukan disalin sebagai hex.
+ *
+ * Sebelumnya di sini ada hex sendiri, dan HARTA sempat tertinggal di `#fbbf24`
+ * (kuning) sementara `globals.css` memakai `#a3e635` (hijau limau) — satu
+ * dimensi dengan dua warna berbeda di halaman yang sama. Membacanya dari token
+ * membuat kejadian itu tidak mungkin terulang.
+ */
 export const DIMENSION_HEX: Record<Dimension, string> = {
-  jiwa: "#a78bfa",
-  raga: "#fb7185",
-  harta: "#fbbf24",
-  ilmu: "#38bdf8",
-  karma: "#34d399",
+  jiwa: "var(--color-jiwa)",
+  raga: "var(--color-raga)",
+  harta: "var(--color-harta)",
+  ilmu: "var(--color-ilmu)",
+  karma: "var(--color-karma)",
 };
 
 /**
@@ -49,15 +57,20 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
       aria-label="Radar lima dimensi karakter"
     >
       {[0.25, 0.5, 0.75, 1].map((ratio) => (
-        <polygon key={ratio} points={ring(ratio)} fill="none" stroke="#2e2856" strokeWidth={1} />
+        <polygon key={ratio} points={ring(ratio)} fill="none" stroke="var(--color-line)" strokeWidth={1} />
       ))}
 
       {DIMENSIONS.map((d, i) => {
         const [x, y] = point(i, 1);
-        return <line key={d} x1={CX} y1={CY} x2={x} y2={y} stroke="#2e2856" strokeWidth={1} />;
+        return <line key={d} x1={CX} y1={CY} x2={x} y2={y} stroke="var(--color-line)" strokeWidth={1} />;
       })}
 
-      <polygon points={valuePoints} fill="rgba(139,92,246,0.32)" stroke="#8b5cf6" strokeWidth={2} />
+      <polygon
+        points={valuePoints}
+        fill="rgba(139,92,246,0.32)"
+        stroke="var(--color-arcana)"
+        strokeWidth={2}
+      />
 
       {DIMENSIONS.map((d, i) => {
         const [x, y] = point(i, Math.min(100, Math.max(0, stats[d])) / 100);

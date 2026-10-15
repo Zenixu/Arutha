@@ -115,7 +115,7 @@ export function SettingsForm() {
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-void2/50 px-3.5 py-2.5">
           <span className="text-xs text-mist">Sisa jatah minggu ini</span>
           <span
-            className={`ml-auto text-sm font-bold ${jatahNamaHabis ? "text-rose-300" : "text-aurum"}`}
+            className={`ml-auto text-sm font-bold ${jatahNamaHabis ? "text-rose-300" : "text-arcana"}`}
           >
             {sisaGantiNama} dari {kuotaNama?.maks ?? 3}
           </span>

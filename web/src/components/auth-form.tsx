@@ -195,7 +195,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {formError ? (
           <p
             role="alert"
-            className="rounded-xl border border-raga/40 bg-raga/10 px-3.5 py-2.5 text-sm text-raga"
+            className="rounded-xl border border-bahaya/40 bg-bahaya/10 px-3.5 py-2.5 text-sm text-bahaya"
           >
             {formError}
           </p>
@@ -234,14 +234,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {mode === "login" ? (
           <>
             Belum punya akun?{" "}
-            <Link href="/register" className="font-semibold text-aurum hover:underline">
+            <Link href="/register" className="font-semibold text-arcana hover:underline">
               Daftar sekarang
             </Link>
           </>
         ) : (
           <>
             Sudah punya akun?{" "}
-            <Link href="/login" className="font-semibold text-aurum hover:underline">
+            <Link href="/login" className="font-semibold text-arcana hover:underline">
               Masuk di sini
             </Link>
           </>

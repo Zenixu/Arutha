@@ -80,6 +80,7 @@ func main() {
 	api.Get("/uploads/:file", h.AmbilGambar)
 	api.Post("/auth/logout", h.Logout)
 	api.Post("/onboarding/questions", h.OnboardingQuestions)
+	api.Post("/onboarding/follow-up", h.OnboardingFollowUp)
 	api.Post("/onboarding/analyze", h.OnboardingAnalyze)
 	api.Get("/quests", h.ListQuests)
 	api.Post("/quests/:id/complete", h.CompleteQuest)
@@ -103,6 +104,15 @@ func main() {
 	api.Get("/ai/history", h.ChatHistory)
 	api.Post("/ai/mental-check", h.MentalCheck)
 	api.Get("/ai/status", h.AIStatus)
+
+	// Bakat (gacha). `GET /talents` mengirim keadaan lengkapnya; tiga sisanya
+	// mengubahnya. Pemilihan bakat tidak memakai badan permintaan: server yang
+	// menentukan undian mana yang sedang menunggu keputusan, jadi klien tidak
+	// bisa menunjuk undian milik orang lain.
+	api.Get("/talents", h.DaftarBakat)
+	api.Post("/talents/roll", h.UndiBakat)
+	api.Post("/talents/select", h.PilihBakat)
+	api.Post("/talents/discard", h.BuangBakat)
 
 	// Jalankan server
 	go func() {

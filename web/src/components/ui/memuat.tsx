@@ -13,7 +13,7 @@ export function Memuat({ label = "Menyiapkan…" }: { label?: string }) {
       <motion.span
         animate={{ rotate: 360 }}
         transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-        className="text-aurum"
+        className="text-arcana"
       >
         <Loader2 className="h-5 w-5" />
       </motion.span>

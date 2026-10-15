@@ -28,7 +28,7 @@ export function PanelHeader({
   return (
     <header className="mb-4 flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        {icon ? <span className="mt-0.5 text-aurum">{icon}</span> : null}
+        {icon ? <span className="mt-0.5 text-arcana">{icon}</span> : null}
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-white sm:text-lg">{title}</h2>
           {desc ? <p className="mt-0.5 text-sm text-mist">{desc}</p> : null}

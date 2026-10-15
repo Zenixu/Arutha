@@ -12,6 +12,7 @@ import type {
   Quest,
   QuestType,
   StatHistoryEntry,
+  TalentState,
   TarotHariIni,
 } from "./types";
 
@@ -160,6 +161,22 @@ export async function fetchAdminRingkasan(): Promise<AdminDashboard | null> {
 export async function fetchCodex(): Promise<Codex | null> {
   try {
     return await goGet<Codex>("/codex", null);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keadaan undian bakat pengguna. `null` bila belum masuk.
+ *
+ * Diambil di server supaya halaman bakat langsung terisi saat dikirim — tanpa
+ * layar tunggu di peramban.
+ */
+export async function fetchTalents(): Promise<TalentState | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await goGet<TalentState>("/talents", token);
   } catch {
     return null;
   }

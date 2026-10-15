@@ -22,7 +22,7 @@ function Menyiapkan() {
         >
           A
           <motion.span
-            className="absolute -inset-2 rounded-[28px] border border-aurum/40"
+            className="absolute -inset-2 rounded-[28px] border border-arcana/40"
             animate={{ opacity: [0.15, 0.7, 0.15], scale: [1, 1.06, 1] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -37,7 +37,7 @@ function Menyiapkan() {
           {[0, 1, 2].map((i) => (
             <motion.span
               key={i}
-              className="h-1.5 w-1.5 rounded-full bg-aurum"
+              className="h-1.5 w-1.5 rounded-full bg-arcana"
               animate={{ opacity: [0.25, 1, 0.25], y: [0, -4, 0] }}
               transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
             />

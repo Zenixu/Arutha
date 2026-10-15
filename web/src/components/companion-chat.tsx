@@ -51,7 +51,7 @@ function TitikMengetik() {
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          className="h-1.5 w-1.5 rounded-full bg-aurum"
+          className="h-1.5 w-1.5 rounded-full bg-arcana"
           animate={{ opacity: [0.25, 1, 0.25], y: [0, -3, 0] }}
           transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
         />
@@ -166,7 +166,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
                   key={s}
                   type="button"
                   onClick={() => kirim(s)}
-                  className="rounded-full border border-line bg-surface2/60 px-3 py-1.5 text-xs text-mist transition hover:border-aurum/50 hover:text-white"
+                  className="rounded-full border border-line bg-surface2/60 px-3 py-1.5 text-xs text-mist transition hover:border-arcana/50 hover:text-white"
                 >
                   {s}
                 </button>
@@ -188,7 +188,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
                 className={cn("flex gap-2.5", pengguna ? "justify-end" : "justify-start")}
               >
                 {!pengguna ? (
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-arcana/25 text-aurum">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-arcana/25 text-arcana">
                     <Sparkles className="h-3.5 w-3.5" />
                   </span>
                 ) : null}
@@ -198,7 +198,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
                     className={cn(
                       "whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
                       pengguna
-                        ? "bg-aurum font-medium text-void"
+                        ? "bg-arcana font-medium text-white"
                         : "border border-line bg-surface2/70 text-white",
                     )}
                   >
@@ -218,7 +218,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
 
         {chat.isPending ? (
           <div className="flex items-center gap-2.5">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-arcana/25 text-aurum">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-arcana/25 text-arcana">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
             <span className="rounded-2xl border border-line bg-surface2/70 px-3.5 py-3">

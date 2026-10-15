@@ -68,7 +68,7 @@ function Baris({
       className={cn(
         "flex items-center gap-3 rounded-xl border px-3 py-2.5",
         entry.saya
-          ? "border-aurum/55 bg-aurum/10 shadow-[0_0_0_1px_rgba(242,200,91,0.25)]"
+          ? "border-arcana/55 bg-arcana/10"
           : juara
             ? "border-arcana/35 bg-arcana/8"
             : "border-line bg-surface2/40",
@@ -92,7 +92,7 @@ function Baris({
         <p className="flex items-center gap-2 text-sm font-semibold text-white">
           <span className="truncate">{entry.nama || entry.username}</span>
           {entry.saya ? (
-            <span className="shrink-0 rounded-md bg-aurum/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-aurum">
+            <span className="shrink-0 rounded-md bg-arcana/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-arcana">
               KAMU
             </span>
           ) : null}
@@ -158,6 +158,12 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
   const warna = LEADERBOARD_CATEGORY_TONE[kategori];
   const saya = data.saya ?? baris.find((b) => b.saya) ?? null;
   const sayaAdaDiDaftar = baris.some((b) => b.saya);
+
+  // Jarak ke orang tepat di atasmu. Hanya bisa dihitung kalau kamu memang
+  // muncul di daftar yang sedang tampil — kalau tidak, tidak ada pembanding.
+  const indeksSaya = baris.findIndex((b) => b.saya);
+  const diAtas = indeksSaya > 0 ? baris[indeksSaya - 1] : null;
+  const selisih = diAtas && saya ? diAtas.nilai - saya.nilai : 0;
 
   return (
     <div className="space-y-4">
@@ -226,15 +232,20 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
         </div>
       </div>
 
-      {/* Ringkasan posisi sendiri — selalu terlihat tanpa perlu menggulir. */}
+      {/* Ringkasan posisi sendiri — selalu terlihat tanpa perlu menggulir.
+          Tanpa `panel-glow`: di halaman ini hanya panel ini yang bercahaya, dan
+          cahaya ungu di tengah daftar justru membuat angkanya kalah dari
+          bingkainya. Ikon pialanya pun tidak lagi emas — emas di aplikasi ini
+          hanya untuk lambang merek dan medali juara 1, sedangkan ini sekadar
+          penanda "posisimu". */}
       <section
-        className="panel panel-glow p-4 sm:p-5"
+        className="panel p-4 sm:p-5"
         aria-label="Posisimu di papan peringkat"
         data-tour="peringkat-saya"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-aurum text-void">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-arcana">
               <Trophy className="h-5 w-5" />
             </span>
             <div>
@@ -257,6 +268,19 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
             {data.total_peserta} peserta
           </span>
         </div>
+
+        {/* Satu baris yang menjawab "berapa lagi?" — jarak ke orang tepat di
+            atasmu jauh lebih berguna daripada kalimat penyemangat. Hanya
+            muncul kalau kamu memang ada di daftar yang sedang tampil dan bukan
+            yang teratas. */}
+        {diAtas && selisih > 0 ? (
+          <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-mist">
+            <span className="font-medium text-white">
+              {formatNumber(selisih)} {LEADERBOARD_VALUE_LABEL[kategori]}
+            </span>{" "}
+            lagi untuk menyalip {diAtas.nama || diAtas.username}.
+          </p>
+        ) : null}
       </section>
 
       {baris.length === 0 ? (
@@ -310,7 +334,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
 
           {isPlaceholderData ? (
             <p className="mt-3 flex items-center justify-center gap-2 text-xs text-mist">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-aurum" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-arcana" />
               Memuat kategori {aktif?.label ?? kategori}…
             </p>
           ) : null}

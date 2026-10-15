@@ -148,6 +148,21 @@ export interface OnboardingQuestions {
   questions: OnboardingQuestion[];
 }
 
+/**
+ * Hasil langkah lanjutan: 5 pertanyaan yang dibuat AI dari jawaban sebelumnya.
+ *
+ * Id pertanyaannya selalu `f1`–`f5`, jadi bisa dikenali tanpa penanda tambahan.
+ * Balasannya SELALU berisi 5 pertanyaan — bila AI tidak tersedia, server
+ * memakai daftar cadangannya sendiri.
+ */
+export interface OnboardingFollowUp {
+  questions: OnboardingQuestion[];
+  /** Penyedia AI yang menjawab, atau `bawaan`/`cache`. */
+  provider: string;
+  /** `true` = AI tidak tersedia dan daftar cadangan yang dipakai. */
+  fallback: boolean;
+}
+
 /** Hasil akhir perkenalan: arketipe, rasi bintang, dan lima dimensi awal. */
 export interface OnboardingResult {
   user: User;
@@ -398,7 +413,7 @@ export const LEADERBOARD_CATEGORY_TONE: Record<
   LeaderboardCategory,
   { tab: string; teks: string; titik: string }
 > = {
-  level: { tab: "border-aurum/60 bg-aurum/15 text-white", teks: "text-aurum", titik: "bg-aurum" },
+  level: { tab: "border-arcana/60 bg-arcana/15 text-white", teks: "text-arcana", titik: "bg-arcana" },
   jiwa: { tab: "border-jiwa/60 bg-jiwa/15 text-white", teks: "text-jiwa", titik: "bg-jiwa" },
   raga: { tab: "border-raga/60 bg-raga/15 text-white", teks: "text-raga", titik: "bg-raga" },
   harta: { tab: "border-harta/60 bg-harta/15 text-white", teks: "text-harta", titik: "bg-harta" },
@@ -505,10 +520,55 @@ export interface Talent {
   name: string;
   desc: string;
   rarity: string;
-  xpBoost: {
+  /**
+   * Bonus XP. Sebuah bakat memberi SALAH SATU dari `xpBoost` / `statBoost`,
+   * tidak keduanya — karena itu keduanya opsional.
+   */
+  xpBoost?: {
     condition: string;
     value: number;
   };
+  /** Bonus laju satu dimensi (JIWA/RAGA/HARTA/ILMU/KARMA). */
+  statBoost?: {
+    stat: string;
+    value: number;
+  };
+}
+
+/** Peluang satu tingkat kelangkaan pada undian bakat. */
+export interface TalentOdds {
+  rarity: string;
+  persen: number;
+  /** Berapa bakat yang ada di tingkat ini. */
+  jumlah: number;
+}
+
+/** Keadaan undian bakat seorang pengguna. */
+export interface TalentState {
+  jatah: {
+    /** Roll yang didapat setiap naik level. */
+    per_level: number;
+    total: number;
+    terpakai: number;
+    sisa: number;
+  };
+  /** Sesi yang sedang berjalan; null bila tidak ada sisa. */
+  sesi: {
+    level: number;
+    /** Roll berikutnya kalau mengundi. */
+    urutan: number;
+    /** Sisa roll pada level ini. */
+    sisa: number;
+    /** Posisi kandidat yang sedang menunggu; 0 bila tidak ada. */
+    urutan_kandidat: number;
+  } | null;
+  /** Kandidat yang menunggu keputusan; null bila belum ada undian. */
+  kandidat: Talent | null;
+  /** Bakat yang sudah dimiliki, terurut dari yang paling langka. */
+  dimiliki: Talent[];
+  /** Bakat yang dibuang pada sesi ini — tidak muncul lagi sampai sesi selesai. */
+  dibuang: string[];
+  bobot: TalentOdds[];
 }
 
 /** Satu kartu penjelasan di Codex (dimensi, aturan, benda mistis, pencapaian). */

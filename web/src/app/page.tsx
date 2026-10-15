@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { Brain, Flame, LineChart, Sparkles, Swords, Trophy, Wand2 } from "lucide-react";
+import {
+  ArrowRight,
+  Brain,
+  ChevronRight,
+  Flame,
+  LineChart,
+  Sparkles,
+  Swords,
+  Trophy,
+  Wand2,
+} from "lucide-react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
 import { ArahkanKeDashboard } from "@/components/native-gate";
 import { SiteFooter } from "@/components/site-footer";
@@ -44,19 +54,43 @@ const LANGKAH = [
   {
     title: "Kenali dirimu",
     desc: "Jawab beberapa pertanyaan singkat untuk memetakan kondisi awalmu.",
+    tag: "Tahap inisiasi",
   },
   {
     title: "Kerjakan misi",
     desc: "Setiap hari ada misi kecil yang bisa langsung kamu kerjakan.",
+    tag: "Rutin harian",
   },
   {
     title: "Lihat kemajuan",
     desc: "Nilai lima dimensimu naik, level bertambah, kebiasaan terbentuk.",
+    tag: "Kemajuan nyata",
   },
 ];
 
 /** Angka contoh untuk kartu ilustrasi di beranda — bukan data pengguna. */
 const CONTOH_NILAI = [72, 64, 48, 81, 59];
+
+/** Kepala bagian: label kecil, judul, lalu satu kalimat penjelas. */
+function JudulSeksi({
+  label,
+  judul,
+  keterangan,
+}: {
+  label: string;
+  judul: string;
+  keterangan: string;
+}) {
+  return (
+    <div className="mb-8">
+      <span className="mb-2 block text-[11px] font-semibold tracking-wider text-arcana uppercase">
+        {label}
+      </span>
+      <h2 className="text-2xl font-bold text-white sm:text-3xl">{judul}</h2>
+      <p className="mt-2 max-w-xl text-mist">{keterangan}</p>
+    </div>
+  );
+}
 
 export default async function LandingPage() {
   // Di Android tidak ada render server: halaman ini selalu tampil sebagai
@@ -65,29 +99,43 @@ export default async function LandingPage() {
   const me = NATIVE ? null : await fetchMe();
 
   return (
-    <div className="aurora min-h-dvh">
+    // Kanvas rata satu warna — tanpa cahaya latar, tanpa gradien. Seluruh
+    // halaman dibagi oleh garis rambut 1 px, bukan oleh kotak berwarna.
+    <div className="relative isolate min-h-dvh bg-void">
+      {/* Cahaya latar yang bergerak pelan — satu lapisan tetap di belakang isi. */}
+      <div aria-hidden className="aurora-hidup pointer-events-none fixed inset-0 -z-10" />
+
       {NATIVE ? <ArahkanKeDashboard /> : null}
 
-      <header className="sticky top-0 z-40 border-b border-line/60 bg-void/70 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-line bg-void">
+        <div className="mx-auto flex h-14 w-full max-w-[1216px] items-center justify-between px-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
             <span
               aria-hidden
-              className="grid h-9 w-9 place-items-center rounded-xl bg-aurum text-base font-black text-void"
+              className="grid h-6 w-6 place-items-center rounded-sm bg-aurum text-[11px] font-black text-void"
             >
               A
             </span>
             <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
           </Link>
 
-          <nav aria-label="Bagian halaman" className="hidden items-center gap-6 text-sm text-mist md:flex">
-            <a href="#dimensi" className="transition hover:text-white">
+          <nav aria-label="Bagian halaman" className="hidden items-center gap-6 md:flex">
+            <a
+              href="#dimensi"
+              className="text-sm text-mist transition hover:text-white"
+            >
               Lima Dimensi
             </a>
-            <a href="#fitur" className="transition hover:text-white">
+            <a
+              href="#fitur"
+              className="text-sm text-mist transition hover:text-white"
+            >
               Fitur
             </a>
-            <a href="#cara" className="transition hover:text-white">
+            <a
+              href="#cara"
+              className="text-sm text-mist transition hover:text-white"
+            >
               Cara Kerja
             </a>
           </nav>
@@ -96,23 +144,25 @@ export default async function LandingPage() {
             {me ? (
               <Link
                 href="/dashboard"
-                className="rounded-xl bg-aurum px-4 py-2 text-sm font-semibold text-void"
+                className="inline-flex items-center gap-1.5 rounded bg-arcana px-4 py-2 text-sm font-semibold text-white transition hover:bg-arcana2"
               >
                 Buka Dashboard
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="rounded-xl px-3.5 py-2 text-sm font-medium text-mist transition hover:text-white"
+                  className="rounded px-3.5 py-2 text-sm font-medium text-mist transition hover:text-white"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-xl bg-aurum px-4 py-2 text-sm font-semibold text-void"
+                  className="inline-flex items-center gap-1.5 rounded bg-arcana px-4 py-2 text-sm font-semibold text-white transition hover:bg-arcana2"
                 >
                   Mulai gratis
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               </>
             )}
@@ -120,21 +170,15 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main className="mx-auto w-full max-w-[1216px] px-4 sm:px-8">
         {/* ── Pembuka ──────────────────────────────────────────── */}
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-16">
-          <div className="anim-rise">
+        <section className="grid grid-cols-1 items-center gap-10 border-b border-line py-14 lg:grid-cols-12 lg:gap-12 lg:py-24">
+          <div className="anim-rise lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-arcana/40 bg-arcana/10 px-3 py-1 text-xs font-semibold text-arcana">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Pengembangan diri, dikemas sebagai game
             </span>
 
-            {/*
-              Judul utama: satu warna (putih) — tanpa potongan kata berwarna
-              lain. Ukurannya sengaja tidak terlalu besar supaya kalimatnya
-              masih nyaman dibaca baris demi baris, dan pemenggalannya
-              diserahkan ke `text-balance` agar kedua baris seimbang.
-            */}
             <h1 className="font-tagline mt-5 text-[22px] leading-[1.25] text-balance text-white sm:text-[30px] xl:text-4xl">
               Ubah hidup nyata menjadi sebuah permainan.
             </h1>
@@ -144,16 +188,17 @@ export default async function LandingPage() {
               lihat lima dimensi kehidupanmu tumbuh, dan biarkan AI mendampingi langkahmu.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href={me ? "/dashboard" : "/register"}
-                className="rounded-xl bg-aurum px-6 py-3 text-sm font-semibold text-void transition hover:bg-aurum2"
+                className="inline-flex items-center gap-2 rounded bg-arcana px-6 py-3 text-sm font-semibold text-white transition hover:bg-arcana2"
               >
                 {me ? "Lanjutkan perjalanan" : "Mulai gratis sekarang"}
+                <ChevronRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link
                 href="#fitur"
-                className="rounded-xl border border-line bg-surface2/60 px-6 py-3 text-sm font-medium text-white transition hover:bg-surface2"
+                className="rounded border border-line bg-surface2/60 px-6 py-3 text-sm font-medium text-white transition hover:bg-surface2"
               >
                 Lihat fiturnya
               </Link>
@@ -165,30 +210,28 @@ export default async function LandingPage() {
           </div>
 
           {/* Kartu ilustrasi — satu-satunya kotak berbingkai di bagian atas */}
-          <div className="anim-rise" style={{ animationDelay: "120ms" }}>
-            <div className="panel panel-glow p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-arcana text-base font-black text-white"
-                  >
-                    7
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] uppercase tracking-wider text-mist">Level</p>
-                    <p className="truncate text-sm font-semibold text-white">Penjelajah Muda</p>
-                  </div>
+          <div className="anim-rise lg:col-span-5" style={{ animationDelay: "120ms" }}>
+            <div className="rounded border border-line bg-surface p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
+                <div className="min-w-0">
+                  <span className="text-[11px] tracking-wider text-mist uppercase">Identitas agen</span>
+                  <span className="block truncate text-sm font-semibold text-white">Penjelajah Muda</span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 py-1 text-xs font-semibold text-streak">
-                  <Flame className="h-3.5 w-3.5" aria-hidden /> 12
-                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full border border-arcana/40 bg-arcana/10 px-2.5 py-1 text-xs font-semibold text-arcana">
+                    Level 7
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 py-1 text-xs font-semibold text-streak">
+                    <Flame className="h-3.5 w-3.5" aria-hidden />
+                    12
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className="space-y-3.5 py-4">
                 {DIMENSIONS.map((dimension, index) => (
-                  <div key={dimension} className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
+                  <div key={dimension}>
+                    <div className="mb-1.5 flex justify-between text-xs">
                       <span className="font-semibold" style={{ color: DIMENSION_HEX[dimension] }}>
                         {DIMENSION_LABEL[dimension]}
                       </span>
@@ -208,8 +251,10 @@ export default async function LandingPage() {
               </div>
 
               {/* Pemisah garis tipis, bukan kartu di dalam kartu */}
-              <div className="mt-5 border-t border-line/60 pt-4">
-                <p className="text-xs font-semibold text-aurum">Misi hari ini</p>
+              <div className="my-1 border-t border-line" />
+
+              <div className="pt-3">
+                <p className="text-xs font-semibold text-arcana">Misi hari ini</p>
                 <p className="mt-1 text-sm font-medium text-white">Jalan cepat 20 menit</p>
                 <p className="mt-0.5 text-xs text-mist">Hadiah +50 XP · menaikkan RAGA</p>
               </div>
@@ -222,71 +267,77 @@ export default async function LandingPage() {
         </section>
 
         {/* ── Lima dimensi ─────────────────────────────────────── */}
-        <section
-          id="dimensi"
-          className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6 lg:py-14"
-        >
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">Lima dimensi kehidupan</h2>
-          <p className="mt-2 max-w-2xl text-mist">
-            Hidup yang baik itu seimbang. Arutha mengukur lima aspek penting dalam hidupmu — semuanya
-            dalam satu tampilan.
-          </p>
+        <section id="dimensi" className="scroll-mt-20 border-b border-line py-14 lg:py-20">
+          <JudulSeksi
+            label="Peta kemajuan"
+            judul="Lima dimensi kehidupan"
+            keterangan="Hidup yang baik itu seimbang. Arutha mengukur lima aspek penting dalam hidupmu — semuanya dalam satu tampilan."
+          />
 
           {/* Satu panel, lima baris berpemisah garis tipis */}
-          <div className="panel mt-6 divide-y divide-line/70 overflow-hidden">
-            {DIMENSIONS.map((dimension) => (
+          <div className="overflow-hidden rounded border border-line bg-surface">
+            {DIMENSIONS.map((dimension, index) => (
               <div
                 key={dimension}
-                className="flex items-start gap-3 px-4 py-3.5 sm:items-center sm:gap-4 sm:px-5"
+                className={`flex flex-col gap-3 p-5 transition-colors hover:bg-white/[0.02] md:flex-row md:items-center md:justify-between md:gap-4 ${
+                  index < DIMENSIONS.length - 1 ? "border-b border-line" : ""
+                }`}
               >
-                <span
-                  aria-hidden
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black"
-                  style={{
-                    backgroundColor: `${DIMENSION_HEX[dimension]}22`,
-                    color: DIMENSION_HEX[dimension],
-                  }}
-                >
-                  {DIMENSION_LABEL[dimension][0]}
-                </span>
-                <div className="min-w-0 sm:flex sm:flex-1 sm:items-baseline sm:gap-3">
-                  <h3
-                    className="text-sm font-bold sm:w-16 sm:shrink-0"
-                    style={{ color: DIMENSION_HEX[dimension] }}
+                <div className="flex min-w-[190px] items-center gap-4">
+                  <span
+                    aria-hidden
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black"
+                    style={{
+                      backgroundColor: `${DIMENSION_HEX[dimension]}22`,
+                      color: DIMENSION_HEX[dimension],
+                    }}
                   >
-                    {DIMENSION_LABEL[dimension]}
-                  </h3>
-                  <p className="mt-0.5 text-sm leading-relaxed text-mist sm:mt-0">
-                    {DIMENSION_DESC[dimension]}
-                  </p>
+                    {DIMENSION_LABEL[dimension][0]}
+                  </span>
+                  <div>
+                    <span className="block text-sm font-bold text-white">
+                      {DIMENSION_LABEL[dimension]}
+                    </span>
+                    <span className="text-[11px] text-mist">
+                      Pilar {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
                 </div>
+
+                <p className="flex-1 text-sm leading-relaxed text-mist md:max-w-xl">
+                  {DIMENSION_DESC[dimension]}
+                </p>
+
+                <span
+                  className="shrink-0 text-xs font-semibold md:text-right"
+                  style={{ color: DIMENSION_HEX[dimension] }}
+                >
+                  {String(index + 1).padStart(2, "0")} / 05
+                </span>
               </div>
             ))}
           </div>
         </section>
 
         {/* ── Fitur ────────────────────────────────────────────── */}
-        <section
-          id="fitur"
-          className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6 lg:py-14"
-        >
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">Semua yang kamu butuhkan</h2>
-          <p className="mt-2 max-w-2xl text-mist">
-            Bukan sekadar daftar tugas. Arutha menggabungkan kebiasaan, refleksi, dan pendamping AI
-            dalam satu pengalaman yang menyenangkan.
-          </p>
+        <section id="fitur" className="scroll-mt-20 border-b border-line py-14 lg:py-20">
+          <JudulSeksi
+            label="Isi aplikasi"
+            judul="Semua yang kamu butuhkan"
+            keterangan="Bukan sekadar daftar tugas. Arutha menggabungkan kebiasaan, refleksi, dan pendamping AI dalam satu pengalaman."
+          />
 
-          {/* Tanpa kotak: ikon kecil sebagai penanda, teks yang dibaca */}
-          <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Tanpa kotak: satu ikon berbingkai tipis sebagai penanda */}
+          <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {FITUR.map((fitur) => {
               const Icon = fitur.icon;
               return (
-                <div key={fitur.title} className="flex gap-3">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-arcana" aria-hidden />
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">{fitur.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-mist">{fitur.desc}</p>
-                  </div>
+                <div key={fitur.title} className="flex flex-col items-start gap-3">
+                  <span className="grid h-9 w-9 place-items-center rounded-sm border border-arcana/40 bg-white/[0.02] text-arcana">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <h3 className="text-sm font-semibold text-white">{fitur.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-mist">{fitur.desc}</p>
                 </div>
               );
             })}
@@ -294,42 +345,56 @@ export default async function LandingPage() {
         </section>
 
         {/* ── Cara kerja ───────────────────────────────────────── */}
-        <section
-          id="cara"
-          className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6 lg:py-14"
-        >
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">Mulai dalam tiga langkah</h2>
+        <section id="cara" className="scroll-mt-20 border-b border-line py-14 lg:py-20">
+          <JudulSeksi
+            label="Alur pemakaian"
+            judul="Mulai dalam tiga langkah"
+            keterangan="Tanpa penyiapan berbelit: tiga langkah ini sudah cukup untuk memulai."
+          />
 
-          <div className="panel mt-6 grid divide-y divide-line/70 overflow-hidden md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="grid overflow-hidden rounded border border-line bg-surface md:grid-cols-3">
             {LANGKAH.map((langkah, index) => (
-              <div key={langkah.title} className="px-4 py-4 sm:px-5 sm:py-5">
-                <span
-                  aria-hidden
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-aurum/15 text-xs font-bold text-aurum"
-                >
-                  {index + 1}
+              <div
+                key={langkah.title}
+                className={`flex flex-col justify-between p-6 sm:p-8 ${
+                  index < LANGKAH.length - 1 ? "border-b border-line md:border-b-0 md:border-r" : ""
+                }`}
+              >
+                <div>
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-arcana/15 text-xs font-bold text-arcana">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-2.5 text-sm font-semibold text-white">
+                    {langkah.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-mist">{langkah.desc}</p>
+                </div>
+                <span className="mt-8 text-[10px] tracking-wider text-mist/60 uppercase">
+                  {langkah.tag}
                 </span>
-                <h3 className="mt-2.5 text-sm font-semibold text-white">{langkah.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-mist">{langkah.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* ── Ajakan terakhir ──────────────────────────────────── */}
-        <section className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
-          <div className="panel panel-glow p-8 text-center sm:p-10">
+        <section className="py-14 lg:py-20">
+          <div className="mx-auto max-w-3xl rounded border border-line bg-surface p-8 text-center sm:p-12">
+            <span className="mb-3 block text-[11px] font-semibold tracking-wider text-arcana uppercase">
+              Tanpa biaya
+            </span>
             <h2 className="text-2xl font-bold text-white sm:text-3xl">
               Perjalananmu dimulai hari ini
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-mist">
+            <p className="mx-auto mt-3 mb-8 max-w-xl text-mist">
               Buat karaktermu, kerjakan misi pertamamu, dan lihat dimensi kehidupanmu tumbuh.
             </p>
             <Link
               href={me ? "/dashboard" : "/register"}
-              className="mt-6 inline-block rounded-xl bg-aurum px-7 py-3 text-sm font-semibold text-void transition hover:bg-aurum2"
+              className="inline-flex items-center gap-2 rounded bg-arcana px-7 py-3 text-sm font-semibold text-white transition hover:bg-arcana2"
             >
               {me ? "Buka Dashboard" : "Buat karakter gratis"}
+              <ChevronRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
         </section>

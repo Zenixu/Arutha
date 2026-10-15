@@ -52,7 +52,7 @@ export function QuestRow({
         <span
           aria-hidden
           className="h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: quest.dimension ? DIMENSION_HEX[quest.dimension] : "#2e2856" }}
+          style={{ backgroundColor: quest.dimension ? DIMENSION_HEX[quest.dimension] : "var(--color-line)" }}
         />
 
         <div className="min-w-[9rem] flex-1">
@@ -65,7 +65,7 @@ export function QuestRow({
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="shrink-0 text-xs font-semibold text-aurum">+{quest.xp_reward} XP</span>
+          <span className="shrink-0 text-xs font-semibold text-arcana">+{quest.xp_reward} XP</span>
 
           {quest.status === "completed" && onClaim ? (
             <Button size="sm" loading={claiming} onClick={() => onClaim(quest.id)}>

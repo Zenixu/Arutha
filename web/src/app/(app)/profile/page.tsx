@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { BakatRingkas } from "@/components/bakat-ringkas";
 import { CharacterPanel } from "@/components/character-panel";
 import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile-cards";
 import { IdentityPanel } from "@/components/profile-summary";
 import { TutorialGate } from "@/components/tutorial-tour";
-import { fetchStats, fetchStatsHistory } from "@/lib/api-server";
+import { fetchStats, fetchStatsHistory, fetchTalents } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Karakter" };
@@ -18,9 +19,9 @@ export const metadata: Metadata = { title: "Karakter" };
  */
 export default async function ProfilePage() {
   // Di Android tidak ada render server — data diambil di perangkat.
-  const [stats, history] = NATIVE
-    ? [undefined, undefined]
-    : await Promise.all([fetchStats(), fetchStatsHistory(60)]);
+  const [stats, history, bakat] = NATIVE
+    ? [undefined, undefined, undefined]
+    : await Promise.all([fetchStats(), fetchStatsHistory(60), fetchTalents()]);
 
   return (
     <div className="space-y-5">
@@ -40,6 +41,9 @@ export default async function ProfilePage() {
 
       {/* Rasi bintang dan arketipe, ringkas dengan penjelasan yang bisa dibuka. */}
       <IdentityPanel />
+
+      {/* Bakat yang dimiliki — ringkas; undiannya di halaman Bakat. */}
+      <BakatRingkas initial={bakat} />
 
       {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />

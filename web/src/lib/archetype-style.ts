@@ -19,7 +19,7 @@ const GAYA_GOLONGAN: Record<string, { teks: string; latar: string; garis: string
 };
 
 /** Warna netral bila arketipe belum ada atau golongannya belum dikenal. */
-const GAYA_BAWAAN = { teks: "text-aurum", latar: "bg-surface2/60", garis: "border-line" };
+const GAYA_BAWAAN = { teks: "text-arcana", latar: "bg-surface2/60", garis: "border-line" };
 
 /** Kelas warna untuk satu arketipe. */
 export function gayaArketipe(arketipe?: Archetype | null) {

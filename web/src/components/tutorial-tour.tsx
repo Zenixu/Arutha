@@ -511,7 +511,7 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
           aria-label="Tawaran tutorial dasar"
         >
           <div className="panel anim-sheet w-full max-w-md p-6">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-aurum/15 text-aurum">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-arcana/15 text-arcana">
               <Compass className="h-6 w-6" />
             </div>
             <h2 className="mt-4 text-center text-lg font-bold text-white">
@@ -564,7 +564,7 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
                 style={{ top: lubang.bawah }}
               />
               <div
-                className="pointer-events-none fixed z-[95] rounded-2xl ring-2 ring-aurum/70"
+                className="pointer-events-none fixed z-[95] rounded-2xl ring-2 ring-arcana/70"
                 style={{
                   top: lubang.atas,
                   left: lubang.kiri,
@@ -599,11 +599,11 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
             aria-modal="true"
             aria-label={`Langkah ${tahap + 1} dari ${langkahHalaman.length}: ${langkah.judul}`}
           >
-            <div className="relative rounded-2xl border-2 border-aurum/60 bg-void2 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
+            <div className="relative rounded-2xl border-2 border-arcana/60 bg-void2 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
               {lubang ? (
                 <div
                   className={cn(
-                    "absolute h-4 w-4 rotate-45 border-aurum/60 bg-void2",
+                    "absolute h-4 w-4 rotate-45 border-arcana/60 bg-void2",
                     arah === "bawah" && "-top-2 left-1/2 -translate-x-1/2 border-l-2 border-t-2",
                     arah === "atas" && "-bottom-2 left-1/2 -translate-x-1/2 border-b-2 border-r-2",
                     arah === "kanan" && "-left-2 top-1/2 -translate-y-1/2 border-b-2 border-l-2",
@@ -612,7 +612,7 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
                 />
               ) : null}
 
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-aurum">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-arcana">
                 <Sparkles className="h-3.5 w-3.5" />
                 Langkah {tahap + 1} dari {langkahHalaman.length}
               </div>
