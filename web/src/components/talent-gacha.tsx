@@ -12,7 +12,7 @@ import { Button } from "./ui/button";
 import { Memuat } from "./ui/memuat";
 
 /** Nama tingkat kelangkaan dalam bahasa Indonesia. */
-const NAMA_LANGKA: Record<string, string> = {
+export const NAMA_LANGKA: Record<string, string> = {
   common: "Umum",
   uncommon: "Agak langka",
   rare: "Langka",

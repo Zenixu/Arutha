@@ -823,3 +823,66 @@ luber **0**, dan **0** panel bersarang di dalam baris lipatan.
   `app/pratinjau-pengaturan/page.tsx` (404 di produksi).
 
 
+
+---
+
+## Tahap 10 — Konsol admin
+
+Acuan gambar dari Stitch disimpan di `design-preview/admin/`:
+`konsol-admin-desktop.png` (324×512), `konsol-admin-hp.png`,
+`desktop-besar.png`, `hp-besar.png`.
+
+**Yang diikuti:** struktur versi desktop — ringkasan di atas, lalu daftar, lalu
+tindakan. **Yang tidak diikuti:** versi HP dari Stitch memakai tema terang,
+sedangkan Arutha memakai palet "ink" gelap; dari gambar HP hanya diambil
+susunan vertikalnya, warnanya tetap token yang sudah ada.
+
+### Aturan yang dipakai di konsol ini
+
+- **Satu lapisan permukaan per kelompok.** Pemisahnya garis rambut
+  (`divide-y divide-line`), bukan kartu di dalam kartu. Konsol ini paling rawan
+  melanggar aturan itu karena isinya bertingkat: daftar akun → akun → tindakan.
+  Jawabannya lipatan (`ui/lipat.tsx`): membuka sebuah baris **tidak** memunculkan
+  panel kedua, isinya langsung mengalir di bawah judulnya.
+- **Konsol dibagi jadi tab, bukan satu gulungan panjang.** Kalau semuanya satu
+  halaman, tombol "Hapus akun" hanya berjarak satu gulir dari tombol yang
+  dipakai sehari-hari. Tab memisahkan yang rutin dari yang merusak.
+- **Ringkasan sengaja TIDAK seragam grid** (PRD §16.1 #54). "Total pengguna"
+  dicetak lebih besar; empat kotak sama besar membuat semua angka terlihat sama
+  pentingnya.
+- **Violet `#8B5CF6` hanya untuk tindakan.** Keadaan (menunggu · disetujui ·
+  ditolak) memakai warna dimensi dan `mist`, supaya mata langsung tahu mana yang
+  bisa ditekan dan mana yang cuma keterangan.
+- **Semua angka `tabular-nums`** — daftar XP dan level jadi rata kolomnya, tidak
+  bergoyang saat nilainya berubah.
+- **Ukuran sentuh ≥ 44 px di ponsel.** Chip XP cepat (`+10` … `+500`),
+  tombol Setujui/Tolak, dan tombol kirim bukti dinaikkan ke `h-11`. Tombol
+  keputusan juga dibuat selebar barisnya di ponsel (`flex-1`) karena itu
+  tindakan yang paling sering salah tekan.
+- **Tindakan merusak menuntut admin mengetik ulang username sasaran.** Kesalahan
+  termahal di layar ini adalah mengklik baris yang salah; mengetik ulang memaksa
+  mata berhenti sejenak di nama yang benar.
+- **Jejak tindakan ditampilkan apa adanya.** Kalau sasaran sebuah tindakan sudah
+  tidak ada, riwayat menulis "(akun dihapus)" — bukan mengosongkan barisnya.
+
+### Misi spesial: diputus manusia
+
+Misi spesial **dibuat admin dan diperiksa admin** — tidak ada jalur AI yang
+menyetujui. Karena itu sisi pengguna (`misi-spesial-pengguna.tsx`) tidak pernah
+menjanjikan "selesai otomatis"; yang dijanjikan hanya "menunggu tinjauan".
+Keempat keadaannya dibedakan tegas:
+
+| Keadaan | Yang terlihat |
+| --- | --- |
+| belum diajukan | formulir bukti |
+| menunggu | lencana "menunggu tinjauan", tanpa formulir |
+| disetujui | "hadiahnya sudah masuk ke akunmu", **tanpa** formulir |
+| ditolak | catatan admin + formulir lagi (boleh kirim ulang) |
+
+Misi yang sudah disetujui **tidak** menampilkan formulir: hadiahnya sudah
+dibayar, tidak ada lagi yang perlu diajukan.
+
+**Diuji.** `npx tsc --noEmit` dan `npx next build` lolos (29 halaman). Diperiksa
+di peramban sungguhan pada 390 px dan 1280 px: luber **0 px** di kedua lebar,
+tidak ada elemen yang tingginya di bawah 36 px, dan formulir hanya muncul pada
+dua keadaan yang memang boleh mengirim.

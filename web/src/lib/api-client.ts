@@ -3,7 +3,13 @@
 import { NATIVE, NATIVE_API_URL } from "./platform";
 import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
+  AdminCariPengguna,
+  AdminDaftarMisi,
+  AdminDaftarPengajuan,
+  AdminDaftarTindakan,
   AdminDashboard,
+  AdminHasilXP,
+  AdminMisiBody,
   CharacterStats,
   ChatLog,
   ChatReply,
@@ -11,6 +17,7 @@ import type {
   Codex,
   CompanionMode,
   CompleteQuestResult,
+  DaftarMisiSpesialPengguna,
   HalamanTutorial,
   Leaderboard,
   LeaderboardCategory,
@@ -22,6 +29,7 @@ import type {
   OnboardingFollowUp,
   OnboardingQuestions,
   OnboardingResult,
+  PenggunaAdmin,
   Quest,
   QuestType,
   QuestVerdict,
@@ -393,6 +401,98 @@ export const api = {
 
   /** Ringkasan dasbor admin (khusus admin; server tetap memeriksa role). */
   adminRingkasan: () => request<AdminDashboard>("/admin/ringkasan"),
+
+  // ── Konsol admin ───────────────────────────────────────────
+  // Semua jalur di bawah ini dijaga middleware.RequireAdmin di server Go.
+  // Yang menentukan boleh atau tidak bukan tampilan ini, melainkan server.
+
+  /** Cari pengguna untuk dikelola. `cari` kosong = daftar terbaru. */
+  adminCariPengguna: (cari: string) =>
+    request<AdminCariPengguna>(`/admin/pengguna?cari=${encodeURIComponent(cari)}`),
+
+  /** Satu pengguna lengkap dengan jumlah bakat, misi, dan suratnya. */
+  adminDetailPengguna: (id: string) =>
+    request<{ pengguna: PenggunaAdmin }>(`/admin/pengguna/${id}`),
+
+  /** Tambah (atau kurangi, bila negatif) XP satu akun. Level dihitung server. */
+  adminBeriXP: (id: string, body: { tambah: number; alasan: string }) =>
+    request<AdminHasilXP>(`/admin/pengguna/${id}/xp`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Beri satu bakat di luar undian gacha. */
+  adminBeriBakat: (id: string, talentId: string) =>
+    request<{ talent_id: string; nama: string; rarity: string }>(`/admin/pengguna/${id}/bakat`, {
+      method: "POST",
+      body: JSON.stringify({ talent_id: talentId }),
+    }),
+
+  /** Kirim surat pribadi ke satu akun. */
+  adminKirimSurat: (id: string, body: { judul: string; isi: string }) =>
+    request<{ terkirim: boolean }>(`/admin/pengguna/${id}/surat`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Atur ulang progres. `konfirmasi` harus sama dengan username sasaran. */
+  adminResetProgres: (id: string, konfirmasi: string) =>
+    request<{ diatur_ulang: boolean }>(`/admin/pengguna/${id}/reset`, {
+      method: "POST",
+      body: JSON.stringify({ konfirmasi }),
+    }),
+
+  /** Hapus akun beserta seluruh datanya. `konfirmasi` = username sasaran. */
+  adminHapusPengguna: (id: string, konfirmasi: string) =>
+    request<{ dihapus: boolean }>(`/admin/pengguna/${id}`, {
+      method: "DELETE",
+      body: JSON.stringify({ konfirmasi }),
+    }),
+
+  /** Daftar misi spesial beserta jumlah pengajuan masuk. */
+  adminDaftarMisi: () => request<AdminDaftarMisi>("/admin/misi-spesial"),
+
+  /** Buat misi spesial baru. */
+  adminBuatMisi: (body: AdminMisiBody) =>
+    request<{ id: string }>("/admin/misi-spesial", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Sunting misi spesial yang sudah ada. */
+  adminUbahMisi: (id: string, body: AdminMisiBody) =>
+    request<{ id: string; aktif: boolean }>(`/admin/misi-spesial/${id}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Hapus misi spesial. Pengajuan yang sudah masuk ikut terhapus. */
+  adminHapusMisi: (id: string) =>
+    request<{ dihapus: boolean }>(`/admin/misi-spesial/${id}`, { method: "DELETE" }),
+
+  /** Antrean pengajuan misi spesial. `saring` kosong = semua status. */
+  adminDaftarPengajuan: (saring: string) =>
+    request<AdminDaftarPengajuan>(`/admin/pengajuan?saring=${encodeURIComponent(saring)}`),
+
+  /** Putuskan satu pengajuan. Hadiahnya diambil server dari misi, bukan dari sini. */
+  adminPutuskanPengajuan: (id: string, body: { status: string; catatan: string }) =>
+    request<{ status: string; xp_diberikan: number }>(`/admin/pengajuan/${id}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Jejak tindakan admin — siapa melakukan apa kepada siapa. */
+  adminRiwayat: () => request<AdminDaftarTindakan>("/admin/riwayat"),
+
+  /** Misi spesial yang cocok untuk pengguna yang sedang masuk. */
+  misiSpesialSaya: () => request<DaftarMisiSpesialPengguna>("/misi-spesial"),
+
+  /** Kirim pengajuan penyelesaian satu misi spesial. Diputus admin, bukan AI. */
+  ajukanMisiSpesial: (id: string, bukti: string) =>
+    request<{ terkirim: boolean }>(`/misi-spesial/${id}/ajukan`, {
+      method: "POST",
+      body: JSON.stringify({ bukti }),
+    }),
 
   /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
   chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>

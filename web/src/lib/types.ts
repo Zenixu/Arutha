@@ -604,6 +604,8 @@ export interface RingkasanAdmin {
   tarot_dibuka: number;
   ganti_nama: number;
   rata_level: number;
+  /** Pengajuan misi spesial yang belum diputus admin. */
+  menunggu_tinjauan: number;
 }
 
 /** Satu baris tabel pengguna di dasbor admin. */
@@ -611,6 +613,7 @@ export interface PenggunaAdmin {
   id: string;
   username: string;
   nama: string;
+  email?: string;
   role: string;
   level: number;
   xp: number;
@@ -624,6 +627,10 @@ export interface PenggunaAdmin {
   harta: number;
   ilmu: number;
   karma: number;
+  /** Hanya ada pada jawaban GET /admin/pengguna/:id. */
+  jumlah_bakat?: number;
+  jumlah_misi?: number;
+  jumlah_surat?: number;
 }
 
 /** Respons GET /admin/ringkasan — khusus admin. */
@@ -631,6 +638,113 @@ export interface AdminDashboard {
   ringkasan: RingkasanAdmin;
   pengguna: PenggunaAdmin[];
   batas: number;
+}
+
+/** Isi formulir misi spesial — dipakai untuk membuat dan menyunting. */
+export interface AdminMisiBody {
+  judul: string;
+  deskripsi: string;
+  dimension: string;
+  xp_reward: number;
+  min_level: number;
+  aktif: boolean;
+}
+
+/** Satu misi spesial yang dibuat admin. */
+export interface AdminMisiSpesial {
+  id: string;
+  judul: string;
+  deskripsi: string;
+  /** jiwa/raga/harta/ilmu/karma, kosong bila misi tidak menaikkan dimensi. */
+  dimension: string;
+  xp_reward: number;
+  min_level: number;
+  aktif: boolean;
+  dibuat: string | null;
+  menunggu: number;
+  disetujui: number;
+}
+
+/**
+ * Satu pengajuan misi spesial di antrean tinjauan.
+ *
+ * `status` bernilai pending/approved/rejected. Selama masih `pending`, keputusan
+ * belum ada — dan hanya admin yang bisa mengubahnya.
+ */
+export interface AdminPengajuan {
+  id: string;
+  status: string;
+  bukti: string;
+  dikirim: string | null;
+  diputus: string | null;
+  catatan_admin: string;
+  xp_awarded: number;
+  user_id: string;
+  username: string;
+  nama: string;
+  level_pengguna: number;
+  misi_id: string;
+  judul_misi: string;
+  hadiah_misi: number;
+}
+
+/** Satu baris jejak tindakan admin. */
+export interface AdminTindakan {
+  id: string;
+  aksi: string;
+  detail: Record<string, unknown>;
+  waktu: string | null;
+  pelaku: string;
+  sasaran: string;
+}
+
+/** Respons GET /admin/pengguna?cari=… */
+export interface AdminCariPengguna {
+  pengguna: PenggunaAdmin[];
+  cari: string;
+  batas: number;
+}
+
+/** Respons GET /admin/misi-spesial */
+export interface AdminDaftarMisi {
+  misi: AdminMisiSpesial[];
+}
+
+/** Respons GET /admin/pengajuan */
+export interface AdminDaftarPengajuan {
+  pengajuan: AdminPengajuan[];
+  saring: string;
+}
+
+/** Respons GET /admin/riwayat */
+export interface AdminDaftarTindakan {
+  riwayat: AdminTindakan[];
+}
+
+/** Respons POST /admin/pengguna/:id/xp */
+export interface AdminHasilXP {
+  xp: number;
+  level: number;
+  naik_level: boolean;
+  turun: boolean;
+}
+
+/** Misi spesial seperti yang dilihat pengguna (GET /misi-spesial). */
+export interface MisiSpesialPengguna {
+  id: string;
+  judul: string;
+  deskripsi: string;
+  dimension: string;
+  xp_reward: number;
+  min_level: number;
+  status_pengajuan: string;
+  catatan_admin: string;
+  diajukan_pada: string | null;
+}
+
+/** Respons GET /misi-spesial */
+export interface DaftarMisiSpesialPengguna {
+  misi: MisiSpesialPengguna[];
 }
 
 /** Respons GET /codex — seluruh data dunia Arutha, tidak digandakan di klien. */

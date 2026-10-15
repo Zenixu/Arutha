@@ -97,8 +97,35 @@ func main() {
 	api.Get("/mail", h.DaftarSurat)
 	api.Post("/mail/read-all", h.BacaSemuaSurat)
 	api.Post("/mail/:id/read", h.BacaSurat)
-	api.Post("/admin/broadcast", middleware.RequireAdmin(), h.SiarkanSurat)
-	api.Get("/admin/ringkasan", middleware.RequireAdmin(), h.RingkasanAdmin)
+	// ── Konsol admin ───────────────────────────────────────────
+	// Seluruh kelompok ini dijaga RequireAdmin di satu tempat, bukan diperiksa
+	// ulang di dalam tiap handler — satu middleware yang tidak bisa terlupa.
+	// Isinya menyentuh data orang lain dan tidak bisa dibatalkan, jadi setiap
+	// tindakan meninggalkan jejak di arutha_admin_action.
+	admin := api.Group("/admin", middleware.RequireAdmin())
+	admin.Get("/ringkasan", h.RingkasanAdmin)
+	admin.Get("/pengguna", h.CariPenggunaAdmin)
+	admin.Get("/pengguna/:id", h.DetailPenggunaAdmin)
+	admin.Post("/pengguna/:id/xp", h.BeriXP)
+	admin.Post("/pengguna/:id/bakat", h.BeriBakat)
+	admin.Post("/pengguna/:id/surat", h.KirimSuratPengguna)
+	admin.Post("/pengguna/:id/reset", h.ResetProgresPengguna)
+	admin.Delete("/pengguna/:id", h.HapusPenggunaAdmin)
+	admin.Get("/misi-spesial", h.DaftarMisiSpesial)
+	admin.Post("/misi-spesial", h.BuatMisiSpesial)
+	admin.Post("/misi-spesial/:id", h.UbahMisiSpesial)
+	admin.Delete("/misi-spesial/:id", h.HapusMisiSpesial)
+	admin.Get("/pengajuan", h.DaftarPengajuanSpesial)
+	admin.Post("/pengajuan/:id", h.PutuskanPengajuan)
+	admin.Get("/riwayat", h.RiwayatTindakan)
+	admin.Post("/broadcast", h.SiarkanSurat)
+
+	// Sisi pengguna untuk misi spesial: melihat misi yang cocok dengan
+	// tingkatnya, lalu mengirim pengajuan. Keputusannya tetap di tangan admin —
+	// tidak ada jalur AI yang menyetujui di sini.
+	api.Get("/misi-spesial", h.MisiSpesialSaya)
+	api.Post("/misi-spesial/:id/ajukan", h.AjukanMisiSpesial)
+
 	api.Post("/quests/refresh", h.RefreshQuests)
 	api.Post("/ai/chat", h.Chat)
 	api.Get("/ai/history", h.ChatHistory)

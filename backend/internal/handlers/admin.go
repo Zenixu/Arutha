@@ -26,6 +26,9 @@ type ringkasanAdminDTO struct {
 	TarotDibuka      int32 `json:"tarot_dibuka"`
 	GantiNama        int32 `json:"ganti_nama"`
 	RataLevel        int32 `json:"rata_level"`
+	// MenungguTinjauan: pengajuan misi spesial yang belum diputus admin. Angka
+	// ini yang dipakai konsol admin untuk memberi tahu ada yang menunggu.
+	MenungguTinjauan int32 `json:"menunggu_tinjauan"`
 }
 
 // penggunaAdminDTO — satu baris tabel pengguna di dasbor admin.
@@ -60,6 +63,13 @@ func (h *Handler) RingkasanAdmin(c *fiber.Ctx) error {
 	baris, err := h.Q.DaftarPenggunaAdmin(c.Context(), batasPenggunaAdmin)
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal membaca daftar pengguna")
+	}
+
+	// Antrean tinjauan dibaca terpisah supaya kegagalannya tidak menjatuhkan
+	// seluruh dasbor: angka 0 lebih baik daripada halaman kosong.
+	menunggu, err := h.Q.JumlahMenungguTinjauan(c.Context())
+	if err != nil {
+		menunggu = 0
 	}
 
 	pengguna := make([]penggunaAdminDTO, 0, len(baris))
@@ -100,6 +110,7 @@ func (h *Handler) RingkasanAdmin(c *fiber.Ctx) error {
 			TarotDibuka:      ringkas.TarotDibuka,
 			GantiNama:        ringkas.GantiNama,
 			RataLevel:        ringkas.RataLevel,
+			MenungguTinjauan: menunggu,
 		},
 		"pengguna": pengguna,
 		"batas":    batasPenggunaAdmin,

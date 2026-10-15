@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BuatMisiAI } from "@/components/buat-misi-ai";
+import { MisiSpesialPengguna } from "@/components/misi-spesial-pengguna";
 import { QuestsView } from "@/components/quests-view";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { Term } from "@/components/ui/term";
@@ -30,6 +31,11 @@ export default async function QuestsPage() {
       </header>
 
       <QuestsView initial={quests} />
+
+      {/* Misi buatan admin — alur terpisah dari misi harian/mingguan karena
+          penyelesaiannya diputus manusia, bukan AI. Komponen menyembunyikan
+          dirinya sendiri kalau tidak ada misi spesial yang aktif. */}
+      <MisiSpesialPengguna />
 
       {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="misi" />

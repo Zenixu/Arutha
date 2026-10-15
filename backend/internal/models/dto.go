@@ -80,3 +80,53 @@ type OnboardingAnalyzeRequest struct {
 	BirthDate string             `json:"birth_date"` // format 2006-01-02
 	Answers   []OnboardingAnswer `json:"answers"`
 }
+
+// ── Konsol admin ──────────────────────────────────────────
+
+// BeriXPRequest — tambahan XP untuk satu akun. Nilai negatif mengurangi.
+type BeriXPRequest struct {
+	Tambah int32  `json:"tambah"`
+	Alasan string `json:"alasan"`
+}
+
+// BeriBakatRequest — satu bakat yang diberikan admin, di luar undian gacha.
+type BeriBakatRequest struct {
+	TalentID string `json:"talent_id"`
+}
+
+// KirimSuratPenggunaRequest — surat pribadi dari admin ke satu akun.
+type KirimSuratPenggunaRequest struct {
+	Judul string `json:"judul"`
+	Isi   string `json:"isi"`
+}
+
+// KonfirmasiRequest — dipakai tindakan yang tidak bisa dibatalkan.
+//
+// Admin harus mengetik ulang username sasaran; kalau tidak sama persis,
+// permintaan ditolak. Ini menutup kesalahan paling mahal di konsol admin:
+// mengklik baris yang salah.
+type KonfirmasiRequest struct {
+	Konfirmasi string `json:"konfirmasi"`
+}
+
+// MisiSpesialRequest — payload membuat atau menyunting misi spesial.
+type MisiSpesialRequest struct {
+	Judul     string `json:"judul"`
+	Deskripsi string `json:"deskripsi"`
+	Dimension string `json:"dimension"` // jiwa/raga/harta/ilmu/karma, boleh kosong
+	XPReward  int32  `json:"xp_reward"`
+	MinLevel  int32  `json:"min_level"`
+	Aktif     bool   `json:"aktif"`
+}
+
+// PutuskanPengajuanRequest — keputusan admin atas satu pengajuan misi spesial.
+// Hadiahnya tidak dikirim klien: nilainya diambil dari misi yang bersangkutan.
+type PutuskanPengajuanRequest struct {
+	Status  string `json:"status"` // approved atau rejected
+	Catatan string `json:"catatan"`
+}
+
+// AjukanMisiSpesialRequest — bukti yang dikirim pengguna untuk satu misi.
+type AjukanMisiSpesialRequest struct {
+	Bukti string `json:"bukti"`
+}

@@ -15,6 +15,15 @@ type AiCache struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type AruthaAdminAction struct {
+	ID        pgtype.UUID        `json:"id"`
+	ActorID   pgtype.UUID        `json:"actor_id"`
+	TargetID  pgtype.UUID        `json:"target_id"`
+	Aksi      string             `json:"aksi"`
+	Detail    []byte             `json:"detail"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type AruthaGlobalQuest struct {
 	ID          pgtype.UUID        `json:"id"`
 	Title       string             `json:"title"`
@@ -23,15 +32,22 @@ type AruthaGlobalQuest struct {
 	XpReward    int32              `json:"xp_reward"`
 	IsActive    bool               `json:"is_active"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	Dimension   pgtype.Text        `json:"dimension"`
+	MinLevel    int32              `json:"min_level"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
 }
 
 type AruthaGlobalQuestSubmission struct {
-	ID        pgtype.UUID        `json:"id"`
-	QuestID   pgtype.UUID        `json:"quest_id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	Proof     pgtype.Text        `json:"proof"`
-	Status    string             `json:"status"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ID         pgtype.UUID        `json:"id"`
+	QuestID    pgtype.UUID        `json:"quest_id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	Proof      pgtype.Text        `json:"proof"`
+	Status     string             `json:"status"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ReviewedAt pgtype.Timestamptz `json:"reviewed_at"`
+	ReviewedBy pgtype.UUID        `json:"reviewed_by"`
+	AdminNote  pgtype.Text        `json:"admin_note"`
+	XpAwarded  int32              `json:"xp_awarded"`
 }
 
 type AruthaMail struct {
@@ -102,6 +118,7 @@ type AruthaTalentRoll struct {
 	Aksi      string             `json:"aksi"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	DecidedAt pgtype.Timestamptz `json:"decided_at"`
+	Sumber    string             `json:"sumber"`
 }
 
 type AruthaTarotDraw struct {
