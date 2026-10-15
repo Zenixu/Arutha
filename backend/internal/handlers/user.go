@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -67,6 +68,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"username":             row.Username,
 		"email":                row.Email,
 		"name":                 row.Name.String,
+		"bio":                  row.Bio.String,
 		"avatar_url":           row.AvatarUrl.String,
 		"birth_date":           birthDate,
 		"role":                 row.Role,
@@ -167,6 +169,64 @@ func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 		"id":       uuidString(user.ID),
 		"name":     user.Name.String,
 		"username": user.Username,
+	})
+}
+
+// batasBio adalah panjang maksimum bio profil karakter, dalam huruf.
+const batasBio = 200
+
+// UpdateProfil — ubah bio dan/atau foto profil karakter.
+//
+// Keduanya opsional: yang tidak dikirim dibiarkan apa adanya, sedangkan yang
+// dikirim sebagai teks kosong berarti dikosongkan (begitulah cara menghapus
+// foto). Nama panggilan tidak lewat sini karena jatah pergantiannya dibatasi
+// (GantiNama), dan username juga punya jalurnya sendiri (UpdateMe).
+//
+// Alamat foto tidak dipercaya begitu saja: hanya jalur unggahan milik Arutha
+// sendiri yang diterima, memakai pola nama berkas yang sama dengan yang dipakai
+// saat menyajikan gambarnya. Tanpa pemeriksaan itu, kolom foto bisa dipakai
+// menempelkan gambar dari situs lain ke halaman profil.
+func (h *Handler) UpdateProfil(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	var req models.UpdateProfilRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "data tidak valid")
+	}
+
+	// Parameternya bertipe penunjuk: yang tetap nol berarti "jangan diubah".
+	arg := dbgen.UpdateProfilKarakterParams{ID: id}
+
+	if req.Bio != nil {
+		bio := strings.TrimSpace(*req.Bio)
+		if n := len([]rune(bio)); n > batasBio {
+			return fiber.NewError(fiber.StatusBadRequest,
+				fmt.Sprintf("bio maksimal %d huruf", batasBio))
+		}
+		arg.Bio = pgtype.Text{String: bio, Valid: true}
+	}
+
+	if req.AvatarUrl != nil {
+		alamat := strings.TrimSpace(*req.AvatarUrl)
+		if alamat != "" {
+			nama := strings.TrimPrefix(alamat, "/uploads/")
+			if nama == alamat || !polaNamaGambar.MatchString(nama) {
+				return fiber.NewError(fiber.StatusBadRequest, "alamat foto tidak dikenal")
+			}
+		}
+		arg.AvatarUrl = pgtype.Text{String: alamat, Valid: true}
+	}
+
+	user, err := h.Q.UpdateProfilKarakter(c.Context(), arg)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan profil")
+	}
+	return c.JSON(fiber.Map{
+		"bio":        user.Bio.String,
+		"avatar_url": user.AvatarUrl.String,
+		"message":    "Profil diperbarui.",
 	})
 }
 

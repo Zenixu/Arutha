@@ -14,6 +14,7 @@ sql:
       - "migrations/000011_bakat.up.sql"
       - "migrations/000012_admin.up.sql"
       - "migrations/000013_bakat_kartu.up.sql"
+      - "migrations/000014_bio_profil.up.sql"
     queries: "queries"
     gen:
       go:

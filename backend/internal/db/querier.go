@@ -379,6 +379,11 @@ type Querier interface {
 	// Menyunting misi sekaligus tombol aktif/nonaktif. Misi yang dinonaktifkan
 	// hilang dari daftar pengguna tetapi pengajuan lamanya tetap ada.
 	UbahMisiSpesial(ctx context.Context, arg UbahMisiSpesialParams) (UbahMisiSpesialRow, error)
+	// Mengubah bio dan/atau foto profil karakter. Keduanya opsional: parameter NULL
+	// berarti "jangan diubah", sedangkan teks kosong berarti "kosongkan" (dipakai
+	// untuk menghapus foto). COALESCE menjaga kolom apa adanya saat parameternya
+	// NULL, dan tetap bisa menyimpan teks kosong karena '' bukanlah NULL.
+	UpdateProfilKarakter(ctx context.Context, arg UpdateProfilKarakterParams) (AruthaUser, error)
 	// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
 	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)

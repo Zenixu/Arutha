@@ -51,7 +51,7 @@ WITH pengguna AS (
     UPDATE arutha_user u
     SET name = $2, birth_date = $3, onboarded_at = now(), updated_at = now()
     WHERE u.id = $1
-    RETURNING u.id, u.username, u.email, u.password_hash, u.role, u.level, u.xp, u.streak, u.last_active, u.created_at, u.updated_at, u.name, u.birth_date, u.google_id, u.avatar_url, u.onboarded_at, u.tutorial_at
+    RETURNING u.id, u.username, u.email, u.password_hash, u.role, u.level, u.xp, u.streak, u.last_active, u.created_at, u.updated_at, u.name, u.birth_date, u.google_id, u.avatar_url, u.onboarded_at, u.tutorial_at, u.bio
 ),
 profil AS (
     UPDATE character_profile cp
@@ -70,7 +70,7 @@ surat AS (
     )
     RETURNING id
 )
-SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at,
+SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at, p.bio,
        (SELECT count(*)::int FROM profil) AS profil_diperbarui,
        (SELECT count(*)::int FROM surat) AS surat_terkirim
 FROM pengguna p
@@ -109,6 +109,7 @@ type SimpanHasilOnboardingRow struct {
 	AvatarUrl        pgtype.Text        `json:"avatar_url"`
 	OnboardedAt      pgtype.Timestamptz `json:"onboarded_at"`
 	TutorialAt       pgtype.Timestamptz `json:"tutorial_at"`
+	Bio              pgtype.Text        `json:"bio"`
 	ProfilDiperbarui int32              `json:"profil_diperbarui"`
 	SuratTerkirim    int32              `json:"surat_terkirim"`
 }
@@ -154,6 +155,7 @@ func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnbo
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 		&i.ProfilDiperbarui,
 		&i.SuratTerkirim,
 	)

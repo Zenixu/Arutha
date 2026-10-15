@@ -2,16 +2,12 @@
 
 import { Check, ChevronDown, Gift, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
-import { NATIVE, NATIVE_API_URL } from "@/lib/platform";
+import { alamatGambar } from "@/lib/gambar";
+import { NATIVE } from "@/lib/platform";
 import { DIMENSION_LABEL, type Quest } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { DIMENSION_HEX } from "./dimension-radar";
 import { Button } from "./ui/button";
-
-/** Alamat gambar bukti yang bisa dibuka peramban. */
-function alamatGambar(path: string) {
-  return NATIVE ? `${NATIVE_API_URL}${path}` : `/api${path}`;
-}
 
 /** Keterangan singkat status misi yang sudah tidak dikerjakan. */
 const KETERANGAN: Record<string, string> = {

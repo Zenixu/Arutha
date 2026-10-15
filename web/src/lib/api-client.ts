@@ -1,5 +1,6 @@
 "use client";
 
+import { keWebp } from "./gambar";
 import { NATIVE, NATIVE_API_URL } from "./platform";
 import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
@@ -264,15 +265,28 @@ export const api = {
     }),
 
   /**
+   * Ubah bio dan/atau foto profil karakter.
+   *
+   * Keduanya opsional dan hanya yang dikirim yang berubah. Mengirim teks kosong
+   * berarti mengosongkannya — begitulah cara menghapus foto profil.
+   */
+  updateProfil: (body: { bio?: string; avatar_url?: string }) =>
+    request<{ bio: string; avatar_url: string; message: string }>("/me/profil", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  /**
    * Unggah satu gambar bukti misi (opsional).
    *
-   * `Content-Type` sengaja tidak diisi manual: browser yang menuliskannya
-   * lengkap dengan batas multipart. Menyetelnya sendiri membuat berkasnya
-   * tidak terbaca di server.
+   * Gambarnya diubah ke WebP lebih dulu supaya unggahannya ringan (lihat
+   * `keWebp`). `Content-Type` sengaja tidak diisi manual: browser yang
+   * menuliskannya lengkap dengan batas multipart. Menyetelnya sendiri membuat
+   * berkasnya tidak terbaca di server.
    */
   unggahGambar: async (file: File) => {
     const form = new FormData();
-    form.append("file", file);
+    form.append("file", await keWebp(file));
 
     const headers: Record<string, string> = {};
     if (NATIVE) {

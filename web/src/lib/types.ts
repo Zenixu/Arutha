@@ -69,6 +69,8 @@ export interface User {
   streak: number;
   /** Nama panggilan dari alur perkenalan (boleh kosong bila belum diisi). */
   name?: string;
+  /** Bio singkat yang ditulis sendiri oleh pengguna (maks. 200 huruf). */
+  bio?: string;
   /** Foto profil dari Google, bila masuk lewat Google. */
   avatar_url?: string;
   /** `false` = masih harus melewati alur perkenalan. */

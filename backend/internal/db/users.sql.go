@@ -25,7 +25,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO arutha_user (username, email, google_id, avatar_url, name)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 type CreateGoogleUserParams struct {
@@ -64,6 +64,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
@@ -71,7 +72,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 const createUser = `-- name: CreateUser :one
 INSERT INTO arutha_user (username, email, password_hash, name, birth_date)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 type CreateUserParams struct {
@@ -109,13 +110,14 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AruthaU
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
 
 const getMe = `-- name: GetMe :one
 SELECT
-    u.id, u.username, u.email, u.name, u.avatar_url, u.birth_date, u.role,
+    u.id, u.username, u.email, u.name, u.bio, u.avatar_url, u.birth_date, u.role,
     u.level, u.xp, u.streak, u.last_active, u.onboarded_at, u.tutorial_at,
     p.jiwa, p.raga, p.harta, p.ilmu, p.karma, p.zodiac, p.archetype,
     (SELECT count(*)::int FROM arutha_name_change nc
@@ -149,6 +151,7 @@ type GetMeRow struct {
 	Username           string             `json:"username"`
 	Email              string             `json:"email"`
 	Name               pgtype.Text        `json:"name"`
+	Bio                pgtype.Text        `json:"bio"`
 	AvatarUrl          pgtype.Text        `json:"avatar_url"`
 	BirthDate          pgtype.Date        `json:"birth_date"`
 	Role               string             `json:"role"`
@@ -188,6 +191,7 @@ func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
 		&i.Username,
 		&i.Email,
 		&i.Name,
+		&i.Bio,
 		&i.AvatarUrl,
 		&i.BirthDate,
 		&i.Role,
@@ -213,7 +217,7 @@ func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE email = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser, error) {
@@ -237,12 +241,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser,
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
 
 const getUserByGoogleID = `-- name: GetUserByGoogleID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE google_id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE google_id = $1
 `
 
 func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error) {
@@ -266,12 +271,13 @@ func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at FROM arutha_user WHERE id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
@@ -295,6 +301,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, 
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
@@ -306,7 +313,7 @@ SET google_id  = $2,
     name       = COALESCE(name, $4),
     updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 type LinkGoogleAccountParams struct {
@@ -343,6 +350,7 @@ func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountPa
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
@@ -351,7 +359,7 @@ const markTutorialDone = `-- name: MarkTutorialDone :one
 UPDATE arutha_user
 SET tutorial_at = now(), updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 // Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
@@ -380,6 +388,7 @@ func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaU
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
@@ -388,7 +397,7 @@ const setStreak = `-- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 type SetStreakParams struct {
@@ -417,6 +426,7 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }
@@ -464,11 +474,56 @@ func (q *Queries) TutorialSelesai(ctx context.Context, userID pgtype.UUID) ([]st
 	return items, nil
 }
 
+const updateProfilKarakter = `-- name: UpdateProfilKarakter :one
+UPDATE arutha_user
+SET bio        = COALESCE($2, bio),
+    avatar_url = COALESCE($3, avatar_url),
+    updated_at = now()
+WHERE id = $1
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+`
+
+type UpdateProfilKarakterParams struct {
+	ID        pgtype.UUID `json:"id"`
+	Bio       pgtype.Text `json:"bio"`
+	AvatarUrl pgtype.Text `json:"avatar_url"`
+}
+
+// Mengubah bio dan/atau foto profil karakter. Keduanya opsional: parameter NULL
+// berarti "jangan diubah", sedangkan teks kosong berarti "kosongkan" (dipakai
+// untuk menghapus foto). COALESCE menjaga kolom apa adanya saat parameternya
+// NULL, dan tetap bisa menyimpan teks kosong karena ” bukanlah NULL.
+func (q *Queries) UpdateProfilKarakter(ctx context.Context, arg UpdateProfilKarakterParams) (AruthaUser, error) {
+	row := q.db.QueryRow(ctx, updateProfilKarakter, arg.ID, arg.Bio, arg.AvatarUrl)
+	var i AruthaUser
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.BirthDate,
+		&i.GoogleID,
+		&i.AvatarUrl,
+		&i.OnboardedAt,
+		&i.TutorialAt,
+		&i.Bio,
+	)
+	return i, err
+}
+
 const updateProfile = `-- name: UpdateProfile :one
 UPDATE arutha_user
 SET username = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
 `
 
 type UpdateProfileParams struct {
@@ -499,6 +554,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (A
 		&i.AvatarUrl,
 		&i.OnboardedAt,
 		&i.TutorialAt,
+		&i.Bio,
 	)
 	return i, err
 }

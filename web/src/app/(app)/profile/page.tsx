@@ -12,10 +12,12 @@ export const metadata: Metadata = { title: "Karakter" };
 /**
  * Halaman Karakter.
  *
- * Urutannya menurut kepentingan: identitas dan level, ringkasan angka, lima
- * dimensi beserta perkembangannya, lalu rasi/arketipe dan riwayat perubahan
- * sebagai rincian. Judul halaman tidak lagi diikuti deskripsi panjang yang
- * mengulang isi kartu di bawahnya.
+ * Urutannya menurut kepentingan: identitas dan level, ringkasan angka, lalu
+ * bakat yang dimiliki. Bakat dinaikkan ke atas karena di paling bawah ia
+ * terlewat — padahal justru itu yang membuat karakternya berbeda dari pemain
+ * lain. Sesudahnya barulah lima dimensi beserta perkembangannya, rasi/arketipe,
+ * dan riwayat perubahan sebagai rincian paling akhir. Judul halaman tidak
+ * diikuti deskripsi panjang yang mengulang isi kartu di bawahnya.
  */
 export default async function ProfilePage() {
   // Di Android tidak ada render server — data diambil di perangkat.
@@ -30,20 +32,20 @@ export default async function ProfilePage() {
         <p className="mt-1 text-sm text-mist">Level, pengalaman, dan lima dimensi kehidupanmu.</p>
       </header>
 
-      {/* Satu kelompok: avatar, nama, level, dan rentetan hari. */}
+      {/* Satu kelompok: foto, nama, bio, level, dan rentetan hari. */}
       <KartuKarakter />
 
       {/* Empat angka pendukung dalam satu deretan, bukan empat kartu. */}
       <RingkasanKarakter initialHistory={history} />
+
+      {/* Bakat yang dimiliki — sengaja di atas, bukan di bawah. */}
+      <BakatRingkas initial={bakat} />
 
       {/* Radar (bentuk), bilah (angka), grafik (arah) — satu panel. */}
       <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
 
       {/* Rasi bintang dan arketipe, ringkas dengan penjelasan yang bisa dibuka. */}
       <IdentityPanel />
-
-      {/* Bakat yang dimiliki — ringkas; undiannya di halaman Bakat. */}
-      <BakatRingkas initial={bakat} />
 
       {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />

@@ -12,27 +12,57 @@ import {
 import { useState } from "react";
 import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
+import { alamatGambar } from "@/lib/gambar";
 import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
 import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
 import { DIMENSION_HEX } from "./dimension-radar";
+import { TombolUbahProfil } from "./profil-ubah";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
 
-/** Tanggal ringkas untuk layar sempit, mis. "14 Okt". */
-const TANGGAL_RINGKAS = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+/** Tanggal kelompok riwayat, mis. "15 Okt 2026". */
+const TANGGAL_KELOMPOK = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
-function tanggalRingkas(iso: string) {
+/** Kunci hari untuk mengelompokkan riwayat, mis. "2026-9-15". */
+function kunciHari(iso: string) {
   const tanggal = new Date(iso);
-  return Number.isNaN(tanggal.getTime()) ? "—" : TANGGAL_RINGKAS.format(tanggal);
+  if (Number.isNaN(tanggal.getTime())) return "tanpa-tanggal";
+  return `${tanggal.getFullYear()}-${tanggal.getMonth()}-${tanggal.getDate()}`;
+}
+
+/**
+ * Judul satu kelompok hari.
+ *
+ * Dua hari terakhir disebut namanya ("Hari ini", "Kemarin") karena itulah yang
+ * paling sering dibaca; selebihnya tanggal lengkap. Sebelumnya tanggal ini
+ * diulang di setiap baris, sehingga kolom riwayat tampak menumpuk.
+ */
+function labelHari(iso: string) {
+  const tanggal = new Date(iso);
+  if (Number.isNaN(tanggal.getTime())) return "Tanpa tanggal";
+
+  const sekarang = new Date();
+  const selisihHari = Math.round(
+    (new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate()).getTime() -
+      new Date(tanggal.getFullYear(), tanggal.getMonth(), tanggal.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (selisihHari === 0) return "Hari ini";
+  if (selisihHari === 1) return "Kemarin";
+  return TANGGAL_KELOMPOK.format(tanggal);
 }
 
 /**
  * Kartu utama karakter.
  *
- * Satu kelompok visual: avatar, nama, dan @username di baris pertama; kemajuan
- * level beserta rentetan hari di baris kedua. Nama rasi dan arketipe tidak lagi
- * ditempel di sini karena sudah punya tempatnya sendiri di panel Identitas —
- * dulu keduanya muncul dua kali dalam satu halaman.
+ * Satu kelompok visual: foto profil (persegi, bukan bulat), nama, @username,
+ * dan tombol Ubah profil di baris pertama; bio di bawahnya; lalu kemajuan level
+ * beserta rentetan hari. Nama rasi dan arketipe tidak ditempel di sini karena
+ * sudah punya tempatnya sendiri di panel Identitas.
  */
 export function KartuKarakter() {
   const { data: me } = useMe();
@@ -41,16 +71,42 @@ export function KartuKarakter() {
   const { into, needed, percent } = levelProgress(me.xp);
   const nama = me.name?.trim() || me.username;
   const inisial = nama.charAt(0).toUpperCase();
+  const bio = me.bio?.trim();
 
   return (
-    <section className="panel panel-glow anim-rise overflow-hidden" data-tour="karakter-identitas">
-      <div className="flex items-center gap-3.5 p-4 sm:gap-4 sm:p-6">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-aurum text-xl font-black text-void sm:h-16 sm:w-16 sm:text-2xl">
-          {inisial}
+    <section className="panel anim-rise overflow-hidden" data-tour="karakter-identitas">
+      <div className="flex items-start gap-3.5 p-4 sm:gap-4 sm:p-6">
+        <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void sm:h-20 sm:w-20 sm:text-2xl">
+          {me.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={alamatGambar(me.avatar_url)}
+              alt={`Foto profil ${nama}`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            inisial
+          )}
         </span>
+
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-snug font-bold text-balance text-white sm:text-xl">{nama}</p>
-          <p className="truncate text-xs text-mist sm:text-sm">@{me.username}</p>
+          {/* Tombolnya membungkus ke baris sendiri di layar sempit, bukan
+              menghimpit nama. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-lg leading-snug font-bold text-balance text-white sm:text-xl">{nama}</p>
+              <p className="truncate text-xs text-mist sm:text-sm">@{me.username}</p>
+            </div>
+            <TombolUbahProfil className="shrink-0" />
+          </div>
+
+          {bio ? (
+            <p className="mt-2.5 text-xs leading-relaxed text-balance text-mist sm:text-sm">{bio}</p>
+          ) : (
+            <p className="mt-2.5 text-xs leading-relaxed text-mist sm:text-sm">
+              Belum ada bio. Tekan Ubah profil untuk menuliskan satu-dua baris tentang dirimu.
+            </p>
+          )}
         </div>
       </div>
 
@@ -193,14 +249,47 @@ function hitungSelisih(history: StatHistoryEntry[]): BarisRiwayat[] {
   return history.map((entri) => ({ ...entri, selisih: selisih.get(entri.id) ?? null }));
 }
 
+/** Riwayat yang sudah dikelompokkan per hari. */
+interface KelompokRiwayat {
+  kunci: string;
+  label: string;
+  baris: BarisRiwayat[];
+}
+
+/**
+ * Mengelompokkan riwayat per hari, hari terbaru lebih dulu.
+ *
+ * Riwayat datang dari server sudah urut dari yang terbaru, dan Map menjaga
+ * urutan penyisipan — jadi kelompoknya ikut urut tanpa pengurutan ulang.
+ */
+function kelompokkanPerHari(catatan: BarisRiwayat[]): KelompokRiwayat[] {
+  const kelompok = new Map<string, KelompokRiwayat>();
+
+  for (const entri of catatan) {
+    const kunci = kunciHari(entri.created_at);
+    const ada = kelompok.get(kunci);
+    if (ada) {
+      ada.baris.push(entri);
+    } else {
+      kelompok.set(kunci, { kunci, label: labelHari(entri.created_at), baris: [entri] });
+    }
+  }
+
+  return [...kelompok.values()];
+}
+
+/** Lebar kolom angka dikunci supaya nilai satu sampai tiga digit tetap sejajar. */
+const KOLOM_RIWAYAT = "grid grid-cols-[minmax(0,1fr)_3rem_2.5rem] items-center gap-x-3";
+
 /**
  * Riwayat perubahan dimensi.
  *
- * Sebelumnya setiap baris dibungkus kartu kecil berbingkai dan hanya memuat
- * nilai akhir — angka yang tidak cocok dengan ringkasan di atasnya (mis. RAGA 17
- * padahal ringkasan menulis 18) sehingga tampak seperti kesalahan. Sekarang
- * setiap baris menampilkan selisihnya (+1, −2) berdampingan dengan nilai saat
- * itu, dan tiap baris cukup dipisahkan garis tipis.
+ * Dirancang ulang supaya tidak menumpuk: tanggal ditulis SEKALI sebagai judul
+ * kelompok hari, bukan diulang di setiap baris seperti sebelumnya. Di atas
+ * daftar ada baris judul kolom (Dimensi, Selisih, Nilai), jadi angka di kanan
+ * punya keterangan tanpa paragraf penjelasan panjang yang harus dibaca lebih
+ * dulu. Tiap baris tetap menampilkan selisihnya (+1, −2) berdampingan dengan
+ * nilai dimensi saat perubahan itu terjadi.
  */
 export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: StatHistoryEntry[] }) {
   const { data: history } = useStatsHistory(initialHistory);
@@ -208,6 +297,7 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
 
   const catatan = hitungSelisih(history ?? initialHistory);
   const terlihat = tampilSemua ? catatan : catatan.slice(0, 8);
+  const kelompok = kelompokkanPerHari(terlihat);
 
   return (
     <section className="panel p-5 sm:p-6">
@@ -215,59 +305,66 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
         <h2 className="text-sm font-semibold text-white">Riwayat perubahan</h2>
         {catatan.length > 0 ? <p className="text-xs text-mist">{catatan.length} perubahan terakhir</p> : null}
       </div>
-      <p className="mt-1 text-xs text-mist">
-        Naik-turun nilai dimensi, terbaru di atas. Angka di kanan adalah nilai dimensi pada saat
-        perubahan itu terjadi; tanda — berarti belum ada pembandingnya di riwayat ini.
-      </p>
 
       {catatan.length === 0 ? (
         <p className="mt-4 text-sm text-mist">Belum ada perubahan tercatat.</p>
       ) : (
         <>
-          <ul className="mt-3 divide-y divide-line">
-            {terlihat.map((entri, index) => (
-              <li key={entri.id} className="flex items-center gap-3 py-2.5">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
-                  aria-hidden
-                />
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="truncate text-sm font-medium text-white">
-                    {DIMENSION_LABEL[entri.dimension]}
-                  </span>
-                  {index === 0 ? (
-                    <span className="hidden shrink-0 rounded-md bg-arcana/15 px-1.5 py-0.5 text-[10px] font-bold text-arcana sm:inline">
-                      terbaru
+          <div
+            className={cn(
+              KOLOM_RIWAYAT,
+              "mt-3.5 border-b border-line pb-2 text-[10px] font-semibold tracking-wide text-mist uppercase",
+            )}
+          >
+            <span>Dimensi</span>
+            <span className="text-right">Selisih</span>
+            <span className="text-right">Nilai</span>
+          </div>
+
+          {kelompok.map((hari) => (
+            <div key={hari.kunci} className="pt-3">
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] font-semibold text-mist">{hari.label}</span>
+                <span className="h-px flex-1 bg-line" aria-hidden />
+              </div>
+
+              <ul className="mt-1">
+                {hari.baris.map((entri) => (
+                  <li key={entri.id} className={cn(KOLOM_RIWAYAT, "py-1.5")}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-[2px]"
+                        style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
+                        aria-hidden
+                      />
+                      <span className="truncate text-sm text-white">
+                        {DIMENSION_LABEL[entri.dimension]}
+                      </span>
                     </span>
-                  ) : null}
-                </span>
-                <span
-                  className={cn(
-                    "w-9 shrink-0 text-right text-xs font-semibold tabular-nums",
-                    entri.selisih === null ? "text-mist" : entri.selisih > 0 ? "text-karma" : "text-bahaya",
-                  )}
-                >
-                  {entri.selisih === null
-                    ? "—"
-                    : `${entri.selisih > 0 ? "+" : "−"}${Math.abs(entri.selisih)}`}
-                </span>
-                <span className="w-11 shrink-0 text-right text-sm font-bold text-white tabular-nums">
-                  {entri.value}
-                </span>
-                <span className="w-14 shrink-0 text-right text-[11px] text-mist sm:w-24">
-                  <span className="sm:hidden">{tanggalRingkas(entri.created_at)}</span>
-                  <span className="hidden sm:inline">{formatDate(entri.created_at)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                    <span
+                      className={cn(
+                        "text-right text-xs font-semibold tabular-nums",
+                        entri.selisih === null ? "text-mist" : entri.selisih > 0 ? "text-karma" : "text-bahaya",
+                      )}
+                    >
+                      {entri.selisih === null
+                        ? "—"
+                        : `${entri.selisih > 0 ? "+" : "−"}${Math.abs(entri.selisih)}`}
+                    </span>
+                    <span className="text-right text-sm font-bold text-white tabular-nums">
+                      {entri.value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
 
           {catatan.length > terlihat.length ? (
             <button
               type="button"
               onClick={() => setTampilSemua(true)}
-              className="mt-3 rounded-lg text-xs font-semibold text-arcana transition hover:text-arcana focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arcana"
+              className="mt-4 rounded-lg text-xs font-semibold text-arcana transition hover:text-arcana focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arcana"
             >
               Tampilkan semua ({catatan.length})
             </button>

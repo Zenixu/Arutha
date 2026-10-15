@@ -17,6 +17,18 @@ SET username = $2, updated_at = now()
 WHERE id = $1
 RETURNING *;
 
+-- name: UpdateProfilKarakter :one
+-- Mengubah bio dan/atau foto profil karakter. Keduanya opsional: parameter NULL
+-- berarti "jangan diubah", sedangkan teks kosong berarti "kosongkan" (dipakai
+-- untuk menghapus foto). COALESCE menjaga kolom apa adanya saat parameternya
+-- NULL, dan tetap bisa menyimpan teks kosong karena '' bukanlah NULL.
+UPDATE arutha_user
+SET bio        = COALESCE(sqlc.narg('bio'), bio),
+    avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url),
+    updated_at = now()
+WHERE id = $1
+RETURNING *;
+
 -- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
@@ -78,7 +90,7 @@ SELECT halaman FROM arutha_tutorial WHERE user_id = $1;
 -- bolak-balik memakan sekitar 290 ms — tiga perjalanan berarti pengguna
 -- menunggu hampir satu detik setiap kali halaman dibuka.
 SELECT
-    u.id, u.username, u.email, u.name, u.avatar_url, u.birth_date, u.role,
+    u.id, u.username, u.email, u.name, u.bio, u.avatar_url, u.birth_date, u.role,
     u.level, u.xp, u.streak, u.last_active, u.onboarded_at, u.tutorial_at,
     p.jiwa, p.raga, p.harta, p.ilmu, p.karma, p.zodiac, p.archetype,
     (SELECT count(*)::int FROM arutha_name_change nc

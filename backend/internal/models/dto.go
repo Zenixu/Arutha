@@ -47,6 +47,16 @@ type GantiNamaRequest struct {
 	Name string `json:"name"`
 }
 
+// UpdateProfilRequest — payload ubah bio dan/atau foto profil karakter.
+//
+// Keduanya bertipe penunjuk supaya "tidak dikirim" bisa dibedakan dari
+// "dikirim kosong". Tanpa pembedaan itu, menyimpan bio saja akan menghapus
+// fotonya, dan sebaliknya.
+type UpdateProfilRequest struct {
+	Bio       *string `json:"bio"`
+	AvatarUrl *string `json:"avatar_url"`
+}
+
 // SiarkanSuratRequest — payload surat dari admin untuk seluruh pengguna.
 type SiarkanSuratRequest struct {
 	Judul string `json:"judul"`
