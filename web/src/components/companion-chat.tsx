@@ -116,36 +116,32 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
 
   return (
     <div className="panel flex flex-col overflow-hidden" data-tour="pendamping-chat">
-      {/* Pilihan mode */}
-      <div
-        className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:p-4"
-        role="tablist"
-        data-tour="pendamping-mode"
-      >
-        {COMPANION_MODES.map((m) => {
-          const dipilih = m.value === mode;
-          return (
-            <button
-              key={m.value}
-              type="button"
-              role="tab"
-              aria-selected={dipilih}
-              data-tour={`pendamping-${m.value}`}
-              onClick={() => setMode(m.value)}
-              className={cn(
-                "flex-1 rounded-xl border px-3 py-2.5 text-left transition",
-                dipilih
-                  ? "border-arcana/60 bg-arcana/15"
-                  : "border-line bg-surface2/40 hover:border-arcana/40",
-              )}
-            >
-              <span className={cn("block text-sm font-semibold", dipilih ? "text-white" : "text-mist")}>
+      {/* Pemilih mode: satu baris, label saja. Keterangan hanya dicetak sekali
+          untuk mode yang sedang aktif — kalau ketiganya membawa keterangan,
+          bagian atas percakapan jadi lebih tinggi daripada isinya. */}
+      <div className="border-b border-line p-3 sm:px-4" data-tour="pendamping-mode">
+        <div className="flex gap-1.5 rounded-xl border border-line bg-void2/40 p-1" role="tablist">
+          {COMPANION_MODES.map((m) => {
+            const dipilih = m.value === mode;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                role="tab"
+                aria-selected={dipilih}
+                data-tour={`pendamping-${m.value}`}
+                onClick={() => setMode(m.value)}
+                className={cn(
+                  "flex-1 rounded-lg px-3 py-2 text-sm font-medium transition",
+                  dipilih ? "bg-arcana text-white" : "text-mist hover:bg-white/5 hover:text-white",
+                )}
+              >
                 {m.label}
-              </span>
-              <span className="mt-0.5 block text-[11px] leading-snug text-mist">{m.tagline}</span>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[11px] leading-snug text-mist">{aktif.tagline}</p>
       </div>
 
       {/* Ruang percakapan */}

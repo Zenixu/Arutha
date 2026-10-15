@@ -732,3 +732,94 @@ tampil sekali lalu ditinggalkan, jadi cahayanya belum tentu salah di sana —
 tetapi kalau aturan "tidak ada cahaya" berlaku menyeluruh, ketiganya perlu
 dibersihkan juga.
 
+---
+
+## Tahap 9 — Perkenalan yang menggali, dan tiga halaman yang dirapikan
+
+### 9a. Lima soal lanjutan yang disusun AI
+
+**Masalah.** Sepuluh soal baku menerima jawaban yang benar tetapi dangkal.
+Pertanyaan baku harus adil untuk semua orang, jadi ia tidak bisa menyambung dari
+apa yang baru saja ditulis pengguna.
+
+**Keputusan.** Setelah sepuluh soal baku dijawab, AI menyusun **lima soal
+lanjutan** dari jawaban itu, lalu kelimanya ikut dianalisis — total 15 soal.
+Soal lanjutan tidak dinilai terpisah; ia hanya memperkaya bahan.
+
+**Aturan yang dipegang.**
+
+- **Selalu lima.** Ada bank cadangan `pertanyaanLanjutanBawaan` (id `f1`–`f5`,
+  satu per dimensi). Kalau AI gagal, bank itu yang dipakai — pengguna tidak
+  pernah melihat jumlah soal yang berubah-ubah.
+- **Kegagalan tidak menahan.** Kalau bank cadangan pun tidak terpakai, alur
+  langsung lanjut ke analisis dengan 10 jawaban yang sudah ada. Lebih baik
+  kehilangan lima soal daripada menahan orang di layar perkenalan.
+- **Bilah kemajuan memakai pembagian tetap** — 10 soal baku = 60% bilah, 5 soal
+  lanjutan = 25%, sisanya untuk langkah awal dan analisis. Kalau bilah dihitung
+  dari jumlah soal yang sedang tampil, ia akan **mundur** saat daftar berubah
+  dari 10 ke 15.
+- **Jawaban lanjutan ikut disimpan** dan ikut masuk kunci cache analisis —
+  dua orang dengan jawaban baku sama tetapi lanjutan berbeda tidak boleh
+  berbagi hasil analisis.
+- Id soal lanjutan ditetapkan server (`f1`–`f5`), **bukan** diambil dari
+  keluaran model. Kalau id dari model dipakai apa adanya, satu keluaran aneh
+  bisa menimpa jawaban soal baku.
+
+**Diuji.** `onboarding_lanjutan_test.go`: bentuk bank cadangan, penolakan
+keluaran AI yang cacat (bukan JSON, kurang dari lima, pilihan kembar, teks
+terlalu pendek), penerimaan keluaran yang dibungkus pagar kode, pemotongan
+jawaban pada 300 huruf, dan urutan jawaban lanjutan yang tetap. `go test ./...`
+lolos.
+
+### 9b. Tiga halaman: satu komponen `Lipat`
+
+**Masalah.** Tiga halaman menumpuk seluruh isinya sekaligus: Pengaturan berupa
+lima panel formulir berturut-turut, Kotak Surat satu daftar datar tanpa
+pemisah, dan Pendamping membuka dengan tiga kotak mode berisi keterangan.
+
+**Keputusan.** Dibuat satu komponen bersama, `ui/lipat.tsx` — baris berjudul
+yang bisa dibuka, dengan **ringkasan satu baris yang selalu terlihat**. Baris
+tertutup tetap menjawab pertanyaan pembacanya ("Raka · sisa 3 dari 3 jatah
+minggu ini"), jadi melipat tidak berarti menyembunyikan.
+
+Komponen ini **tidak** membungkus isinya dengan panel kedua: satu kelompok cukup
+satu lapisan permukaan, dan pemisah antar baris dibuat induknya
+(`divide-y divide-line`).
+
+| Halaman | Sebelum | Sesudah |
+|---|---|---|
+| Pengaturan | 5 panel terbuka, ±660 px untuk bagian yang bisa dilipat | **1 panel, 214 px**, 3 baris tertutup |
+| Kotak Surat | daftar datar | 3 kelompok: Hari ini / Minggu ini / Lebih lama, tiap kepala menyebut jumlah dan yang belum dibaca |
+| Pendamping | 3 kotak mode + keterangan masing-masing | **1 baris tombol, 94 px**, keterangan hanya untuk mode aktif |
+
+**Pilihan yang diambil.**
+
+- **Informasi Akun tetap terbuka** — email, level, XP, dan rentetan hari adalah
+  hal yang paling sering dicari saat membuka Pengaturan. Melipatnya justru
+  menambah satu klik untuk jawaban yang paling umum.
+- **Keamanan dilipat** karena ujungnya tombol keluar; jangan sampai terklik
+  sambil menggulir.
+- **"Hari ini" dihitung dari tanggal, bukan 24 jam** — surat pukul 23.00 kemarin
+  tidak boleh terbaca sebagai hari ini.
+- **Keterangan mode hanya sekali** — kalau ketiganya mencetak keterangan, bagian
+  atas percakapan jadi lebih tinggi daripada isinya.
+
+**Diuji.** `npx tsc --noEmit` dan `npx next build` lolos. Diperiksa di peramban
+sungguhan lewat `app/pratinjau-pengaturan/page.tsx` (404 di produksi): membuka
+dan menutup baris, mengganti mode Pendamping, dan mengukur ulang pada 390 px —
+luber **0**, dan **0** panel bersarang di dalam baris lipatan.
+
+### Catatan yang masih terbuka
+
+- Migrasi `000011_bakat` **sudah diterapkan** ke basis data (versi `11`, tidak
+  kotor). Diuji langsung di database: undian pertama menyimpan kandidat
+  `pending`, mengundi ulang posisi yang sama mengembalikan kandidat **yang
+  sama** (menyegarkan halaman tidak memberi bakat baru), keputusan hanya bisa
+  diambil sekali, dan baris ujinya sudah dihapus kembali.
+- Alur perkenalan lengkap belum pernah dijalankan di peramban karena butuh akun
+  yang belum kenalan; yang diuji adalah logikanya (uji Go) dan buildnya.
+- Halaman Pengaturan, Kotak Surat, dan Pendamping hanya bisa dibuka dengan akun
+  yang sudah masuk, jadi ketiganya diperiksa lewat
+  `app/pratinjau-pengaturan/page.tsx` (404 di produksi).
+
+

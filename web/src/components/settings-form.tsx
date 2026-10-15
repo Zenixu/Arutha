@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Check, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowRight, AtSign, BookOpen, Check, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -13,6 +13,7 @@ import { AdminBroadcast } from "./admin-broadcast";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Lipat } from "./ui/lipat";
 
 export function SettingsForm() {
   const me = useMe();
@@ -102,68 +103,8 @@ export function SettingsForm() {
 
   return (
     <div className="space-y-5">
-      <section className="panel p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-white">Nama Panggilan</h2>
-        <p className="mt-1 text-xs text-mist">
-          Nama ini tampil di seluruh halaman Arutha. Ganti nama dibatasi{" "}
-          <span className="font-semibold text-white">
-            {kuotaNama?.maks ?? 3} kali per minggu
-          </span>{" "}
-          agar identitas karaktermu tetap konsisten.
-        </p>
-
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-void2/50 px-3.5 py-2.5">
-          <span className="text-xs text-mist">Sisa jatah minggu ini</span>
-          <span
-            className={`ml-auto text-sm font-bold ${jatahNamaHabis ? "text-rose-300" : "text-arcana"}`}
-          >
-            {sisaGantiNama} dari {kuotaNama?.maks ?? 3}
-          </span>
-        </div>
-
-        <form onSubmit={handleGantiNama} className="mt-4 space-y-3">
-          <Input
-            label="Nama panggilan"
-            value={nama}
-            maxLength={60}
-            onChange={(e) => setNama(e.target.value)}
-            hint={
-              jatahNamaHabis
-                ? "Jatah ganti nama minggu ini sudah habis. Jatah kembali satu per satu mulai 7 hari setelah tiap pergantian."
-                : "Minimal 2 karakter. Jatah kembali satu per satu, 7 hari setelah tiap pergantian."
-            }
-          />
-          <Button
-            type="submit"
-            loading={savingNama}
-            disabled={!namaBerubah || jatahNamaHabis}
-          >
-            <Check className="h-4 w-4" />
-            Ganti nama
-          </Button>
-        </form>
-      </section>
-
-      <section className="panel p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-white">Pegangan Akun</h2>
-        <p className="mt-1 text-xs text-mist">
-          Username dipakai untuk mengenali akunmu. Bagian ini tidak dibatasi.
-        </p>
-
-        <form onSubmit={handleSave} className="mt-4 space-y-3">
-          <Input
-            label="Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            hint="Pegangan unik akunmu, 3–30 karakter."
-          />
-          <Button type="submit" loading={saving} disabled={!usernameBerubah}>
-            <Check className="h-4 w-4" />
-            Simpan
-          </Button>
-        </form>
-      </section>
-
+      {/* Identitas sengaja tetap terbuka: inilah yang paling sering dicari saat
+          membuka Pengaturan — siapa saya, di level berapa, sejauh mana rentetan. */}
       <section className="panel p-5 sm:p-6">
         <h2 className="text-sm font-semibold text-white">Informasi Akun</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -190,26 +131,104 @@ export function SettingsForm() {
         </dl>
       </section>
 
+      {/* Sisanya jarang disentuh, jadi dilipat: satu permukaan, tiap baris
+          membuka isinya sendiri. Ringkasannya menyebut keadaan terkininya
+          supaya baris tertutup pun tetap menjawab pertanyaan pembaca. */}
+      <section className="panel divide-y divide-line overflow-hidden">
+        <Lipat
+          judul="Nama Panggilan"
+          ringkas={`${me.data.name || "Belum diisi"} · sisa ${sisaGantiNama} dari ${
+            kuotaNama?.maks ?? 3
+          } jatah minggu ini`}
+          ikon={<UserRound className="h-4 w-4" aria-hidden />}
+        >
+          <p className="text-xs text-mist">
+            Nama ini tampil di seluruh halaman Arutha. Ganti nama dibatasi{" "}
+            <span className="font-semibold text-white">
+              {kuotaNama?.maks ?? 3} kali per minggu
+            </span>{" "}
+            agar identitas karaktermu tetap konsisten.
+          </p>
+
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-void2/50 px-3.5 py-2.5">
+            <span className="text-xs text-mist">Sisa jatah minggu ini</span>
+            <span
+              className={`ml-auto text-sm font-bold ${
+                jatahNamaHabis ? "text-rose-300" : "text-arcana"
+              }`}
+            >
+              {sisaGantiNama} dari {kuotaNama?.maks ?? 3}
+            </span>
+          </div>
+
+          <form onSubmit={handleGantiNama} className="mt-4 space-y-3">
+            <Input
+              label="Nama panggilan"
+              value={nama}
+              maxLength={60}
+              onChange={(e) => setNama(e.target.value)}
+              hint={
+                jatahNamaHabis
+                  ? "Jatah ganti nama minggu ini sudah habis. Jatah kembali satu per satu mulai 7 hari setelah tiap pergantian."
+                  : "Minimal 2 karakter. Jatah kembali satu per satu, 7 hari setelah tiap pergantian."
+              }
+            />
+            <Button type="submit" loading={savingNama} disabled={!namaBerubah || jatahNamaHabis}>
+              <Check className="h-4 w-4" />
+              Ganti nama
+            </Button>
+          </form>
+        </Lipat>
+
+        <Lipat
+          judul="Pegangan Akun"
+          ringkas={`@${me.data.username} · boleh diganti kapan saja`}
+          ikon={<AtSign className="h-4 w-4" aria-hidden />}
+        >
+          <p className="text-xs text-mist">
+            Username dipakai untuk mengenali akunmu. Bagian ini tidak dibatasi.
+          </p>
+
+          <form onSubmit={handleSave} className="mt-4 space-y-3">
+            <Input
+              label="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              hint="Pegangan unik akunmu, 3–30 karakter."
+            />
+            <Button type="submit" loading={saving} disabled={!usernameBerubah}>
+              <Check className="h-4 w-4" />
+              Simpan
+            </Button>
+          </form>
+        </Lipat>
+
+        {/* Dilipat karena ujungnya tombol keluar: jangan sampai terklik sambil
+            menggulir halaman ini. */}
+        <Lipat
+          judul="Keamanan"
+          ringkas="Kata sandi ter-hash · keluar dari akun ini"
+          ikon={<ShieldCheck className="h-4 w-4" aria-hidden />}
+        >
+          <ul className="space-y-2 text-sm text-mist">
+            <li>• Kata sandi disimpan dalam bentuk hash (bcrypt) — tidak pernah dalam bentuk asli.</li>
+            <li>• Sesi memakai token yang tersimpan di cookie httpOnly, tidak bisa dibaca JavaScript.</li>
+            <li>
+              • Token akses diperbarui otomatis di latar belakang, jadi kamu tidak sering diminta masuk
+              ulang.
+            </li>
+          </ul>
+          <Button variant="danger" className="mt-4" loading={loggingOut} onClick={handleLogout}>
+            <LogOut className="h-4 w-4" />
+            Keluar dari akun
+          </Button>
+        </Lipat>
+      </section>
+
       {/* Keadaan mesin AI sengaja tidak ditampilkan di antarmuka: pengguna tidak
           perlu melihat daftar penyedia, kunci, dan cache. Datanya tetap bisa
           diperiksa lewat `GET /ai/status` bila diperlukan. */}
       {me.data.role === "admin" ? <AdminBroadcast /> : null}
-
-      <section className="panel p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <ShieldCheck className="h-4 w-4 text-karma" />
-          Keamanan
-        </h2>
-        <ul className="mt-3 space-y-2 text-sm text-mist">
-          <li>• Kata sandi disimpan dalam bentuk hash (bcrypt) — tidak pernah dalam bentuk asli.</li>
-          <li>• Sesi memakai token yang tersimpan di cookie httpOnly, tidak bisa dibaca JavaScript.</li>
-          <li>• Token akses diperbarui otomatis di latar belakang, jadi kamu tidak sering diminta masuk ulang.</li>
-        </ul>
-        <Button variant="danger" className="mt-4" loading={loggingOut} onClick={handleLogout}>
-          <LogOut className="h-4 w-4" />
-          Keluar dari akun
-        </Button>
-      </section>
 
       <Link
         href="/codex?bagian=glosarium"

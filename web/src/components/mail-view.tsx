@@ -107,6 +107,28 @@ function BarisSurat({
   );
 }
 
+/** Tengah malam hari ini — dipakai untuk memutuskan "Hari ini" dari tanggalnya,
+ *  bukan dari hitungan 24 jam, supaya surat pukul 23.00 kemarin tidak ikut
+ *  terbaca sebagai hari ini. */
+function awalHari(zaman: number) {
+  const d = new Date(zaman);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Umur surat: kelompok yang dipakai untuk memisah daftar. */
+function kelompokSurat(dibuat: string): string {
+  const zaman = new Date(dibuat).getTime();
+  if (Number.isNaN(zaman)) return "Lebih lama";
+
+  const hariIni = awalHari(Date.now());
+  if (zaman >= hariIni) return "Hari ini";
+  if (zaman >= hariIni - 6 * 86_400_000) return "Minggu ini";
+  return "Lebih lama";
+}
+
+const URUTAN_KELOMPOK = ["Hari ini", "Minggu ini", "Lebih lama"];
+
 /**
  * Kotak surat pengguna.
  *
@@ -168,17 +190,37 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {data.surat.map((surat, i) => (
-            <BarisSurat
-              key={surat.id}
-              surat={surat}
-              index={i}
-              terbuka={terbuka === surat.id}
-              onToggle={() => buka(surat)}
-            />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-6">
+          {URUTAN_KELOMPOK.map((nama) => {
+            const isi = data.surat.filter((surat) => kelompokSurat(surat.dibuat) === nama);
+            if (isi.length === 0) return null;
+
+            const belumDibacaKelompok = isi.filter((surat) => !surat.dibaca).length;
+
+            return (
+              <section key={nama}>
+                <h3 className="flex items-baseline gap-2 border-b border-line pb-2 text-[11px] font-semibold tracking-wider text-mist uppercase">
+                  {nama}
+                  <span className="ml-auto font-normal tracking-normal normal-case">
+                    {belumDibacaKelompok > 0 ? `${belumDibacaKelompok} belum dibaca · ` : ""}
+                    {isi.length} surat
+                  </span>
+                </h3>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {isi.map((surat, i) => (
+                    <BarisSurat
+                      key={surat.id}
+                      surat={surat}
+                      index={i}
+                      terbuka={terbuka === surat.id}
+                      onToggle={() => buka(surat)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </Panel>
   );
