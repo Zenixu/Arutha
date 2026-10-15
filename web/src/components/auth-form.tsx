@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { GoogleButton } from "./google-button";
+import { LogoArutha } from "./logo-arutha";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -132,9 +133,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       className="panel panel-glow w-full max-w-md p-6 sm:p-8"
     >
       <div className="mb-6 text-center">
-        <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-aurum text-xl font-black text-void">
-          A
-        </span>
+        <LogoArutha className="mx-auto mb-3 h-14" alt="Arutha" />
         <h1 className="text-xl font-bold text-white">
           {mode === "login" ? "Masuk ke Arutha" : "Buat Karakter Baru"}
         </h1>

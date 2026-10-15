@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { meKey } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { LogoArutha } from "./logo-arutha";
 import { MeProvider } from "./me-provider";
 
 /** Layar siap-siap saat aplikasi Android memuat data pengguna.
@@ -14,19 +15,22 @@ function Menyiapkan() {
   return (
     <div className="aurora grid min-h-dvh place-items-center px-6">
       <div className="flex flex-col items-center gap-5">
-        <motion.span
+        <motion.div
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 220, damping: 18 }}
-          className="relative grid h-20 w-20 place-items-center rounded-3xl bg-aurum text-3xl font-black text-void"
+          className="relative grid place-items-center"
         >
-          A
+          {/* Cincinnya bulat, bukan kotak: lambangnya tegak, jadi cincin kotak
+              akan tampak seperti bingkai yang tidak sebidang dengannya. */}
           <motion.span
-            className="absolute -inset-2 rounded-[28px] border border-arcana/40"
+            aria-hidden
+            className="absolute h-28 w-28 rounded-full border border-arcana/40"
             animate={{ opacity: [0.15, 0.7, 0.15], scale: [1, 1.06, 1] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
           />
-        </motion.span>
+          <LogoArutha className="relative h-24" alt="Arutha" />
+        </motion.div>
 
         <div className="text-center">
           <p className="text-sm font-semibold tracking-wide text-white">ARUTHA</p>

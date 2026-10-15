@@ -21,6 +21,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { namaTampil } from "@/lib/identity";
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
+import { LogoArutha } from "./logo-arutha";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
 
@@ -102,9 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-aurum text-base font-black text-void">
-        A
-      </span>
+      <LogoArutha className="h-10" prioritas />
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
         {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}

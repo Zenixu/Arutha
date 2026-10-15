@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { LogoArutha } from "./logo-arutha";
+
 const JELAJAHI = [
   { href: "/#dimensi", label: "Lima dimensi" },
   { href: "/#fitur", label: "Fitur" },
@@ -29,12 +31,7 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12 lg:gap-x-8">
           <div className="col-span-2 lg:col-span-6">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <span
-                aria-hidden
-                className="grid h-6 w-6 place-items-center rounded-sm bg-aurum text-[11px] font-black text-void"
-              >
-                A
-              </span>
+              <LogoArutha className="h-9" />
               <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-mist">

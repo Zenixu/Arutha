@@ -11,6 +11,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
+import { LogoArutha } from "@/components/logo-arutha";
 import { ArahkanKeDashboard } from "@/components/native-gate";
 import { SiteFooter } from "@/components/site-footer";
 import { fetchMe } from "@/lib/api-server";
@@ -110,12 +111,7 @@ export default async function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-line bg-void">
         <div className="mx-auto flex h-14 w-full max-w-[1216px] items-center justify-between px-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="grid h-6 w-6 place-items-center rounded-sm bg-aurum text-[11px] font-black text-void"
-            >
-              A
-            </span>
+            <LogoArutha className="h-10" prioritas />
             <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
           </Link>
 
