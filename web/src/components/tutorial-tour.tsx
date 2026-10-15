@@ -72,6 +72,11 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
       teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. The Arbiter menilai buktimu lalu memberi XP.",
     },
     {
+      target: "bakat-ajakan",
+      judul: "Naik level, dapat undian bakat",
+      teks: "Setiap naik level kamu mendapat satu undian bakat. Ajakan ini muncul di sini begitu undiannya siap — di dalamnya kamu memilih satu dari tiga kartu.",
+    },
+    {
       target: "nav",
       judul: "Semua menu ada di sini",
       teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Peringkat, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
@@ -207,6 +212,34 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
       teks: "Dimensi naik dari misi yang benar-benar kamu kerjakan, jadi tidak ada jalan pintas. Itu justru bagus: yang kamu lihat di sini nyata.",
     },
   ],
+
+  bakat: [
+    {
+      target: "bakat-undian",
+      judul: "Satu undian, tiga kartu",
+      teks: "Setiap naik level kamu mendapat satu undian. Sekali membuka, tiga kartu muncul sekaligus — supaya kamu bisa membandingkan pilihan, bukan memutuskan satu per satu tanpa pembanding.",
+    },
+    {
+      target: "bakat-pilih",
+      judul: "Ambil satu saja",
+      teks: "Tekan “Ambil” pada kartu yang kamu mau. Dua kartu lain otomatis ditolak dan undian itu selesai — jatahnya terpakai, sama seperti kalau kamu mengambilnya.",
+    },
+    {
+      target: "bakat-tukar",
+      judul: "Kartu jelek boleh ditukar",
+      teks: "Tiap kartu boleh ditukar sekali sebelum kamu memutuskan, jadi kartu yang tidak cocok tidak memaksamu memilih. Kartu yang ditukar keluar tidak akan muncul lagi di undian ini.",
+    },
+    {
+      target: "bakat-dimiliki",
+      judul: "Paling banyak tiga bakat",
+      teks: "Bakatmu tersimpan di sini, paling banyak tiga. Kalau sudah penuh dan kamu ingin mengambil kartu baru, kamu sendiri yang memilih bakat mana yang dilepas — tidak ada yang hilang diam-diam.",
+    },
+    {
+      target: null,
+      judul: "Undian tidak harus dipakai sekarang",
+      teks: "Jatah undian tidak pernah kedaluwarsa; ia menunggu sampai kamu siap. Kalau tiga kartunya tidak ada yang cocok, kamu boleh melewatinya dan mencoba lagi di level berikutnya.",
+    },
+  ],
 };
 
 /** Nama halaman untuk kalimat pembuka tawaran tutorial. */
@@ -217,6 +250,7 @@ const NAMA_HALAMAN: Record<HalamanTutorial, string> = {
   codex: "Kodex",
   pendamping: "Pendamping",
   karakter: "Karakter",
+  bakat: "Bakat",
 };
 
 /** Halaman yang tawarannya sudah pernah dibuka di sesi halaman ini. Menahan

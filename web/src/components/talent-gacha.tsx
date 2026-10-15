@@ -1,12 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, Dices, Sparkles, Trash2 } from "lucide-react";
+import { Check, Dices, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "@/lib/api-client";
-import type { Talent, TalentState } from "@/lib/types";
+import type { TalentCard, TalentState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Memuat } from "./ui/memuat";
@@ -80,71 +79,84 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Semua tindakan yang bisa dikirim ke server dari halaman ini. */
+type Aksi =
+  | { jenis: "roll" }
+  | { jenis: "tukar"; slot: number }
+  | { jenis: "pilih"; slot: number; lepas: string[] }
+  | { jenis: "lewati" }
+  | { jenis: "lepas"; talentId: string };
+
 /**
- * Satu kandidat bakat yang sedang menunggu keputusan.
+ * Satu kartu undian.
  *
  * Sengaja BUKAN kotak di dalam kotak: penandanya hanya garis warna tingkat di
- * atas nama. Halaman ini sudah punya satu lapisan permukaan (panel), dan
- * menambah lapisan kedua membuat isinya terasa sesak.
+ * atas nama, dan batas antarkartu dibuat oleh garis rambut grid-nya. Halaman
+ * ini sudah punya satu lapisan permukaan (panel), dan menambah lapisan kedua
+ * membuat tiga kartu berdampingan terasa sesak.
  */
-function Kandidat({
-  bakat,
-  posisi,
-  total,
+function Kartu({
+  kartu,
   sibuk,
+  disorotTutorial,
+  menungguDiganti,
   onAmbil,
-  onBuang,
+  onTukar,
 }: {
-  bakat: Talent;
-  posisi: number;
-  total: number;
+  kartu: TalentCard;
   sibuk: boolean;
+  /** Kartu pertama memasang jangkar tutorial untuk tombolnya. */
+  disorotTutorial: boolean;
+  menungguDiganti: boolean;
   onAmbil: () => void;
-  onBuang: () => void;
+  onTukar: () => void;
 }) {
-  const n = nada(bakat.rarity);
-  const terakhir = posisi >= total;
+  const n = nada(kartu.bakat.rarity);
 
   return (
-    <motion.div
-      key={bakat.id}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      aria-live="polite"
-    >
-      <span className={cn("block h-0.5 w-16 rounded-full", n.garis)} aria-hidden />
+    // Kartu tidak dianimasikan masuk: isinya harus langsung terlihat, bukan
+    // menunggu requestAnimationFrame yang berhenti saat tabnya tidak aktif.
+    <div aria-live="polite" className="flex flex-col px-5 py-5 lg:px-6">
+      <span className={cn("block h-0.5 w-10 rounded-full", n.garis)} aria-hidden />
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <LencanaLangka rarity={bakat.rarity} />
+      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <LencanaLangka rarity={kartu.bakat.rarity} />
         <span className="text-[11px] font-medium tracking-wide text-mist uppercase">
-          Roll {posisi} dari {total}
+          Kartu {kartu.slot}
         </span>
       </div>
 
-      <h3 className={cn("mt-3 text-2xl font-bold tracking-tight sm:text-3xl", n.nama)}>
-        {bakat.name}
-      </h3>
-      <p className="mt-2 max-w-xl text-sm leading-relaxed text-mist">{bakat.desc}</p>
+      <h3 className={cn("mt-3 text-lg font-bold tracking-tight", n.nama)}>{kartu.bakat.name}</h3>
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-mist">{kartu.bakat.desc}</p>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2.5">
-        <Button onClick={onAmbil} disabled={sibuk} data-tour="bakat-ambil">
+      {menungguDiganti ? (
+        <p className="mt-3 text-[11px] font-medium tracking-wide text-arcana uppercase">
+          Kartu ini yang akan diambil
+        </p>
+      ) : null}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <Button onClick={onAmbil} disabled={sibuk} data-tour={disorotTutorial ? "bakat-pilih" : undefined}>
           <Check className="h-4 w-4" />
-          Ambil bakat ini
+          Ambil
         </Button>
-        <Button variant="outline" onClick={onBuang} disabled={sibuk} data-tour="bakat-buang">
-          <Trash2 className="h-4 w-4" />
-          Buang
-        </Button>
+        {kartu.boleh_tukar ? (
+          <Button
+            variant="outline"
+            onClick={onTukar}
+            disabled={sibuk}
+            data-tour={disorotTutorial ? "bakat-tukar" : undefined}
+          >
+            <RefreshCw className="h-4 w-4" />
+            Tukar
+          </Button>
+        ) : (
+          // Tingginya disamakan dengan tombol (h-11) supaya keterangan ini
+          // tetap sebaris dengan tombol "Ambil" di kartu sebelahnya.
+          <span className="inline-flex h-11 items-center text-xs text-mist">Sudah ditukar</span>
+        )}
       </div>
-
-      <p className="mt-3 max-w-xl text-xs leading-relaxed text-mist">
-        {terakhir
-          ? "Ini roll terakhirmu di level ini. Kalau dibuang, kamu belum mendapat bakat dari level ini — jatahnya tidak kembali."
-          : "Yang dibuang tidak muncul lagi pada roll berikutnya di sesi ini. Setelah naik level, ia bisa terundi lagi."}
-      </p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -152,12 +164,18 @@ function Kandidat({
  * Halaman Bakat: undian (gacha) dan daftar bakat yang sudah dimiliki.
  *
  * Aturan mainnya ada di server (handlers/bakat.go) — halaman ini hanya
- * menampilkan keadaannya. Hasil undian disimpan server, jadi menutup lalu
- * membuka kembali halaman tidak menghasilkan kandidat baru.
+ * menampilkan keadaannya. Satu undian menampilkan TIGA kartu sekaligus supaya
+ * ada pembanding, tiap kartu boleh ditukar sekali, dan pilihan yang diambil
+ * hanya satu. Hasil undiannya disimpan server, jadi menutup lalu membuka
+ * kembali halaman tidak menghasilkan kartu baru.
  */
 export function TalentView({ initial }: { initial?: TalentState | null }) {
   const qc = useQueryClient();
   const [galat, setGalat] = useState<string | null>(null);
+  // Terisi hanya saat bakat sudah penuh dan pengguna harus menunjuk sendiri
+  // bakat mana yang dilepas untuk memberi tempat bagi kartu yang diambil.
+  const [ganti, setGanti] = useState<{ slot: number; wajib: number } | null>(null);
+  const [lepas, setLepas] = useState<string[]>([]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["talents"],
@@ -166,13 +184,24 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
   });
 
   const aksi = useMutation({
-    mutationFn: (jenis: "roll" | "select" | "discard") => {
-      if (jenis === "roll") return api.rollTalent();
-      if (jenis === "select") return api.selectTalent();
-      return api.discardTalent();
+    mutationFn: (m: Aksi) => {
+      switch (m.jenis) {
+        case "roll":
+          return api.rollTalent();
+        case "tukar":
+          return api.swapTalent(m.slot);
+        case "pilih":
+          return api.selectTalent(m.slot, m.lepas);
+        case "lewati":
+          return api.skipTalent();
+        case "lepas":
+          return api.releaseTalent(m.talentId);
+      }
     },
     onSuccess: (hasil) => {
       setGalat(null);
+      setGanti(null);
+      setLepas([]);
       qc.setQueryData(["talents"], hasil);
     },
     onError: (e) => {
@@ -182,17 +211,48 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
 
   if (isLoading || !data) return <Memuat label="Menyiapkan bakat…" />;
 
-  const { jatah, sesi, kandidat, dimiliki, bobot } = data;
+  const { batas, jatah, sesi, kartu, dimiliki, bobot } = data;
   const sibuk = aksi.isPending;
-  const adaKandidat = kandidat !== null;
+  const kartuTerbuka = kartu ?? [];
+  const adaKartu = kartuTerbuka.length > 0;
+  const kelebihan = Math.max(0, dimiliki.length - batas);
+
+  /**
+   * Mengambil satu kartu. Kalau bakatnya sudah penuh, jangan langsung kirim:
+   * pengguna harus menunjuk sendiri bakat mana yang dilepas, jadi tampilkan
+   * dulu daftar pilihannya.
+   */
+  function mulaiAmbil(slot: number) {
+    const wajib = Math.max(0, dimiliki.length + 1 - batas);
+    if (wajib === 0) {
+      aksi.mutate({ jenis: "pilih", slot, lepas: [] });
+      return;
+    }
+    setLepas([]);
+    setGanti({ slot, wajib });
+  }
+
+  function putarPilih(id: string) {
+    if (!ganti) return;
+    setLepas((lama) =>
+      lama.includes(id)
+        ? lama.filter((x) => x !== id)
+        : lama.length >= ganti.wajib
+          ? lama
+          : [...lama, id],
+    );
+  }
+
+  const kartuDiganti = ganti ? kartuTerbuka.find((k) => k.slot === ganti.slot) : undefined;
 
   return (
     <div className="space-y-5">
       <header>
         <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Bakat</h1>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-mist">
-          Setiap naik level kamu mendapat {jatah.per_level} roll. Tiap roll menampilkan satu bakat
-          yang belum kamu miliki — ambil kalau cocok, buang kalau tidak.
+          Setiap naik level kamu mendapat {jatah.per_level} undian. Satu undian menampilkan tiga
+          kartu sekaligus — ambil satu, dan tiap kartu boleh ditukar sekali sebelum kamu memutuskan.
+          Bakat yang kamu miliki paling banyak {batas}.
         </p>
       </header>
 
@@ -203,83 +263,155 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
           <span className="text-xs text-mist">
             {jatah.sisa > 0 ? (
               <>
-                <span className="font-semibold text-white">{jatah.sisa} roll</span> tersisa
-                {sesi ? ` · dari level ${sesi.level}` : ""}
+                <span className="font-semibold text-white">{jatah.sisa} undian</span> tersisa
+                {sesi ? ` · level ${sesi.level}` : ""}
               </>
             ) : jatah.total > 0 ? (
-              <>{jatah.total} roll terpakai</>
+              <>{jatah.total} undian terpakai</>
             ) : (
               <>belum ada jatah</>
             )}
           </span>
         </div>
 
-        <div className="px-5 py-6 lg:px-6">
-          <AnimatePresence mode="wait" initial={false}>
-            {adaKandidat ? (
-              <Kandidat
-                key={kandidat.id}
-                bakat={kandidat}
-                posisi={sesi?.urutan_kandidat ?? 1}
-                total={jatah.per_level}
-                sibuk={sibuk}
-                onAmbil={() => aksi.mutate("select")}
-                onBuang={() => aksi.mutate("discard")}
-              />
-            ) : jatah.sisa > 0 ? (
-              <motion.div
-                key="siap"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <span className="block h-0.5 w-16 rounded-full bg-arcana/60" aria-hidden />
-                <p className="mt-4 text-sm leading-relaxed text-mist">
-                  Belum ada undian yang menunggu. Kamu punya{" "}
-                  <span className="font-semibold text-white">{jatah.sisa} roll</span> dari level{" "}
-                  {sesi?.level}.
-                </p>
-                <Button
-                  className="mt-5"
-                  onClick={() => aksi.mutate("roll")}
-                  disabled={sibuk}
-                  data-tour="bakat-undi"
-                >
-                  <Dices className="h-4 w-4" />
-                  Undi sekarang
-                </Button>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="habis"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <span className="block h-0.5 w-16 rounded-full bg-white/20" aria-hidden />
-                <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-mist">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-arcana" />
-                  <span>
-                    {jatah.total === 0
-                      ? "Bakat pertama terbuka saat kamu naik ke level 2."
-                      : `Jatah undianmu sudah habis. Naik satu level lagi untuk membuka ${jatah.per_level} roll baru.`}
-                  </span>
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        {/*
+          Cabang undian sengaja dirender langsung, tanpa AnimatePresence.
+          Versi sebelumnya memakai `AnimatePresence mode="wait"`: cabang baru
+          baru dipasang setelah animasi keluar cabang lama selesai. Animasi itu
+          berjalan di atas requestAnimationFrame, dan peramban menghentikan
+          requestAnimationFrame selama tabnya tidak aktif — jadi pengguna yang
+          menekan "Buka undian" lalu berpindah tab melihat panel yang macet
+          menampilkan keadaan lama. Menggantungnya pada animasi berarti keadaan
+          di layar bisa tidak sesuai dengan keadaan di server.
+        */}
+        {adaKartu ? (
+            <div key={`kartu-${sesi?.level ?? 0}`}>
+              {/* Satu lapisan permukaan: batas antarkartu dibuat garis rambut
+                  grid, bukan kotak tersendiri untuk tiap kartu. */}
+              <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {kartuTerbuka.map((k, i) => (
+                  <Kartu
+                    key={k.slot}
+                    kartu={k}
+                    sibuk={sibuk}
+                    disorotTutorial={i === 0}
+                    menungguDiganti={ganti?.slot === k.slot}
+                    onAmbil={() => mulaiAmbil(k.slot)}
+                    onTukar={() => aksi.mutate({ jenis: "tukar", slot: k.slot })}
+                  />
+                ))}
+              </div>
 
-          {galat ? (
-            <p
-              role="alert"
-              className="mt-5 rounded-xl border border-bahaya/40 bg-bahaya/10 px-3.5 py-2.5 text-xs text-bahaya"
-            >
-              {galat}
+              {ganti ? (
+                <div className="border-t border-line px-5 py-5 lg:px-6">
+                  <Label>Ganti bakat</Label>
+                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mist">
+                    Bakatmu sudah {dimiliki.length} dari {batas}. Pilih {ganti.wajib} bakat yang
+                    kamu lepas untuk memberi tempat bagi{" "}
+                    <span className="font-semibold text-white">{kartuDiganti?.bakat.name}</span> —
+                    yang kamu lepas hilang dari daftarmu.
+                  </p>
+
+                  <ul className="mt-4 divide-y divide-line">
+                    {dimiliki.map((t) => (
+                      <li key={t.id}>
+                        <label className="flex cursor-pointer items-start gap-3 py-3">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 shrink-0 accent-arcana"
+                            checked={lepas.includes(t.id)}
+                            onChange={() => putarPilih(t.id)}
+                            disabled={sibuk}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-white">{t.name}</span>
+                              <LencanaLangka rarity={t.rarity} />
+                            </span>
+                            <span className="mt-0.5 block text-xs leading-relaxed text-mist">
+                              {t.desc}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                    <Button
+                      onClick={() =>
+                        ganti && aksi.mutate({ jenis: "pilih", slot: ganti.slot, lepas })
+                      }
+                      disabled={sibuk || lepas.length !== ganti.wajib}
+                      loading={sibuk}
+                    >
+                      <Check className="h-4 w-4" />
+                      Lepas dan ambil
+                    </Button>
+                    <Button variant="ghost" onClick={() => setGanti(null)} disabled={sibuk}>
+                      Batal
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : jatah.sisa > 0 ? (
+            <div key="siap" className="px-5 py-6 lg:px-6">
+              <span className="block h-0.5 w-16 rounded-full bg-arcana/60" aria-hidden />
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-mist">
+                Kamu punya <span className="font-semibold text-white">{jatah.sisa} undian</span>
+                {sesi ? ` dari level ${sesi.level}` : ""}. Sekali membuka, tiga kartu muncul
+                sekaligus dan kamu memilih satu.
+              </p>
+              <Button
+                className="mt-5"
+                onClick={() => aksi.mutate({ jenis: "roll" })}
+                disabled={sibuk}
+                data-tour="bakat-undi"
+              >
+                <Dices className="h-4 w-4" />
+                Buka undian
+              </Button>
+            </div>
+          ) : (
+            <div key="habis" className="px-5 py-6 lg:px-6">
+              <span className="block h-0.5 w-16 rounded-full bg-white/20" aria-hidden />
+              <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-mist">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-arcana" />
+                <span>
+                  {jatah.total === 0
+                    ? "Bakat pertama terbuka saat kamu naik ke level 2."
+                    : `Jatah undianmu sudah habis. Naik satu level lagi untuk membuka ${jatah.per_level} undian baru.`}
+                </span>
+              </p>
+            </div>
+          )}
+
+        {galat ? (
+          <p
+            role="alert"
+            className="mx-5 mt-4 rounded-xl border border-bahaya/40 bg-bahaya/10 px-3.5 py-2.5 text-xs text-bahaya lg:mx-6"
+          >
+            {galat}
+          </p>
+        ) : null}
+
+        {adaKartu ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3.5 lg:px-6">
+            <p className="max-w-xl text-xs leading-relaxed text-mist">
+              {sesi && sesi.sisa_tukar > 0
+                ? `${sesi.sisa_tukar} kartu masih boleh ditukar. Kartu yang ditukar keluar tidak muncul lagi di undian ini.`
+                : "Semua kartu sudah pernah ditukar. Ambil salah satu, atau lewati undian ini."}
             </p>
-          ) : null}
-        </div>
+            <Button
+              variant="outline"
+              onClick={() => aksi.mutate({ jenis: "lewati" })}
+              disabled={sibuk}
+            >
+              Lewati undian ini
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       {/* ── Bakat yang dimiliki ────────────────────────────────── */}
@@ -287,9 +419,24 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 lg:px-6">
           <Label>Bakatmu</Label>
           <span className="text-xs text-mist">
-            {dimiliki.length > 0 ? `${dimiliki.length} bakat` : "belum ada"}
+            {dimiliki.length > 0 ? (
+              <>
+                <span className="font-semibold text-white">{dimiliki.length}</span> dari {batas}{" "}
+                bakat
+              </>
+            ) : (
+              "belum ada"
+            )}
           </span>
         </div>
+
+        {kelebihan > 0 ? (
+          <p className="border-b border-line px-5 py-3 text-xs leading-relaxed text-mist lg:px-6">
+            Bakatmu {kelebihan} lebih banyak dari batas — sisa aturan lama. Lepas {kelebihan} bakat
+            di bawah supaya jumlahmu kembali {batas}; kalau tidak, undian berikutnya akan meminta
+            kamu memilih yang dilepas.
+          </p>
+        ) : null}
 
         {dimiliki.length === 0 ? (
           <p className="px-5 py-6 text-sm leading-relaxed text-mist lg:px-6">
@@ -301,13 +448,26 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
             {dimiliki.map((t) => (
               <li
                 key={t.id}
-                className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 px-5 py-3.5 lg:px-6"
+                className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-3.5 lg:px-6"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">{t.name}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-mist">{t.desc}</p>
                 </div>
-                <LencanaLangka rarity={t.rarity} />
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <LencanaLangka rarity={t.rarity} />
+                  {kelebihan > 0 ? (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => aksi.mutate({ jenis: "lepas", talentId: t.id })}
+                      disabled={sibuk}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Lepas
+                    </Button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -337,7 +497,8 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
         </ul>
         <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-mist lg:px-6">
           Peluang dihitung per tingkat: tingkat yang bakatnya sudah kamu miliki semua otomatis
-          dilewati, dan peluangnya dibagi ke tingkat yang tersisa.
+          dilewati, dan peluangnya dibagi ke tingkat yang tersisa. Tiap kartu diundi sendiri-sendiri,
+          jadi tiga kartu dalam satu undian bisa berbeda tingkatnya.
         </p>
       </section>
     </div>

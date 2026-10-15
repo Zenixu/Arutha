@@ -23,13 +23,19 @@ export type HalamanTutorial =
   | "peringkat"
   | "codex"
   | "pendamping"
-  | "karakter";
+  | "karakter"
+  | "bakat";
 
 /** Halaman yang tutorialnya sudah dilihat (respons GET /me). */
 export type TutorialPerHalaman = Record<HalamanTutorial, boolean>;
 
 /**
- * Daftar halaman bertutorial, urut sesuai menu.
+ * Daftar halaman bertutorial.
+ *
+ * Enam yang pertama urut sesuai menu. `bakat` tidak punya butir menu sendiri —
+ * halamannya dibuka dari ajakan di Dasbor — tetapi tetap diperkenalkan karena
+ * aturan undiannya (tiga kartu, satu pilihan, satu kali tukar per kartu) tidak
+ * bisa ditebak dari layarnya.
  *
  * Dipakai untuk melengkapi peta tutorial di sisi klien: halaman yang belum
  * disebut server dianggap `false` (belum diperkenalkan), bukan dianggap sudah
@@ -42,6 +48,7 @@ export const HALAMAN_TUTORIAL: HalamanTutorial[] = [
   "codex",
   "pendamping",
   "karakter",
+  "bakat",
 ];
 
 /** Jatah "Buat misi dengan AI" — satu kali sehari. */
@@ -543,31 +550,40 @@ export interface TalentOdds {
   jumlah: number;
 }
 
+/** Satu kartu undian bakat yang menunggu keputusan. */
+export interface TalentCard {
+  /** Nomor kartu di undian ini (1–3); dipakai saat menukar dan memilih. */
+  slot: number;
+  bakat: Talent;
+  /** Sudah berapa kali kartu ini ditukar. */
+  tukar: number;
+  /** Kartu ini masih boleh ditukar sekali lagi. */
+  boleh_tukar: boolean;
+}
+
 /** Keadaan undian bakat seorang pengguna. */
 export interface TalentState {
+  /** Batas bakat yang boleh dimiliki sekaligus. */
+  batas: number;
   jatah: {
-    /** Roll yang didapat setiap naik level. */
+    /** Undian yang didapat setiap naik level. */
     per_level: number;
     total: number;
     terpakai: number;
     sisa: number;
   };
-  /** Sesi yang sedang berjalan; null bila tidak ada sisa. */
+  /** Undian yang sedang berjalan; null bila tidak ada jatah tersisa. */
   sesi: {
     level: number;
-    /** Roll berikutnya kalau mengundi. */
-    urutan: number;
-    /** Sisa roll pada level ini. */
-    sisa: number;
-    /** Posisi kandidat yang sedang menunggu; 0 bila tidak ada. */
-    urutan_kandidat: number;
+    /** Kartu undian level ini sudah terbuka dan menunggu keputusan. */
+    terbuka: boolean;
+    /** Berapa kartu pada undian ini yang masih boleh ditukar. */
+    sisa_tukar: number;
   } | null;
-  /** Kandidat yang menunggu keputusan; null bila belum ada undian. */
-  kandidat: Talent | null;
+  /** Kartu yang menunggu keputusan; null bila undiannya belum dibuka. */
+  kartu: TalentCard[] | null;
   /** Bakat yang sudah dimiliki, terurut dari yang paling langka. */
   dimiliki: Talent[];
-  /** Bakat yang dibuang pada sesi ini — tidak muncul lagi sampai sesi selesai. */
-  dibuang: string[];
   bobot: TalentOdds[];
 }
 

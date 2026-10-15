@@ -12,7 +12,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Lipat } from "../ui/lipat";
 import { riwayatKey } from "./antrean-pengajuan";
-import { Baris, Kelompok, Kosong, Kotak, Lencana, tanggal } from "./bagian";
+import { Kelompok, Kosong, Kotak, Lencana, tanggal } from "./bagian";
 
 /** Kunci kueri daftar pengguna. Pencarian jadi bagian kuncinya. */
 export const penggunaKey = (cari: string) => ["admin-pengguna", cari] as const;

@@ -94,6 +94,28 @@ type BeriBakatRequest struct {
 	TalentID string `json:"talent_id"`
 }
 
+// ── Undian bakat ──────────────────────────────────────────
+
+// SlotRequest — menunjuk satu kartu undian (1–3).
+type SlotRequest struct {
+	Slot int32 `json:"slot"`
+}
+
+// PilihBakatRequest — mengambil satu kartu, sekaligus melepas bakat lama.
+//
+// `Lepas` wajib berisi tepat sebanyak yang diharuskan server: kalau bakat yang
+// dimiliki sudah penuh, mengambil kartu baru berarti melepas yang lama, dan
+// server tidak pernah memilihkan sendiri mana yang dilepas.
+type PilihBakatRequest struct {
+	Slot  int32    `json:"slot"`
+	Lepas []string `json:"lepas"`
+}
+
+// LepasBakatRequest — melepas satu bakat yang sudah dimiliki, tanpa undian.
+type LepasBakatRequest struct {
+	TalentID string `json:"talent_id"`
+}
+
 // KirimSuratPenggunaRequest — surat pribadi dari admin ke satu akun.
 type KirimSuratPenggunaRequest struct {
 	Judul string `json:"judul"`

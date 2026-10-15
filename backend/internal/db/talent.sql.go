@@ -11,59 +11,134 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const bakatPutuskan = `-- name: BakatPutuskan :one
+const bakatLepas = `-- name: BakatLepas :one
 UPDATE arutha_talent_roll
-SET aksi = $1, decided_at = now()
-WHERE user_id = $2
-  AND level = $3
-  AND urutan = $4
-  AND aksi = 'pending'
-RETURNING id, level, urutan, talent_id, rarity, aksi
+SET aksi = 'discarded', decided_at = now()
+WHERE user_id = $1
+  AND talent_id = $2
+  AND aksi = 'picked'
+RETURNING id, talent_id
 `
 
-type BakatPutuskanParams struct {
-	Aksi   string      `json:"aksi"`
+type BakatLepasParams struct {
+	UserID   pgtype.UUID `json:"user_id"`
+	TalentID string      `json:"talent_id"`
+}
+
+type BakatLepasRow struct {
+	ID       pgtype.UUID `json:"id"`
+	TalentID string      `json:"talent_id"`
+}
+
+// Melepas satu bakat yang sudah dimiliki, tanpa undian.
+//
+// Dipakai saat bakat yang dimiliki melebihi batas (sisa aturan lama yang belum
+// membatasi jumlahnya): pengguna sendiri yang menunjuk mana yang dilepas.
+func (q *Queries) BakatLepas(ctx context.Context, arg BakatLepasParams) (BakatLepasRow, error) {
+	row := q.db.QueryRow(ctx, bakatLepas, arg.UserID, arg.TalentID)
+	var i BakatLepasRow
+	err := row.Scan(&i.ID, &i.TalentID)
+	return i, err
+}
+
+const bakatLewati = `-- name: BakatLewati :exec
+UPDATE arutha_talent_roll
+SET aksi = 'discarded', decided_at = now()
+WHERE user_id = $1
+  AND level = $2
+  AND sumber = 'gacha'
+  AND aksi = 'pending'
+`
+
+type BakatLewatiParams struct {
 	UserID pgtype.UUID `json:"user_id"`
+	Level  int32       `json:"level"`
+}
+
+// Melewati satu undian tanpa mengambil apa pun: seluruh kartunya ditolak.
+//
+// Jatahnya tetap terpakai — melewati adalah keputusan, bukan pembatalan.
+// Undian yang dilewati langsung dianggap selesai karena tidak ada lagi kartu
+// yang menunggu.
+func (q *Queries) BakatLewati(ctx context.Context, arg BakatLewatiParams) error {
+	_, err := q.db.Exec(ctx, bakatLewati, arg.UserID, arg.Level)
+	return err
+}
+
+const bakatPilih = `-- name: BakatPilih :one
+WITH lepas AS (
+    UPDATE arutha_talent_roll AS t
+    SET aksi = 'discarded', decided_at = now()
+    WHERE t.user_id = $1
+      AND t.aksi = 'picked'
+      AND t.talent_id = ANY($2::text[])
+    RETURNING t.id
+),
+pilih AS (
+    UPDATE arutha_talent_roll AS t
+    SET aksi = 'picked', decided_at = now()
+    WHERE t.user_id = $1
+      AND t.level = $3
+      AND t.urutan = $4
+      AND t.sumber = 'gacha'
+      AND t.aksi = 'pending'
+    RETURNING t.id
+),
+tolak AS (
+    UPDATE arutha_talent_roll AS t
+    SET aksi = 'discarded', decided_at = now()
+    WHERE t.user_id = $1
+      AND t.level = $3
+      AND t.sumber = 'gacha'
+      AND t.aksi = 'pending'
+      AND t.urutan <> $4
+    RETURNING t.id
+)
+SELECT (SELECT count(*) FROM pilih)::int AS dipilih,
+       (SELECT count(*) FROM lepas)::int AS dilepas,
+       (SELECT count(*) FROM tolak)::int AS ditolak
+`
+
+type BakatPilihParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Lepas  []string    `json:"lepas"`
 	Level  int32       `json:"level"`
 	Urutan int32       `json:"urutan"`
 }
 
-type BakatPutuskanRow struct {
-	ID       pgtype.UUID `json:"id"`
-	Level    int32       `json:"level"`
-	Urutan   int32       `json:"urutan"`
-	TalentID string      `json:"talent_id"`
-	Rarity   string      `json:"rarity"`
-	Aksi     string      `json:"aksi"`
+type BakatPilihRow struct {
+	Dipilih int32 `json:"dipilih"`
+	Dilepas int32 `json:"dilepas"`
+	Ditolak int32 `json:"ditolak"`
 }
 
-// Menetapkan keputusan pengguna pada satu undian.
+// Mengambil satu kartu sebagai milik, sekaligus melepas bakat lama yang
+// ditunjuk pengguna dan menolak kartu lain di undian itu.
 //
-// Syarat `aksi = 'pending'` membuat keputusan hanya bisa diambil sekali:
-// menekan "pilih" dua kali, atau memilih setelah membuang, tidak mengubah apa
-// pun. Bila tidak ada baris yang cocok, handler mengembalikan 409.
-func (q *Queries) BakatPutuskan(ctx context.Context, arg BakatPutuskanParams) (BakatPutuskanRow, error) {
-	row := q.db.QueryRow(ctx, bakatPutuskan,
-		arg.Aksi,
+// Ketiganya dikerjakan dalam SATU pernyataan, bukan tiga permintaan berurutan,
+// karena urutannya penting dan tidak boleh putus di tengah: kalau bakat lama
+// sudah dilepas tetapi kartu barunya gagal tersimpan, pengguna kehilangan
+// bakat tanpa mendapat gantinya. Satu pernyataan berarti satu transaksi.
+//
+// Ketiga CTE bekerja pada baris yang berbeda — `lepas` hanya menyentuh baris
+// 'picked', `pilih` dan `tolak` hanya menyentuh baris 'pending' — sehingga
+// urutan pelaksanaannya tidak memengaruhi hasil.
+func (q *Queries) BakatPilih(ctx context.Context, arg BakatPilihParams) (BakatPilihRow, error) {
+	row := q.db.QueryRow(ctx, bakatPilih,
 		arg.UserID,
+		arg.Lepas,
 		arg.Level,
 		arg.Urutan,
 	)
-	var i BakatPutuskanRow
-	err := row.Scan(
-		&i.ID,
-		&i.Level,
-		&i.Urutan,
-		&i.TalentID,
-		&i.Rarity,
-		&i.Aksi,
-	)
+	var i BakatPilihRow
+	err := row.Scan(&i.Dipilih, &i.Dilepas, &i.Ditolak)
 	return i, err
 }
 
 const bakatRiwayat = `-- name: BakatRiwayat :many
 
-SELECT id, level, urutan, talent_id, rarity, aksi, created_at, decided_at
+SELECT id, level, urutan, talent_id, rarity, aksi, sumber, tukar,
+       COALESCE(sebelum, '')::text AS sebelum, created_at, decided_at
 FROM arutha_talent_roll
 WHERE user_id = $1
 ORDER BY level, urutan
@@ -76,18 +151,28 @@ type BakatRiwayatRow struct {
 	TalentID  string             `json:"talent_id"`
 	Rarity    string             `json:"rarity"`
 	Aksi      string             `json:"aksi"`
+	Sumber    string             `json:"sumber"`
+	Tukar     int32              `json:"tukar"`
+	Sebelum   string             `json:"sebelum"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	DecidedAt pgtype.Timestamptz `json:"decided_at"`
 }
 
-// Query gacha bakat (migrasi 000011).
+// Query gacha bakat.
 //
-// Seluruh aturan jatah dihitung di Go dari hasil BakatRiwayat — lihat
-// handlers/bakat.go. Query di sini sengaja bodoh: hanya membaca riwayat,
-// menyimpan satu undian, dan menetapkan keputusan.
-// Seluruh undian bakat satu pengguna, terurut. Satu query ini melayani tiga
-// kebutuhan sekaligus: menghitung sisa jatah, mendaftar bakat yang sudah
-// dimiliki, dan mendaftar bakat yang sudah dibuang pada sesi yang berjalan.
+// Aturan jatah dihitung di Go dari hasil BakatRiwayat — lihat handlers/bakat.go.
+// Query di sini sengaja bodoh: membaca riwayat, menyimpan undian, menukar satu
+// kartu, memutuskan pilihan, dan melepas bakat yang sudah dimiliki.
+//
+// Satu undian = satu level = tiga kartu (`urutan` 1–3). Undian sebuah level
+// dianggap selesai begitu tidak ada lagi kartunya yang berstatus 'pending'.
+// Seluruh undian bakat satu pengguna, terurut. Satu query ini melayani empat
+// kebutuhan sekaligus: menghitung jatah, mendaftar bakat yang dimiliki,
+// menampilkan kartu undian yang sedang berjalan, dan menyaring kandidat.
+//
+// `sumber` ikut dibaca karena bakat pemberian admin berbagi tabel ini: barisnya
+// sah dimiliki, tetapi TIDAK memakai jatah undian, jadi perhitungan jatah harus
+// bisa membedakannya.
 func (q *Queries) BakatRiwayat(ctx context.Context, userID pgtype.UUID) ([]BakatRiwayatRow, error) {
 	rows, err := q.db.Query(ctx, bakatRiwayat, userID)
 	if err != nil {
@@ -104,6 +189,9 @@ func (q *Queries) BakatRiwayat(ctx context.Context, userID pgtype.UUID) ([]Bakat
 			&i.TalentID,
 			&i.Rarity,
 			&i.Aksi,
+			&i.Sumber,
+			&i.Tukar,
+			&i.Sebelum,
 			&i.CreatedAt,
 			&i.DecidedAt,
 		); err != nil {
@@ -115,6 +203,73 @@ func (q *Queries) BakatRiwayat(ctx context.Context, userID pgtype.UUID) ([]Bakat
 		return nil, err
 	}
 	return items, nil
+}
+
+const bakatTukar = `-- name: BakatTukar :one
+UPDATE arutha_talent_roll
+SET talent_id = $1,
+    rarity    = $2,
+    sebelum   = talent_id,
+    tukar     = tukar + 1
+WHERE user_id = $3
+  AND level   = $4
+  AND urutan  = $5
+  AND sumber  = 'gacha'
+  AND aksi    = 'pending'
+  AND tukar   = 0
+RETURNING id, level, urutan, talent_id, rarity, aksi, tukar,
+          COALESCE(sebelum, '')::text AS sebelum
+`
+
+type BakatTukarParams struct {
+	TalentID string      `json:"talent_id"`
+	Rarity   string      `json:"rarity"`
+	UserID   pgtype.UUID `json:"user_id"`
+	Level    int32       `json:"level"`
+	Urutan   int32       `json:"urutan"`
+}
+
+type BakatTukarRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Level    int32       `json:"level"`
+	Urutan   int32       `json:"urutan"`
+	TalentID string      `json:"talent_id"`
+	Rarity   string      `json:"rarity"`
+	Aksi     string      `json:"aksi"`
+	Tukar    int32       `json:"tukar"`
+	Sebelum  string      `json:"sebelum"`
+}
+
+// Menukar satu kartu undian yang masih menunggu keputusan.
+//
+// Dua syarat penjaganya ada di WHERE, bukan di Go: `aksi = 'pending'` (kartu
+// yang sudah diputuskan tidak bisa ditukar) dan `tukar = 0` (tiap kartu cuma
+// boleh ditukar SEKALI). Karena keduanya ikut menentukan baris yang cocok,
+// permintaan kedua atas kartu yang sama tidak mengubah apa pun dan pemanggil
+// membaca nol baris sebagai 409.
+//
+// `sebelum = talent_id` memakai nilai LAMA kolom itu: seluruh ungkapan di sisi
+// kanan SET dibaca terhadap baris sebelum perubahan.
+func (q *Queries) BakatTukar(ctx context.Context, arg BakatTukarParams) (BakatTukarRow, error) {
+	row := q.db.QueryRow(ctx, bakatTukar,
+		arg.TalentID,
+		arg.Rarity,
+		arg.UserID,
+		arg.Level,
+		arg.Urutan,
+	)
+	var i BakatTukarRow
+	err := row.Scan(
+		&i.ID,
+		&i.Level,
+		&i.Urutan,
+		&i.TalentID,
+		&i.Rarity,
+		&i.Aksi,
+		&i.Tukar,
+		&i.Sebelum,
+	)
+	return i, err
 }
 
 const bakatUndi = `-- name: BakatUndi :one
@@ -143,11 +298,12 @@ type BakatUndiRow struct {
 	Aksi     string      `json:"aksi"`
 }
 
-// Menyimpan hasil undian sebagai 'pending'.
+// Menyimpan satu kartu undian sebagai 'pending'.
 //
 // Bila (level, urutan) itu sudah pernah diundi, baris LAMA yang menang — jadi
-// menyegarkan halaman tidak pernah menghasilkan bakat baru. Sama seperti
-// TarotDrawPasti: satu perjalanan ke database, selalu mengembalikan satu baris.
+// menyegarkan halaman, atau dua tab yang menekan "Undi" bersamaan, tidak
+// pernah menghasilkan kartu berbeda. Sama seperti TarotDrawPasti: satu
+// perjalanan ke database, selalu mengembalikan satu baris.
 //
 // Predikat `WHERE sumber = 'gacha'` WAJIB ada. Indeks idx_talent_roll_unik
 // bersifat parsial (hanya baris 'gacha', karena bakat pemberian admin tidak

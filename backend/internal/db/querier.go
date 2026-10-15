@@ -19,26 +19,62 @@ type Querier interface {
 	// Menandai satu surat sudah dibaca. user_id ikut di WHERE supaya surat milik
 	// pengguna lain tidak bisa dibuka hanya dengan menebak id-nya.
 	BacaSurat(ctx context.Context, arg BacaSuratParams) (AruthaMail, error)
-	// Menetapkan keputusan pengguna pada satu undian.
+	// Melepas satu bakat yang sudah dimiliki, tanpa undian.
 	//
-	// Syarat `aksi = 'pending'` membuat keputusan hanya bisa diambil sekali:
-	// menekan "pilih" dua kali, atau memilih setelah membuang, tidak mengubah apa
-	// pun. Bila tidak ada baris yang cocok, handler mengembalikan 409.
-	BakatPutuskan(ctx context.Context, arg BakatPutuskanParams) (BakatPutuskanRow, error)
-	// Query gacha bakat (migrasi 000011).
+	// Dipakai saat bakat yang dimiliki melebihi batas (sisa aturan lama yang belum
+	// membatasi jumlahnya): pengguna sendiri yang menunjuk mana yang dilepas.
+	BakatLepas(ctx context.Context, arg BakatLepasParams) (BakatLepasRow, error)
+	// Melewati satu undian tanpa mengambil apa pun: seluruh kartunya ditolak.
 	//
-	// Seluruh aturan jatah dihitung di Go dari hasil BakatRiwayat — lihat
-	// handlers/bakat.go. Query di sini sengaja bodoh: hanya membaca riwayat,
-	// menyimpan satu undian, dan menetapkan keputusan.
-	// Seluruh undian bakat satu pengguna, terurut. Satu query ini melayani tiga
-	// kebutuhan sekaligus: menghitung sisa jatah, mendaftar bakat yang sudah
-	// dimiliki, dan mendaftar bakat yang sudah dibuang pada sesi yang berjalan.
+	// Jatahnya tetap terpakai — melewati adalah keputusan, bukan pembatalan.
+	// Undian yang dilewati langsung dianggap selesai karena tidak ada lagi kartu
+	// yang menunggu.
+	BakatLewati(ctx context.Context, arg BakatLewatiParams) error
+	// Mengambil satu kartu sebagai milik, sekaligus melepas bakat lama yang
+	// ditunjuk pengguna dan menolak kartu lain di undian itu.
+	//
+	// Ketiganya dikerjakan dalam SATU pernyataan, bukan tiga permintaan berurutan,
+	// karena urutannya penting dan tidak boleh putus di tengah: kalau bakat lama
+	// sudah dilepas tetapi kartu barunya gagal tersimpan, pengguna kehilangan
+	// bakat tanpa mendapat gantinya. Satu pernyataan berarti satu transaksi.
+	//
+	// Ketiga CTE bekerja pada baris yang berbeda — `lepas` hanya menyentuh baris
+	// 'picked', `pilih` dan `tolak` hanya menyentuh baris 'pending' — sehingga
+	// urutan pelaksanaannya tidak memengaruhi hasil.
+	BakatPilih(ctx context.Context, arg BakatPilihParams) (BakatPilihRow, error)
+	// Query gacha bakat.
+	//
+	// Aturan jatah dihitung di Go dari hasil BakatRiwayat — lihat handlers/bakat.go.
+	// Query di sini sengaja bodoh: membaca riwayat, menyimpan undian, menukar satu
+	// kartu, memutuskan pilihan, dan melepas bakat yang sudah dimiliki.
+	//
+	// Satu undian = satu level = tiga kartu (`urutan` 1–3). Undian sebuah level
+	// dianggap selesai begitu tidak ada lagi kartunya yang berstatus 'pending'.
+	// Seluruh undian bakat satu pengguna, terurut. Satu query ini melayani empat
+	// kebutuhan sekaligus: menghitung jatah, mendaftar bakat yang dimiliki,
+	// menampilkan kartu undian yang sedang berjalan, dan menyaring kandidat.
+	//
+	// `sumber` ikut dibaca karena bakat pemberian admin berbagi tabel ini: barisnya
+	// sah dimiliki, tetapi TIDAK memakai jatah undian, jadi perhitungan jatah harus
+	// bisa membedakannya.
 	BakatRiwayat(ctx context.Context, userID pgtype.UUID) ([]BakatRiwayatRow, error)
-	// Menyimpan hasil undian sebagai 'pending'.
+	// Menukar satu kartu undian yang masih menunggu keputusan.
+	//
+	// Dua syarat penjaganya ada di WHERE, bukan di Go: `aksi = 'pending'` (kartu
+	// yang sudah diputuskan tidak bisa ditukar) dan `tukar = 0` (tiap kartu cuma
+	// boleh ditukar SEKALI). Karena keduanya ikut menentukan baris yang cocok,
+	// permintaan kedua atas kartu yang sama tidak mengubah apa pun dan pemanggil
+	// membaca nol baris sebagai 409.
+	//
+	// `sebelum = talent_id` memakai nilai LAMA kolom itu: seluruh ungkapan di sisi
+	// kanan SET dibaca terhadap baris sebelum perubahan.
+	BakatTukar(ctx context.Context, arg BakatTukarParams) (BakatTukarRow, error)
+	// Menyimpan satu kartu undian sebagai 'pending'.
 	//
 	// Bila (level, urutan) itu sudah pernah diundi, baris LAMA yang menang — jadi
-	// menyegarkan halaman tidak pernah menghasilkan bakat baru. Sama seperti
-	// TarotDrawPasti: satu perjalanan ke database, selalu mengembalikan satu baris.
+	// menyegarkan halaman, atau dua tab yang menekan "Undi" bersamaan, tidak
+	// pernah menghasilkan kartu berbeda. Sama seperti TarotDrawPasti: satu
+	// perjalanan ke database, selalu mengembalikan satu baris.
 	//
 	// Predikat `WHERE sumber = 'gacha'` WAJIB ada. Indeks idx_talent_roll_unik
 	// bersifat parsial (hanya baris 'gacha', karena bakat pemberian admin tidak

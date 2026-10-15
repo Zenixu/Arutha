@@ -370,19 +370,44 @@ export const api = {
   talents: () => request<TalentState>("/talents"),
 
   /**
-   * Undi satu kandidat bakat.
+   * Buka undian level yang sedang berjalan.
    *
-   * Bila sudah ada kandidat yang belum diputuskan, kandidat ITU yang
-   * dikembalikan — bukan undian baru. Hasil undiannya disimpan server, jadi
-   * menyegarkan halaman tidak bisa dipakai untuk mengundi ulang.
+   * Bila kartunya sudah ada, kartu ITU yang dikembalikan — bukan undian baru.
+   * Hasil undiannya disimpan server, jadi menyegarkan halaman tidak bisa
+   * dipakai untuk mengundi ulang sampai dapat bakat yang diinginkan. Untuk
+   * mengganti satu kartu ada `swapTalent`, dan jumlahnya dibatasi.
    */
   rollTalent: () => request<TalentState>("/talents/roll", { method: "POST" }),
 
-  /** Ambil kandidat yang sedang menunggu sebagai milik. */
-  selectTalent: () => request<TalentState>("/talents/select", { method: "POST" }),
+  /** Tukar satu kartu undian yang masih menunggu; tiap kartu hanya sekali. */
+  swapTalent: (slot: number) =>
+    request<TalentState>("/talents/swap", {
+      method: "POST",
+      body: JSON.stringify({ slot }),
+    }),
 
-  /** Buang kandidat; ia tidak muncul lagi pada roll berikutnya di sesi ini. */
-  discardTalent: () => request<TalentState>("/talents/discard", { method: "POST" }),
+  /**
+   * Ambil satu kartu sebagai milik.
+   *
+   * `lepas` WAJIB berisi tepat sebanyak bakat lama yang diharuskan server saat
+   * bakatmu sudah penuh — server tidak pernah memilihkan sendiri mana yang
+   * dilepas, jadi tidak ada yang hilang diam-diam.
+   */
+  selectTalent: (slot: number, lepas: string[] = []) =>
+    request<TalentState>("/talents/select", {
+      method: "POST",
+      body: JSON.stringify({ slot, lepas }),
+    }),
+
+  /** Tutup undian tanpa mengambil apa pun; jatahnya tetap terpakai. */
+  skipTalent: () => request<TalentState>("/talents/skip", { method: "POST" }),
+
+  /** Lepas satu bakat yang dimiliki tanpa menunggu undian. */
+  releaseTalent: (talentId: string) =>
+    request<TalentState>("/talents/release", {
+      method: "POST",
+      body: JSON.stringify({ talent_id: talentId }),
+    }),
 
   /** Tandai satu surat sudah dibaca. */
   bacaSurat: (id: string) =>

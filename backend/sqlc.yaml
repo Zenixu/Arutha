@@ -13,6 +13,7 @@ sql:
       - "migrations/000010_misi_ai_penalti_tutorial.up.sql"
       - "migrations/000011_bakat.up.sql"
       - "migrations/000012_admin.up.sql"
+      - "migrations/000013_bakat_kartu.up.sql"
     queries: "queries"
     gen:
       go:

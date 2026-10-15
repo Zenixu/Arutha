@@ -17,7 +17,7 @@ import {
   pengajuanSaringKey,
   riwayatKey,
 } from "./antrean-pengajuan";
-import { Baris, Kelompok, Kosong, Kotak, Lencana, tanggal } from "./bagian";
+import { Kelompok, Kosong, Kotak, Lencana, tanggal } from "./bagian";
 
 const MISI_KOSONG: AdminMisiBody = {
   judul: "",

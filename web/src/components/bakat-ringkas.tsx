@@ -33,16 +33,17 @@ export function BakatRingkas({ initial }: { initial?: TalentState | null }) {
 
   if (!data) return null;
 
-  const { dimiliki, jatah, kandidat } = data;
-  const adaUndian = jatah.sisa > 0 || kandidat !== null;
+  const { dimiliki, jatah, kartu, batas } = data;
+  const adaKartu = (kartu?.length ?? 0) > 0;
+  const adaUndian = jatah.sisa > 0 || adaKartu;
 
   return (
     <section className="panel anim-rise overflow-hidden" data-tour="karakter-bakat">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 lg:px-6">
         <span className="text-[11px] font-semibold tracking-wide text-mist uppercase">Bakat</span>
         <span className="text-xs text-mist">
-          {dimiliki.length > 0 ? `${dimiliki.length} dimiliki` : "belum ada"}
-          {adaUndian ? ` · ${jatah.sisa || 1} roll menunggu` : ""}
+          {dimiliki.length > 0 ? `${dimiliki.length} dari ${batas} dimiliki` : "belum ada"}
+          {adaKartu ? " · 3 kartu menunggu" : adaUndian ? ` · ${jatah.sisa} undian menunggu` : ""}
         </span>
       </div>
 

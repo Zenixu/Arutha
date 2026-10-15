@@ -119,6 +119,8 @@ type AruthaTalentRoll struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	DecidedAt pgtype.Timestamptz `json:"decided_at"`
 	Sumber    string             `json:"sumber"`
+	Tukar     int32              `json:"tukar"`
+	Sebelum   pgtype.Text        `json:"sebelum"`
 }
 
 type AruthaTarotDraw struct {

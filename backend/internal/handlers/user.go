@@ -101,12 +101,14 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 	})
 }
 
-// HalamanTutorial adalah daftar halaman yang punya tutorial sendiri. Urutannya
-// mengikuti urutan menu supaya mudah dibandingkan dengan tampilan.
+// HalamanTutorial adalah daftar halaman yang punya tutorial sendiri. Enam yang
+// pertama mengikuti urutan menu supaya mudah dibandingkan dengan tampilan;
+// `bakat` menyusul di belakang karena halamannya dibuka dari ajakan di Dasbor,
+// bukan dari butir menu.
 //
 // Halaman di luar daftar ini diabaikan, jadi permintaan yang mengirim nama
 // halaman sembarangan tidak bisa menambah baris di basis data.
-var HalamanTutorial = []string{"dashboard", "misi", "peringkat", "codex", "pendamping", "karakter"}
+var HalamanTutorial = []string{"dashboard", "misi", "peringkat", "codex", "pendamping", "karakter", "bakat"}
 
 // petaTutorial mengubah daftar halaman yang sudah selesai menjadi peta
 // halaman → sudah dilihat, lengkap untuk semua halaman yang dikenal.

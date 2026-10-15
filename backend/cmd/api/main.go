@@ -132,14 +132,17 @@ func main() {
 	api.Post("/ai/mental-check", h.MentalCheck)
 	api.Get("/ai/status", h.AIStatus)
 
-	// Bakat (gacha). `GET /talents` mengirim keadaan lengkapnya; tiga sisanya
-	// mengubahnya. Pemilihan bakat tidak memakai badan permintaan: server yang
-	// menentukan undian mana yang sedang menunggu keputusan, jadi klien tidak
-	// bisa menunjuk undian milik orang lain.
+	// Bakat (gacha). `GET /talents` mengirim keadaan lengkapnya; sisanya
+	// mengubahnya. `roll` membuka undian level yang sedang berjalan (tiga kartu
+	// sekaligus), `swap` menukar satu kartu, `select` mengambil satu kartu
+	// sekaligus melepas bakat lama bila sudah penuh, `skip` menutup undian tanpa
+	// mengambil apa pun, dan `release` melepas bakat yang dimiliki tanpa undian.
 	api.Get("/talents", h.DaftarBakat)
 	api.Post("/talents/roll", h.UndiBakat)
+	api.Post("/talents/swap", h.TukarKartu)
 	api.Post("/talents/select", h.PilihBakat)
-	api.Post("/talents/discard", h.BuangBakat)
+	api.Post("/talents/skip", h.LewatiBakat)
+	api.Post("/talents/release", h.LepasBakat)
 
 	// Jalankan server
 	go func() {

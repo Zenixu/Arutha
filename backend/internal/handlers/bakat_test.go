@@ -4,116 +4,172 @@ import (
 	"testing"
 )
 
-func roll(level, urutan int32, id, aksi string) RollBakat {
-	return RollBakat{Level: level, Urutan: urutan, TalentID: id, Aksi: aksi}
+func kartu(level, urutan int32, id, aksi string) RollBakat {
+	return RollBakat{Level: level, Urutan: urutan, TalentID: id, Aksi: aksi, Sumber: "gacha"}
+}
+
+func hadiahAdmin(level int32, id string) RollBakat {
+	return RollBakat{Level: level, Urutan: 1, TalentID: id, Aksi: "picked", Sumber: "admin"}
 }
 
 func TestRingkasBakatLevelSatu(t *testing.T) {
 	s := ringkasBakat(1, nil)
-	if s.Total != 0 || s.Sisa != 0 || s.Level != 0 {
+	if s.Total != 0 || s.Sisa != 0 || s.Level != 0 || s.Terbuka {
 		t.Fatalf("level 1 seharusnya belum punya jatah, dapat %+v", s)
 	}
 }
 
 func TestRingkasBakatLevelDuaKosong(t *testing.T) {
 	s := ringkasBakat(2, nil)
-	if s.Total != 3 || s.Sisa != 3 {
-		t.Errorf("jatah %d/%d, seharusnya 3/3", s.Sisa, s.Total)
+	if s.Total != 1 || s.Sisa != 1 {
+		t.Errorf("jatah %d/%d, seharusnya 1/1", s.Sisa, s.Total)
 	}
-	if s.Level != 2 || s.Urutan != 1 || s.SisaSesi != 3 {
-		t.Errorf("sesi level %d roll %d (sisa %d), seharusnya level 2 roll 1 (sisa 3)",
-			s.Level, s.Urutan, s.SisaSesi)
+	if s.Level != 2 || s.Terbuka {
+		t.Errorf("undian berikutnya level %d (terbuka=%v), seharusnya level 2 dan belum terbuka",
+			s.Level, s.Terbuka)
 	}
-	if s.Pending != nil {
-		t.Error("belum ada undian, seharusnya tidak ada yang menunggu")
-	}
-}
-
-func TestRingkasBakatMenungguKeputusan(t *testing.T) {
-	riwayat := []RollBakat{roll(2, 1, "c_karma_1", "pending")}
-	s := ringkasBakat(2, riwayat)
-
-	if s.Pending == nil || s.Pending.TalentID != "c_karma_1" {
-		t.Fatalf("undian yang menunggu tidak terbaca: %+v", s.Pending)
-	}
-	if s.Sisa != 2 || s.Urutan != 2 || s.SisaSesi != 2 {
-		t.Errorf("sisa %d, urutan berikutnya %d, sisa sesi %d — seharusnya 2/2/2",
-			s.Sisa, s.Urutan, s.SisaSesi)
+	if len(s.Kartu) != 0 {
+		t.Errorf("kartu %d, seharusnya belum ada", len(s.Kartu))
 	}
 }
 
-func TestRingkasBakatJatahHabis(t *testing.T) {
+// Satu undian menampilkan tiga kartu sekaligus dan BELUM dianggap terpakai
+// selama belum ada keputusan — pengguna harus bisa menukar kartunya dulu.
+func TestRingkasBakatTigaKartuMenunggu(t *testing.T) {
 	riwayat := []RollBakat{
-		roll(2, 1, "c_karma_1", "picked"),
-		roll(2, 2, "u_all_1", "discarded"),
-		roll(2, 3, "c_raga_3", "picked"),
+		kartu(2, 1, "c_karma_1", "pending"),
+		kartu(2, 2, "c_raga_1", "pending"),
+		kartu(2, 3, "c_ilmu_1", "pending"),
 	}
 	s := ringkasBakat(2, riwayat)
 
-	if s.Total != 3 || s.Terpakai != 3 || s.Sisa != 0 {
-		t.Errorf("jatah %d terpakai %d sisa %d, seharusnya 3/3/0", s.Total, s.Terpakai, s.Sisa)
+	if !s.Terbuka || s.Level != 2 {
+		t.Fatalf("undian seharusnya terbuka di level 2, dapat %+v", s)
 	}
-	if s.Level != 0 {
-		t.Errorf("sesi masih level %d padahal jatah habis", s.Level)
+	if len(s.Kartu) != 3 {
+		t.Fatalf("kartu %d, seharusnya 3", len(s.Kartu))
 	}
-	if len(s.Dimiliki) != 2 {
-		t.Errorf("dimiliki %d bakat, seharusnya 2", len(s.Dimiliki))
+	if s.Kartu[0].Urutan != 1 || s.Kartu[2].Urutan != 3 {
+		t.Errorf("kartu tidak terurut: %+v", s.Kartu)
 	}
-	if s.Pending != nil {
-		t.Error("tidak ada yang menunggu, seharusnya nil")
+	if s.Terpakai != 0 || s.Sisa != 1 {
+		t.Errorf("terpakai %d sisa %d, seharusnya 0/1", s.Terpakai, s.Sisa)
 	}
 }
 
-// Jatah level lama dihabiskan lebih dulu: sesi baru tidak dibuka selagi masih
-// ada sisa di level sebelumnya.
-func TestRingkasBakatSesiPalingLamaDulu(t *testing.T) {
+func TestRingkasBakatSudahDipilih(t *testing.T) {
 	riwayat := []RollBakat{
-		roll(2, 1, "c_karma_1", "picked"),
-		roll(2, 2, "c_raga_3", "picked"),
-		roll(2, 3, "c_ilmu_3", "picked"),
+		kartu(2, 1, "c_karma_1", "picked"),
+		kartu(2, 2, "c_raga_1", "discarded"),
+		kartu(2, 3, "c_ilmu_1", "discarded"),
 	}
 	s := ringkasBakat(3, riwayat)
 
-	if s.Total != 6 || s.Sisa != 3 {
-		t.Errorf("jatah %d sisa %d, seharusnya 6/3", s.Total, s.Sisa)
+	if s.Terpakai != 1 || s.Sisa != 1 {
+		t.Errorf("terpakai %d sisa %d, seharusnya 1/1", s.Terpakai, s.Sisa)
 	}
-	if s.Level != 3 || s.Urutan != 1 {
-		t.Errorf("sesi level %d roll %d, seharusnya level 3 roll 1", s.Level, s.Urutan)
+	if s.Level != 3 || s.Terbuka {
+		t.Errorf("undian berikutnya level %d (terbuka=%v), seharusnya level 3 dan belum terbuka",
+			s.Level, s.Terbuka)
+	}
+	if len(s.Dimiliki) != 1 || s.Dimiliki[0] != "c_karma_1" {
+		t.Errorf("dimiliki %v, seharusnya c_karma_1", s.Dimiliki)
 	}
 }
 
-// "Buang" hanya berlaku pada sesi yang sedang berjalan. Yang dibuang di level
-// sebelumnya tidak boleh ikut terbawa.
-func TestRingkasBakatBuangHanyaSesiBerjalan(t *testing.T) {
+// Melewati undian tetap memakai jatahnya — kalau tidak, undian yang dilewati
+// bisa dicoba lagi tanpa henti sampai keluar bakat yang diinginkan.
+func TestRingkasBakatDilewati(t *testing.T) {
 	riwayat := []RollBakat{
-		roll(2, 1, "c_karma_1", "picked"),
-		roll(2, 2, "u_all_1", "discarded"),
-		roll(2, 3, "c_raga_3", "picked"),
-		roll(3, 1, "r_all_1", "discarded"),
+		kartu(2, 1, "c_karma_1", "discarded"),
+		kartu(2, 2, "c_raga_1", "discarded"),
+		kartu(2, 3, "c_ilmu_1", "discarded"),
 	}
-	s := ringkasBakat(3, riwayat)
+	s := ringkasBakat(2, riwayat)
 
-	if s.Level != 3 || s.Urutan != 2 {
-		t.Fatalf("sesi level %d roll %d, seharusnya level 3 roll 2", s.Level, s.Urutan)
+	if s.Terbuka {
+		t.Error("undian yang seluruh kartunya ditolak seharusnya sudah selesai")
 	}
-	if len(s.Dibuang) != 1 || s.Dibuang[0] != "r_all_1" {
-		t.Errorf("dibuang %v, seharusnya hanya r_all_1 dari level 3", s.Dibuang)
+	if s.Terpakai != 1 || s.Sisa != 0 || s.Level != 0 {
+		t.Errorf("terpakai %d sisa %d level %d, seharusnya 1/0/0", s.Terpakai, s.Sisa, s.Level)
+	}
+	if len(s.Dimiliki) != 0 {
+		t.Errorf("dimiliki %v, seharusnya kosong", s.Dimiliki)
 	}
 }
 
-// Dua level tertinggal: yang paling lama tetap didahulukan.
-func TestRingkasBakatDuaLevelTertinggal(t *testing.T) {
-	riwayat := []RollBakat{roll(2, 1, "c_karma_1", "discarded")}
+// Bakat pemberian admin berbagi tabel yang sama, tetapi bukan bagian riwayat
+// undian: ia tidak boleh memakai jatah, dan tidak boleh membuat undian sebuah
+// level dianggap sudah diundi.
+func TestRingkasBakatHadiahAdminTidakMemakaiJatah(t *testing.T) {
+	riwayat := []RollBakat{hadiahAdmin(2, "u_all_1")}
+	s := ringkasBakat(2, riwayat)
+
+	if s.Total != 1 || s.Terpakai != 0 || s.Sisa != 1 {
+		t.Errorf("jatah %d terpakai %d sisa %d, seharusnya 1/0/1", s.Total, s.Terpakai, s.Sisa)
+	}
+	if s.Level != 2 || s.Terbuka {
+		t.Errorf("undian berikutnya level %d (terbuka=%v), seharusnya level 2 dan belum terbuka",
+			s.Level, s.Terbuka)
+	}
+	if len(s.Dimiliki) != 1 || s.Dimiliki[0] != "u_all_1" {
+		t.Errorf("dimiliki %v, seharusnya u_all_1", s.Dimiliki)
+	}
+}
+
+// Undian level lama dihabiskan lebih dulu: level 4 yang belum diundi tidak
+// boleh dilompati selagi level 3 masih menunggu.
+func TestRingkasBakatLevelLamaDidahulukan(t *testing.T) {
+	riwayat := []RollBakat{
+		kartu(2, 1, "c_karma_1", "picked"),
+		kartu(2, 2, "c_raga_1", "picked"),
+		kartu(2, 3, "c_ilmu_1", "picked"),
+	}
 	s := ringkasBakat(4, riwayat)
 
-	if s.Total != 9 || s.Sisa != 8 {
-		t.Errorf("jatah %d sisa %d, seharusnya 9/8", s.Total, s.Sisa)
+	if s.Total != 3 || s.Sisa != 2 {
+		t.Errorf("jatah %d sisa %d, seharusnya 3/2", s.Total, s.Sisa)
 	}
-	if s.Level != 2 || s.Urutan != 2 {
-		t.Errorf("sesi level %d roll %d, seharusnya level 2 roll 2", s.Level, s.Urutan)
+	if s.Level != 3 {
+		t.Errorf("undian berikutnya level %d, seharusnya level 3", s.Level)
 	}
-	if len(s.Dibuang) != 1 || s.Dibuang[0] != "c_karma_1" {
-		t.Errorf("dibuang %v, seharusnya c_karma_1", s.Dibuang)
+}
+
+// Sisa aturan lama: sebuah level bisa punya satu kartu yang belum diputuskan
+// sementara kartu lain sudah ditolak. Yang penting undiannya JANGAN dianggap
+// selesai selagi masih ada kartu menunggu.
+func TestRingkasBakatKartuDariAturanLama(t *testing.T) {
+	riwayat := []RollBakat{
+		kartu(2, 1, "c_karma_1", "pending"),
+		kartu(2, 2, "c_raga_1", "discarded"),
+		kartu(2, 3, "c_ilmu_1", "discarded"),
+	}
+	s := ringkasBakat(2, riwayat)
+
+	if !s.Terbuka || len(s.Kartu) != 1 || s.Kartu[0].Urutan != 1 {
+		t.Fatalf("seharusnya satu kartu menunggu di level 2, dapat %+v", s.Kartu)
+	}
+}
+
+// Kartu yang sudah ditukar membawa catatan tukarnya ke halaman, supaya tombol
+// "Tukar" bisa dimatikan dan bakat yang sudah dibuang tidak terundi lagi.
+func TestRingkasBakatTukarTercatat(t *testing.T) {
+	riwayat := []RollBakat{
+		{Level: 2, Urutan: 1, TalentID: "c_karma_1", Aksi: "pending", Sumber: "gacha",
+			Tukar: 1, Sebelum: "c_raga_1"},
+		kartu(2, 2, "c_ilmu_1", "pending"),
+		kartu(2, 3, "c_harta_1", "pending"),
+	}
+	s := ringkasBakat(2, riwayat)
+
+	if len(s.Kartu) != 3 {
+		t.Fatalf("kartu %d, seharusnya 3", len(s.Kartu))
+	}
+	if s.Kartu[0].Tukar != 1 || s.Kartu[0].Sebelum != "c_raga_1" {
+		t.Errorf("kartu pertama %+v, seharusnya sudah ditukar sekali dari c_raga_1", s.Kartu[0])
+	}
+	if s.Kartu[1].Tukar != 0 {
+		t.Errorf("kartu kedua seharusnya belum ditukar: %+v", s.Kartu[1])
 	}
 }
 
@@ -122,13 +178,37 @@ func TestRingkasBakatDuaLevelTertinggal(t *testing.T) {
 // negatif.
 func TestRingkasBakatSisaTidakNegatif(t *testing.T) {
 	riwayat := []RollBakat{
-		roll(2, 1, "a", "picked"),
-		roll(2, 2, "b", "picked"),
-		roll(2, 3, "c", "picked"),
-		roll(3, 1, "d", "picked"),
+		kartu(2, 1, "a", "picked"),
+		kartu(2, 2, "b", "picked"),
+		kartu(2, 3, "c", "picked"),
+		kartu(3, 1, "d", "picked"),
+		kartu(3, 2, "e", "picked"),
+		kartu(3, 3, "f", "picked"),
 	}
 	s := ringkasBakat(2, riwayat)
 	if s.Sisa < 0 {
 		t.Errorf("sisa %d, seharusnya tidak negatif", s.Sisa)
+	}
+}
+
+// Berapa bakat lama yang harus dilepas supaya jumlahnya setelah mengambil satu
+// kartu baru tidak melebihi batas. Ini aturan yang paling mudah salah hitung,
+// jadi diuji satu per satu sampai jauh di atas batas.
+func TestHitungWajibLepas(t *testing.T) {
+	kasus := []struct {
+		dimiliki int
+		harus    int
+	}{
+		{0, 0},
+		{1, 0},
+		{2, 0},
+		{3, 1},
+		{4, 2},
+		{5, 3},
+	}
+	for _, k := range kasus {
+		if dapat := hitungWajibLepas(k.dimiliki); dapat != k.harus {
+			t.Errorf("dimiliki %d: wajib lepas %d, seharusnya %d", k.dimiliki, dapat, k.harus)
+		}
 	}
 }
