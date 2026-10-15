@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BakatRingkas } from "@/components/bakat-ringkas";
-import { CharacterPanel } from "@/components/character-panel";
+import { CharacterPanel, PanelPerkembangan } from "@/components/character-panel";
 import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile-cards";
 import { IdentityPanel } from "@/components/profile-summary";
 import { TutorialGate } from "@/components/tutorial-tour";
@@ -34,23 +34,28 @@ export default async function ProfilePage() {
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Karakter</h1>
       </header>
 
-      {/* Rasi bintang dan arketipe — sengaja paling atas, bukan di bawah. */}
-      <IdentityPanel />
+      {/* Tiga kolom seperti referensi. Tiap kolom menumpuk kartunya sendiri
+          (bukan kisi yang memaksa semua kartu di satu baris sama tinggi), jadi
+          tidak ada rongga kosong di dalam kartu. Kartunya dibagi supaya tinggi
+          ketiga kolom berimbang. Identitas tetap paling atas supaya masih
+          terbaca tepat di bawah judul (#77). */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4">
+          <IdentityPanel />
+          <KartuKarakter />
+          <BakatRingkas initial={bakat} />
+        </div>
 
-      {/* Satu kelompok: foto, nama, bio, level, dan rentetan hari. */}
-      <KartuKarakter />
+        <div className="space-y-4">
+          <RingkasanKarakter initialHistory={history} />
+          <CharacterPanel initialStats={stats ?? undefined} />
+        </div>
 
-      {/* Empat angka pendukung dalam satu deretan, bukan empat kartu. */}
-      <RingkasanKarakter initialHistory={history} />
-
-      {/* Bakat yang dimiliki — sengaja di atas, bukan di bawah. */}
-      <BakatRingkas initial={bakat} />
-
-      {/* Radar (bentuk), bilah (angka), grafik (arah) — satu panel. */}
-      <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
-
-      {/* Riwayat perubahan sebagai rincian terakhir. */}
-      <CatatanPerkembangan initialHistory={history} />
+        <div className="space-y-4">
+          <CatatanPerkembangan initialHistory={history} />
+          <PanelPerkembangan initialHistory={history} />
+        </div>
+      </div>
 
       {/* Perkenalan halaman ini, muncul sekali saja (keputusan #74). */}
       <TutorialGate halaman="karakter" />

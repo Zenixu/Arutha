@@ -114,9 +114,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      {/* ── Bilah atas: satu tombol menu, lalu hal-hal yang sering dilihat ── */}
-      <header className="sticky top-0 z-40 border-b border-line bg-void/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+      {/* ── Bilah atas: satu bilah membulat berisi pil-pil, seperti referensi ── */}
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 sm:px-2.5">
           <button
             type="button"
             onClick={() => bukaLaci()}
@@ -124,12 +124,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-expanded={terbuka}
             aria-controls="laci-menu"
             data-tour="nav"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="min-w-0">{brand}</div>
+          {/* Merek duduk di dalam pilnya sendiri, sama seperti butir menu lain. */}
+          <div className="min-w-0 shrink-0 rounded-full border border-line px-2 py-1.5 sm:px-3">
+            {brand}
+          </div>
 
           {/* Di layar lebar, menunya tampil langsung di bilah atas supaya sekali
               klik sudah pindah halaman. Di layar sempit, semuanya lewat laci.
@@ -145,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               labelnya berdesakan; merek (yang punya `min-w-0`) cukup jadi
               penyerapnya. */}
           <nav
-            className="hidden shrink-0 items-center gap-1 lg:ml-8 lg:flex xl:ml-14"
+            className="hidden shrink-0 items-center gap-1 lg:ml-2 lg:flex xl:ml-4"
             aria-label="Navigasi utama"
           >
             {nav.map((item) => {
@@ -156,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-lg px-3 py-2 text-sm font-medium transition",
+                    "rounded-full px-3 py-1.5 text-sm font-medium transition",
                     active ? "bg-white/5 text-white" : "text-mist hover:bg-white/5 hover:text-white",
                   )}
                 >
@@ -166,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
             <Link
               href="/mail"

@@ -233,7 +233,7 @@ Halaman **`/admin`** khusus peran `admin`, memuat semuanya dari **satu endpoint*
 - Menu ini **hanya muncul untuk admin**; halaman mengalihkan pengguna biasa ke `/dashboard`, dan server tetap menjawab **403** lewat `RequireAdmin` — menyembunyikan menu bukan pengamanan.
 
 ### Tampilan: satu rangka untuk semua halaman
-- **Navigasi ada di atas.** Di layar lebar, menunya tampil **langsung di bilah atas**; di layar sempit seluruh menu dibuka lewat **laci dari kiri** (ditutup dengan tombol, klik latar, atau **Esc**). Tidak ada lagi bilah menu yang padat di bawah layar.
+- **Navigasi ada di atas, berbentuk pil.** Bilah atas adalah **satu bilah membulat yang mengambang**: lambang duduk di pilnya sendiri, butir menu jadi pil-pil, lalu pil rentetan hari dan dua lingkaran (surat & pengaturan) di ujung kanan. Di layar lebar menunya tampil **langsung di bilah itu**; di layar sempit seluruh menu dibuka lewat **laci dari kiri** (ditutup dengan tombol, klik latar, atau **Esc**). Tidak ada lagi bilah menu yang padat di bawah layar.
 - **Responsif di semua halaman**: setiap halaman diperiksa pada lebar **360 px, 768 px, dan 1280 px** — tanpa geser horizontal, teks tidak terpotong, tombol tetap cukup besar untuk disentuh.
 - **Tidak ada angka yang diulang dalam satu halaman.** Kartu level menulis angka level **sekali** (di dalam cincin) dan XP satu baris; panel lima dimensi jadi satu panel; label yang mubazir (mis. "STREAK", "Peta Dimensi" + "Nilai Tiap Dimensi") dihapus; penanda level & rentetan hari di bilah atas tidak ditampilkan di halaman dashboard karena halaman itu sudah menampilkannya besar.
 - **Tanpa teks gradien.** Judul memakai satu warna pekat, dan tombol gradien diganti warna rata — gradien teks adalah pola yang paling sering terlihat seperti "buatan AI".
@@ -408,9 +408,16 @@ ada di server — aplikasi tidak pernah memegangnya.
       (`penalty_applied`) dan **maksimal satu penurunan per dimensi per sapuan**. Kartu misi
       menampilkan lencana **"Terlewat"** beserta penjelasan dimensi yang turun.
 - [x] **Navigasi atas + laci dari kiri, responsif di semua halaman**: bilah menu bawah dihapus.
-      Di layar lebar menu tampil di bilah atas; di layar sempit dibuka lewat **laci dari kiri**
+      Bilah atas berbentuk **pil mengambang** (lambang di pilnya sendiri, butir menu jadi pil,
+      pil/lingkaran di ujung kanan); di layar sempit menu dibuka lewat **laci dari kiri**
       (tutup dengan tombol, klik latar, atau **Esc**). Diperiksa pada **360/768/1280 px** — tidak ada
       geser horizontal di halaman mana pun. Tombol **Keluar** dipindah ke **Pengaturan**.
+- [x] **Halaman Karakter ditata **tiga kolom kartu** seperti referensi**: tiap kolom menumpuk
+      kartunya sendiri — *Identitas · Profil · Bakat* / *Ringkasan angka · Lima Dimensi* /
+      *Riwayat · Perkembangan* — sehingga tidak ada kartu yang dipaksa memanjang dan menyisakan
+      rongga kosong. Panel Lima Dimensi dipecah jadi **Lima Dimensi** dan **Perkembangan** agar
+      tinggi ketiga kolom berimbang. Diperiksa: kolom **357 px** seragam, tanpa geser horizontal
+      pada 390 px & 1440 px.
 - [x] **Halaman Karakter & Dashboard ditata ulang**: Karakter jadi **kumpulan kartu** (identitas,
       level, lima dimensi, catatan perkembangan); dashboard memakai **campuran** kartu besar, baris
       ringkas, dan panel — bukan deretan kotak seragam.
@@ -523,7 +530,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
-| `/profile` | Karakter: rasi bintang & arketipe di bawah judul, kartu identitas & level (foto dan bio bisa diubah), ringkasan angka, bakat, radar lima dimensi + grafik perkembangan, dan riwayat perubahan berkelompok per hari |
+| `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah) |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |

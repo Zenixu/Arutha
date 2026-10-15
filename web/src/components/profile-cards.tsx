@@ -202,13 +202,14 @@ export function RingkasanKarakter({ initialHistory = [] }: { initialHistory?: St
     },
   ];
 
-  // Dua kolom di ponsel, empat kolom di layar lebar. Garis pemisah ditulis per
-  // kotak supaya tidak ada aturan yang saling menimpa saat jumlah kolom berubah.
-  const garis = ["border-r border-b sm:border-b-0", "border-b sm:border-r sm:border-b-0", "border-r", ""];
+  // Dua kolom: kartu ini kini duduk di satu kolom kisi yang sempit, jadi empat
+  // kolom angka akan berdesakan. Garis pemisah ditulis per kotak supaya tidak
+  // ada aturan yang saling menimpa.
+  const garis = ["border-r border-b", "border-b", "border-r", ""];
 
   return (
     <section
-      className="panel anim-rise grid grid-cols-2 sm:grid-cols-4"
+      className="panel anim-rise grid grid-cols-2"
       aria-label="Ringkasan karakter"
       data-tour="karakter-ringkasan"
     >

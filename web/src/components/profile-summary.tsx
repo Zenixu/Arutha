@@ -56,7 +56,7 @@ export function IdentityPanel() {
     <section className="panel p-5 sm:p-6">
       <h2 className="text-sm font-semibold text-white">Identitas</h2>
 
-      <div className="mt-4 grid gap-5 sm:grid-cols-2 sm:gap-6">
+      <div className="mt-4 grid gap-5 sm:gap-6">
         {zodiac ? (
           <div className="min-w-0">
             <p className="text-[11px] tracking-wider text-mist uppercase">Rasi bintang</p>

@@ -7,30 +7,18 @@ import { StatTrendChart } from "./stat-trend-chart";
 import { Memuat } from "./ui/memuat";
 
 /**
- * Panel lima dimensi.
+ * Kartu lima dimensi.
  *
  * Radar menjawab "bagaimana bentuk profilku" (perbandingan antar dimensi),
- * bilah tipis di sebelahnya menjawab "berapa tepatnya" (pembacaan angka), dan
- * grafik perkembangan menjawab "ke mana arahnya".
- *
- * Proporsinya dijaga: radar tetap sekitar 260 px sebagai penambat visual di
- * kiri, sedangkan daftar nilai di sebelahnya menaruh angka tepat di samping
- * label — jadi kelima nilai sejajar dan mudah dibandingkan, dan bilahnya
- * mengisi sisa lebar tanpa menyisakan ruang kosong di kanan panel.
+ * sedangkan bilah di bawahnya menjawab "berapa tepatnya" (pembacaan angka).
+ * Arah perubahan dari waktu ke waktu punya kartunya sendiri (PanelPerkembangan)
+ * supaya kartu ini tidak menjulang jauh lebih tinggi daripada kartu lain di
+ * kolomnya — di halaman Karakter kartu-kartu itu berbagi kolom tiga arah.
  *
  * Nilainya ikut berubah seketika setelah hadiah misi diklaim.
  */
-export function CharacterPanel({
-  initialStats,
-  initialHistory = [],
-  showTrend = false,
-}: {
-  initialStats?: CharacterStats;
-  initialHistory?: StatHistoryEntry[];
-  showTrend?: boolean;
-}) {
+export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats }) {
   const stats = useStats(initialStats);
-  const history = useStatsHistory(initialHistory, showTrend);
 
   if (!stats.data) return <Memuat label="Menghitung dimensimu…" />;
 
@@ -52,7 +40,7 @@ export function CharacterPanel({
         </p>
       </div>
 
-      <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+      <div className="mt-3 grid items-center gap-4">
         <DimensionRadar stats={stats.data} />
 
         <ul className="space-y-2.5">
@@ -84,18 +72,28 @@ export function CharacterPanel({
           })}
         </ul>
       </div>
+    </section>
+  );
+}
 
-      {showTrend ? (
-        <div className="mt-4 border-t border-line pt-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 className="text-sm font-semibold text-white">Perkembangan</h3>
-            <p className="text-xs text-mist">Perubahan dari waktu ke waktu</p>
-          </div>
-          <div className="mt-3">
-            <StatTrendChart history={history.data} />
-          </div>
-        </div>
-      ) : null}
+/**
+ * Kartu arah perkembangan lima dimensi.
+ *
+ * Dipisah dari CharacterPanel supaya ia bisa berdiri di kolomnya sendiri; isi
+ * dan gaya grafiknya tidak berubah.
+ */
+export function PanelPerkembangan({ initialHistory = [] }: { initialHistory?: StatHistoryEntry[] }) {
+  const history = useStatsHistory(initialHistory, true);
+
+  return (
+    <section className="panel p-4 sm:p-5" data-tour="karakter-perkembangan">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-semibold text-white">Perkembangan</h2>
+        <p className="text-xs text-mist">Perubahan dari waktu ke waktu</p>
+      </div>
+      <div className="mt-3">
+        <StatTrendChart history={history.data} />
+      </div>
     </section>
   );
 }
