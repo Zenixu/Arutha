@@ -12,12 +12,15 @@ export const metadata: Metadata = { title: "Karakter" };
 /**
  * Halaman Karakter.
  *
- * Urutannya menurut kepentingan: identitas dan level, ringkasan angka, lalu
- * bakat yang dimiliki. Bakat dinaikkan ke atas karena di paling bawah ia
- * terlewat — padahal justru itu yang membuat karakternya berbeda dari pemain
- * lain. Sesudahnya barulah lima dimensi beserta perkembangannya, rasi/arketipe,
- * dan riwayat perubahan sebagai rincian paling akhir. Judul halaman tidak
- * diikuti deskripsi panjang yang mengulang isi kartu di bawahnya.
+ * Rasi bintang dan arketipe duduk paling atas, tepat di bawah judul: itu yang
+ * membedakan satu karakter dari karakter lain, dan di dasar halaman ia
+ * terlewat. Kalimat pengantar yang dulu menemaninya dihapus — isinya cuma
+ * mengulang apa yang sudah terpampang ("level, pengalaman, dan lima dimensi")
+ * tanpa menambah kabar satu pun.
+ *
+ * Urutan selebihnya menurut kepentingan: kartu identitas dan level, ringkasan
+ * angka, bakat yang dimiliki, lima dimensi beserta perkembangannya, lalu
+ * riwayat perubahan sebagai rincian paling akhir.
  */
 export default async function ProfilePage() {
   // Di Android tidak ada render server — data diambil di perangkat.
@@ -29,8 +32,10 @@ export default async function ProfilePage() {
     <div className="space-y-5">
       <header className="anim-rise">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Karakter</h1>
-        <p className="mt-1 text-sm text-mist">Level, pengalaman, dan lima dimensi kehidupanmu.</p>
       </header>
+
+      {/* Rasi bintang dan arketipe — sengaja paling atas, bukan di bawah. */}
+      <IdentityPanel />
 
       {/* Satu kelompok: foto, nama, bio, level, dan rentetan hari. */}
       <KartuKarakter />
@@ -43,9 +48,6 @@ export default async function ProfilePage() {
 
       {/* Radar (bentuk), bilah (angka), grafik (arah) — satu panel. */}
       <CharacterPanel initialStats={stats ?? undefined} initialHistory={history} showTrend />
-
-      {/* Rasi bintang dan arketipe, ringkas dengan penjelasan yang bisa dibuka. */}
-      <IdentityPanel />
 
       {/* Riwayat perubahan sebagai rincian terakhir. */}
       <CatatanPerkembangan initialHistory={history} />

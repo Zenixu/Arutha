@@ -477,6 +477,20 @@ ada di server — aplikasi tidak pernah memegangnya.
 - [x] **Kerapian tampilan**: seluruh **teks gradien** dihapus dan diganti warna pekat, tombol
       gradien jadi warna rata, dan **footer publik** disusun ulang menjadi komponen `SiteFooter`
       berkolom (tentang, tautan, catatan lomba).
+- [x] **Halaman Karakter dirapikan lagi (riwayat, bakat, ubah profil, gambar)**: riwayat perubahan
+      **tidak lagi menumpuk** — barisnya dikelompokkan **per hari** dengan tanggal ditulis **sekali**
+      sebagai judul kelompok ("Hari ini", "Kemarin"), ditambah baris judul kolom dan lebar kolom yang
+      dikunci supaya angka sejajar. **Bakat naik ke atas** (sesudah ringkasan angka, sebelum Lima
+      Dimensi) karena di bawah ia terlewat; **rasi bintang & arketipe juga naik** ke tepat di bawah
+      judul, dan kalimat pengantar yang cuma mengulang isi halaman dihapus. Kartu identitas kini
+      memuat **foto persegi, bio (maks 200 huruf), dan tombol Ubah profil** — didukung migrasi
+      `000014_bio_profil` dan endpoint `PATCH /me/profil`; bio & foto dikirim sebagai **pointer**
+      supaya "tidak dikirim" beda dari "dikosongkan", dan alamat foto divalidasi di server. **Gambar
+      unggahan dikonversi ke WebP di peramban** (sisi terpanjang 1600 px, mutu 0.82) karena server Go
+      tidak membawa libwebp — foto uji 3000×2000 (380 KB) tersimpan jadi **14 KB**. Panel ubah profil
+      dipasang lewat **portal ke `document.body`**: kartu beranimasi `anim-rise` berakhir pada
+      `transform`, dan itu menjadikannya acuan bagi keturunan `position: fixed` — tanpa portal,
+      latarnya hanya menutupi sekotak kecil di dalam kartu.
 
 ### Halaman web
 | Path | Isi |
@@ -487,7 +501,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
-| `/profile` | Karakter: identitas & level, ringkasan angka, radar lima dimensi + grafik perkembangan, identitas rasi/arketipe, dan riwayat perubahan |
+| `/profile` | Karakter: rasi bintang & arketipe di bawah judul, kartu identitas & level (foto dan bio bisa diubah), ringkasan angka, bakat, radar lima dimensi + grafik perkembangan, dan riwayat perubahan berkelompok per hari |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
