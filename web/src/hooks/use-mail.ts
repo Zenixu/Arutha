@@ -18,6 +18,11 @@ export function useMail(initial?: Mailbox | null) {
     queryKey: mailKey,
     queryFn: api.mail,
     initialData: initial ?? undefined,
+    // Selagi pengguna membuka kotak suratnya, surat baru dari admin harus
+    // muncul sendiri. Tanpa ini ia harus menyegarkan halaman untuk tahu ada
+    // surat masuk — dan surat yang tidak pernah terlihat sama saja dengan
+    // surat yang tidak pernah dikirim.
+    refetchInterval: 60_000,
   });
 }
 

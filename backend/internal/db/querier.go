@@ -39,6 +39,15 @@ type Querier interface {
 	// Bila (level, urutan) itu sudah pernah diundi, baris LAMA yang menang — jadi
 	// menyegarkan halaman tidak pernah menghasilkan bakat baru. Sama seperti
 	// TarotDrawPasti: satu perjalanan ke database, selalu mengembalikan satu baris.
+	//
+	// Predikat `WHERE sumber = 'gacha'` WAJIB ada. Indeks idx_talent_roll_unik
+	// bersifat parsial (hanya baris 'gacha', karena bakat pemberian admin tidak
+	// boleh memakan jatah undian), dan Postgres hanya mau memakai indeks parsial
+	// sebagai arbiter ON CONFLICT kalau predikatnya ditulis ulang di sini. Tanpa
+	// predikat itu, Postgres menolak dengan "there is no unique or exclusion
+	// constraint matching the ON CONFLICT specification" — bukan error saat
+	// membangun, tapi error 500 setiap kali pengguna menekan "Undi sekarang".
+	// `sumber` sendiri tidak ikut ditulis karena nilai bawaannya sudah 'gacha'.
 	BakatUndi(ctx context.Context, arg BakatUndiParams) (BakatUndiRow, error)
 	// Memberi satu bakat tanpa memakai jatah undian. `sumber = 'admin'` membuat
 	// baris ini berada di luar indeks unik (level, urutan) milik gacha, jadi hadiah
@@ -159,7 +168,18 @@ type Querier interface {
 	HitungLaporan(ctx context.Context, arg HitungLaporanParams) (int32, error)
 	// ── Pengajuan misi spesial (ACC manual oleh admin) ────────
 	JumlahMenungguTinjauan(ctx context.Context) (int32, error)
+	// Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
+	//
+	// Dibuat terpisah dari KirimSuratAdmin karena asalnya berbeda: surat ditulis
+	// admin, sedangkan baris ini ditulis sistem ATAS NAMA tindakan admin. Isinya
+	// karena itu menyebut angka yang berubah — pengguna tidak perlu menebak kenapa
+	// XP-nya mendadak berbeda, dan tidak perlu menyegarkan halaman untuk tahu.
+	KirimNotifikasiAdmin(ctx context.Context, arg KirimNotifikasiAdminParams) error
 	// Surat pribadi dari admin ke satu akun.
+	//
+	// `kind` ditulis eksplisit sebagai 'admin'. Sebelumnya kolom ini dibiarkan
+	// memakai nilai bawaan ('sistem'), sehingga surat yang ditulis admin sendiri
+	// tercatat sebagai pesan sistem — padahal pengguna melihat bedanya.
 	KirimSuratAdmin(ctx context.Context, arg KirimSuratAdminParams) (pgtype.Timestamptz, error)
 	// Aksi admin: satu surat untuk seluruh pengguna dalam SATU perintah, bukan
 	// satu perintah per pengguna.

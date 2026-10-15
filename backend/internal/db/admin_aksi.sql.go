@@ -536,9 +536,31 @@ func (q *Queries) JumlahMenungguTinjauan(ctx context.Context) (int32, error) {
 	return menunggu, err
 }
 
+const kirimNotifikasiAdmin = `-- name: KirimNotifikasiAdmin :exec
+INSERT INTO arutha_mail (user_id, title, body, kind)
+VALUES ($1, $2, $3, 'admin')
+`
+
+type KirimNotifikasiAdminParams struct {
+	PenggunaID pgtype.UUID `json:"pengguna_id"`
+	Judul      string      `json:"judul"`
+	Isi        string      `json:"isi"`
+}
+
+// Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
+//
+// Dibuat terpisah dari KirimSuratAdmin karena asalnya berbeda: surat ditulis
+// admin, sedangkan baris ini ditulis sistem ATAS NAMA tindakan admin. Isinya
+// karena itu menyebut angka yang berubah — pengguna tidak perlu menebak kenapa
+// XP-nya mendadak berbeda, dan tidak perlu menyegarkan halaman untuk tahu.
+func (q *Queries) KirimNotifikasiAdmin(ctx context.Context, arg KirimNotifikasiAdminParams) error {
+	_, err := q.db.Exec(ctx, kirimNotifikasiAdmin, arg.PenggunaID, arg.Judul, arg.Isi)
+	return err
+}
+
 const kirimSuratAdmin = `-- name: KirimSuratAdmin :one
-INSERT INTO arutha_mail AS m (user_id, title, body)
-VALUES ($1, $2, $3)
+INSERT INTO arutha_mail AS m (user_id, title, body, kind)
+VALUES ($1, $2, $3, 'admin')
 RETURNING m.created_at
 `
 
@@ -549,6 +571,10 @@ type KirimSuratAdminParams struct {
 }
 
 // Surat pribadi dari admin ke satu akun.
+//
+// `kind` ditulis eksplisit sebagai 'admin'. Sebelumnya kolom ini dibiarkan
+// memakai nilai bawaan ('sistem'), sehingga surat yang ditulis admin sendiri
+// tercatat sebagai pesan sistem — padahal pengguna melihat bedanya.
 func (q *Queries) KirimSuratAdmin(ctx context.Context, arg KirimSuratAdminParams) (pgtype.Timestamptz, error) {
 	row := q.db.QueryRow(ctx, kirimSuratAdmin, arg.PenggunaID, arg.Judul, arg.Isi)
 	var created_at pgtype.Timestamptz

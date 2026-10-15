@@ -3,6 +3,8 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -100,6 +102,53 @@ func (h *Handler) catatTindakan(c *fiber.Ctx, aktor, sasaran pgtype.UUID, aksi s
 // cocokkanKonfirmasi memastikan admin mengetik username sasaran dengan benar.
 func cocokkanKonfirmasi(diketik, username string) bool {
 	return strings.EqualFold(strings.TrimSpace(diketik), strings.TrimSpace(username))
+}
+
+// beriTahuPengguna mengirim pemberitahuan ke kotak surat pengguna bahwa datanya
+// baru diubah admin.
+//
+// Kegagalannya SENGAJA tidak menggagalkan tindakan — sama alasannya dengan
+// catatTindakan. Tindakan admin sudah tersimpan saat fungsi ini dipanggil;
+// menolaknya hanya karena surat pemberitahuan gagal dibuat berarti admin harus
+// mengulang tindakan yang sudah berhasil, dan mengulang "tambah 50 XP" berarti
+// memberi 50 XP dua kali. Lebih baik pengguna tidak menerima kabar daripada
+// hadiahnya tergandakan. Bedanya dengan catatTindakan: yang ini menyangkut
+// pengguna langsung, jadi kegagalannya dicatat ke log, bukan dibuang diam-diam.
+func (h *Handler) beriTahuPengguna(c *fiber.Ctx, sasaran pgtype.UUID, judul, isi string) {
+	err := h.Q.KirimNotifikasiAdmin(c.Context(), db.KirimNotifikasiAdminParams{
+		PenggunaID: sasaran,
+		Judul:      judul,
+		Isi:        isi,
+	})
+	if err != nil {
+		log.Printf("pemberitahuan admin ke %s gagal dikirim: %v", uuidString(sasaran), err)
+	}
+}
+
+// pesanXP menyusun judul dan isi pemberitahuan untuk perubahan XP.
+//
+// Angka baru ikut ditulis supaya pengguna tidak perlu membuka halaman lain
+// hanya untuk tahu XP-nya sekarang berapa.
+func pesanXP(tambah int32, alasan string, xpBaru, levelBaru int32) (string, string) {
+	naik := tambah > 0
+	jumlah := tambah
+	if !naik {
+		jumlah = -tambah
+	}
+
+	kerja, judulKata := "menambahkan", "ditambah"
+	if !naik {
+		kerja, judulKata = "mengurangi", "dikurangi"
+	}
+	judul := fmt.Sprintf("XP kamu %s %d", judulKata, jumlah)
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "Admin %s %d XP pada akunmu.", kerja, jumlah)
+	if alasan != "" {
+		fmt.Fprintf(&b, "\n\nAlasan dari admin: %s", alasan)
+	}
+	fmt.Fprintf(&b, "\n\nSekarang kamu punya %d XP (tingkat %d).", xpBaru, levelBaru)
+	return judul, b.String()
 }
 
 // ── Pencarian & detail ────────────────────────────────────
@@ -216,14 +265,21 @@ func (h *Handler) BeriXP(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan XP")
 	}
 
+	alasan := strings.TrimSpace(req.Alasan)
+
 	h.catatTindakan(c, aktor, sasaran, "beri_xp", map[string]any{
 		"tambah":        req.Tambah,
-		"alasan":        strings.TrimSpace(req.Alasan),
+		"alasan":        alasan,
 		"xp_sebelum":    sebelum.Xp,
 		"xp_sesudah":    sesudah.Xp,
 		"level_sebelum": sebelum.Level,
 		"level_sesudah": sesudah.Level,
 	})
+
+	// Perubahan XP tanpa kabar membuat pengguna mengira ada yang rusak: angkanya
+	// berubah sendiri tanpa penjelasan. Pemberitahuan ini yang menjelaskannya.
+	judul, isi := pesanXP(req.Tambah, alasan, sesudah.Xp, sesudah.Level)
+	h.beriTahuPengguna(c, sasaran, judul, isi)
 
 	return c.JSON(fiber.Map{
 		"xp":         sesudah.Xp,
@@ -284,6 +340,11 @@ func (h *Handler) BeriBakat(c *fiber.Ctx) error {
 		"nama":      bakat.Name,
 		"rarity":    bakat.Rarity,
 	})
+
+	h.beriTahuPengguna(c, sasaran,
+		fmt.Sprintf("Bakat baru: %s", bakat.Name),
+		fmt.Sprintf("Admin memberimu bakat \"%s\" (%s) sebagai hadiah.\n\nLihat di halaman Bakat. Bakat ini tidak memakai jatah undianmu.",
+			bakat.Name, bakat.Rarity))
 
 	return c.JSON(fiber.Map{"talent_id": bakat.ID, "nama": bakat.Name, "rarity": bakat.Rarity})
 }
@@ -358,6 +419,17 @@ func (h *Handler) ResetProgresPengguna(c *fiber.Ctx) error {
 		"xp_sebelum": sebelum.Xp,
 		"level":      sebelum.Level,
 	})
+
+	// Dikirim SESUDAH reset. ResetProgresAdmin membuang seluruh surat milik
+	// pengguna, jadi baris ini harus ditulis setelahnya — kalau tidak, ia ikut
+	// terhapus dan pengguna hanya melihat akunnya kosong tanpa penjelasan.
+	h.beriTahuPengguna(c, sasaran,
+		"Progres akunmu diatur ulang",
+		"Admin mengatur ulang progres akunmu.\n\n"+
+			"XP, tingkat, rentetan, lima dimensi, riwayat misi, dan undian bakat kembali ke titik awal. "+
+			"Yang tetap: nama, email, kata sandi, tanggal lahir, jawaban perkenalan, arketipe, dan zodiakmu.\n\n"+
+			"Kalau kamu merasa ini keliru, balas surat ini supaya admin bisa memeriksa.")
+
 	return c.JSON(fiber.Map{"diatur_ulang": true})
 }
 

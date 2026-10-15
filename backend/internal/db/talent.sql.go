@@ -121,7 +121,7 @@ const bakatUndi = `-- name: BakatUndi :one
 INSERT INTO arutha_talent_roll (user_id, level, urutan, talent_id, rarity)
 VALUES ($1, $2, $3,
         $4, $5)
-ON CONFLICT (user_id, level, urutan)
+ON CONFLICT (user_id, level, urutan) WHERE sumber = 'gacha'
     DO UPDATE SET talent_id = arutha_talent_roll.talent_id
 RETURNING id, level, urutan, talent_id, rarity, aksi
 `
@@ -148,6 +148,15 @@ type BakatUndiRow struct {
 // Bila (level, urutan) itu sudah pernah diundi, baris LAMA yang menang — jadi
 // menyegarkan halaman tidak pernah menghasilkan bakat baru. Sama seperti
 // TarotDrawPasti: satu perjalanan ke database, selalu mengembalikan satu baris.
+//
+// Predikat `WHERE sumber = 'gacha'` WAJIB ada. Indeks idx_talent_roll_unik
+// bersifat parsial (hanya baris 'gacha', karena bakat pemberian admin tidak
+// boleh memakan jatah undian), dan Postgres hanya mau memakai indeks parsial
+// sebagai arbiter ON CONFLICT kalau predikatnya ditulis ulang di sini. Tanpa
+// predikat itu, Postgres menolak dengan "there is no unique or exclusion
+// constraint matching the ON CONFLICT specification" — bukan error saat
+// membangun, tapi error 500 setiap kali pengguna menekan "Undi sekarang".
+// `sumber` sendiri tidak ikut ditulis karena nilai bawaannya sudah 'gacha'.
 func (q *Queries) BakatUndi(ctx context.Context, arg BakatUndiParams) (BakatUndiRow, error) {
 	row := q.db.QueryRow(ctx, bakatUndi,
 		arg.UserID,

@@ -13,6 +13,14 @@ export const meKey = ["me"] as const;
  * maupun layar kosong saat halaman pertama dibuka. Di Android, gerbang
  * (`NativeGate`) sudah memastikan data ini ada sebelum isinya dirender —
  * karena itu `data` di sini selalu berupa `Me`.
+ *
+ * Disaring berkala tiap menit SELAMA tab terlihat (React Query otomatis
+ * berhenti saat jendela tidak difokuskan, jadi tidak ada permintaan sia-sia
+ * dari tab yang ditinggal). Alasannya: admin dapat mengubah XP atau mengirim
+ * surat kapan saja, dan tanpa ini pengguna baru tahu setelah menyegarkan
+ * halaman sendiri — angka XP-nya tampak "berubah sendiri" atau tidak berubah
+ * sama sekali. Satu permintaan ringan per menit jauh lebih murah daripada
+ * pengguna mengira aplikasinya rusak.
  */
 export function useMe() {
   const initial = useInitialMe();
@@ -20,6 +28,7 @@ export function useMe() {
     queryKey: meKey,
     queryFn: api.me,
     initialData: initial ?? undefined,
+    refetchInterval: 60_000,
   });
 
   return { ...query, data: query.data as Me };

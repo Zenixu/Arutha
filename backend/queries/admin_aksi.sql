@@ -106,9 +106,23 @@ RETURNING t.talent_id;
 
 -- name: KirimSuratAdmin :one
 -- Surat pribadi dari admin ke satu akun.
-INSERT INTO arutha_mail AS m (user_id, title, body)
-VALUES (sqlc.arg(pengguna_id), sqlc.arg(judul), sqlc.arg(isi))
+--
+-- `kind` ditulis eksplisit sebagai 'admin'. Sebelumnya kolom ini dibiarkan
+-- memakai nilai bawaan ('sistem'), sehingga surat yang ditulis admin sendiri
+-- tercatat sebagai pesan sistem — padahal pengguna melihat bedanya.
+INSERT INTO arutha_mail AS m (user_id, title, body, kind)
+VALUES (sqlc.arg(pengguna_id), sqlc.arg(judul), sqlc.arg(isi), 'admin')
 RETURNING m.created_at;
+
+-- name: KirimNotifikasiAdmin :exec
+-- Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
+--
+-- Dibuat terpisah dari KirimSuratAdmin karena asalnya berbeda: surat ditulis
+-- admin, sedangkan baris ini ditulis sistem ATAS NAMA tindakan admin. Isinya
+-- karena itu menyebut angka yang berubah — pengguna tidak perlu menebak kenapa
+-- XP-nya mendadak berbeda, dan tidak perlu menyegarkan halaman untuk tahu.
+INSERT INTO arutha_mail (user_id, title, body, kind)
+VALUES (sqlc.arg(pengguna_id), sqlc.arg(judul), sqlc.arg(isi), 'admin');
 
 -- name: HapusPenggunaAdmin :exec
 -- Menghapus akun. Seluruh baris miliknya ikut terhapus lewat ON DELETE CASCADE

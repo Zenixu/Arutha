@@ -32,6 +32,7 @@ uji = {
     "setXPAdmin": ambil("setXPAdmin"),
     "beriBakatAdmin": ambil("beriBakatAdmin"),
     "kirimSuratAdmin": ambil("kirimSuratAdmin"),
+    "kirimNotifikasiAdmin": ambil("kirimNotifikasiAdmin"),
     "buatMisiSpesial": ambil("buatMisiSpesial"),
     "ubahMisiSpesial": ambil("ubahMisiSpesial"),
     "ajukanMisiSpesial": ambil("ajukanMisiSpesial"),
