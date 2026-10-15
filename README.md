@@ -521,16 +521,37 @@ ada di server — aplikasi tidak pernah memegangnya.
       horizontal pada **390 px (390 = 390)** dan **1440 px**, urutan kotak langkah terukur
       **2199 / 2359 / 2239 px** (selisih 0 / +160 / +40), tombol utama **`#8b5cf6` teks putih**.
 
+- [x] **Animasi dipakai hemat, tanpa menambah pustaka**: `framer-motion` sudah dipakai 13 komponen dan
+      chunk-nya (**47,0 KB**) sudah ikut terkirim di beranda, sedangkan paket `motion` adalah **nama
+      baru pustaka yang sama** — memasang keduanya berarti dua lapis animasi di satu halaman;
+      `npx motion-ai` resmi tetapi bukan runtime situs (nol pengaruh ke bundel), jadi tidak
+      dijalankan. Komponen **"Ring"** dari Galeri Motion UI **ditolak** karena berbayar (Motion+) dan
+      menyembunyikan 4–5 dari 6 misi: bagian *Misi yang perlu dikerjakan* di Dasbor jadi **rel geser
+      `scroll-snap` bawaan peramban** — 0 byte tambahan, tanpa JavaScript per frame, tetap bisa
+      digeser jari/roda/papan ketik, ditambah tombol panah dan titik penanda. Grafik statistik
+      Karakter memakai **garis yang tergambar** (`pathLength` 0 → 1) dan angka yang **menghitung
+      naik** pada SVG yang sudah ada (contoh `motion.dev/examples/vue-line-graph` hanya diambil
+      idenya — itu Vue + Motion+). Beranda mendapat animasi hemat: tiap bagian **muncul** saat masuk
+      layar, angka **menghitung naik**, bilah **tumbuh** (`scaleX`). Aturan yang dikunci: hanya
+      **`transform` + `opacity`** (berjalan di kompositor, bukan mesin tata letak), **sekali jalan**,
+      **tidak ada animasi yang mengikuti gulir**, dan **"kurangi gerak"** dihormati lewat hook
+      sendiri `useKurangGerak` (hook bawaan membaca media query saat render, sehingga HTML server dan
+      render klien bisa berbeda). Angka yang beranimasi menulis langsung ke simpul teks lewat
+      `animate()` — bukan state React — jadi tidak ada render ulang 60×/detik dan nilai akhirnya
+      tetap terbaca tanpa JavaScript. **Terukur pada build produksi** (jumlah berkas yang
+      benar-benar terkirim, terkompresi): beranda **270,0 → 275,5 KB** (+5,5 KB / +2,0 %), Dasbor
+      **297,1 → 297,2 KB**, Masuk **297,1 → 297,2 KB**, Karakter **291,9 → 297,3 KB**.
+
 ### Halaman web
 | Path | Isi |
 |---|---|
-| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, kisi lima dimensi bersudut membulat, tiga kotak langkah bertingkat, panel ajakan akhir |
+| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, kisi lima dimensi bersudut membulat, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
-| `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat), tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
+| `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** yang bisa digeser jari, roda, papan ketik, atau tombol panah, bukan deretan yang langsung penuh, tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
-| `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah) |
+| `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah yang **garisnya tergambar** saat masuk layar) |
 | `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |

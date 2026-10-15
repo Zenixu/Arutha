@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { QuestCard } from "./quest-card";
 import { QuestRow } from "./quest-row";
 import { Memuat } from "./ui/memuat";
+import { RelGeser } from "./ui/rel-geser";
 
 /**
  * Daftar misi, dipisah menurut apa yang perlu dilakukan pengguna:
@@ -36,8 +37,11 @@ export function QuestBoard({
    * `grid` — misi aktif tampil sebagai kartu berjajar (halaman Misi).
    * `rows` — misi aktif tampil sebagai baris ramping (dashboard), mengikuti
    *          aturan tata letak PRD §16.1: dashboard tidak boleh seragam grid.
+   * `rail` — misi aktif tampil sebagai kartu di rel geser mendatar. Bukan grid
+   *          seragam, jadi tetap patuh pada PRD §16.1, dan pengguna melihat
+   *          misinya satu per satu alih-alih seluruhnya sekaligus.
    */
-  layout?: "grid" | "rows";
+  layout?: "grid" | "rows" | "rail";
 }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
@@ -116,6 +120,8 @@ export function QuestBoard({
           {judul("Perlu dikerjakan")}
           {layout === "rows" ? (
             <ul>{aktif.map(kartuAktif)}</ul>
+          ) : layout === "rail" ? (
+            <RelGeser label="Misi yang perlu dikerjakan">{aktif.map(kartuAktif)}</RelGeser>
           ) : (
             <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {aktif.map(kartuAktif)}

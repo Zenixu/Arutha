@@ -9,7 +9,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { alamatGambar } from "@/lib/gambar";
@@ -17,6 +17,7 @@ import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } fr
 import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
 import { DIMENSION_HEX } from "./dimension-radar";
 import { TombolUbahProfil } from "./profil-ubah";
+import { AngkaNaik } from "./ui/angka-naik";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
 
@@ -123,11 +124,11 @@ export function KartuKarakter() {
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-mist">
           <span className="inline-flex items-center gap-1.5">
             <Flame className="h-3.5 w-3.5 text-streak" aria-hidden />
-            <span className="font-semibold text-white">{me.streak}</span> hari berturut-turut
+            <AngkaNaik ke={me.streak} className="font-semibold text-white" /> hari berturut-turut
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-arcana" aria-hidden />
-            <span className="font-semibold text-white">{formatNumber(me.xp)}</span> XP terkumpul
+            <AngkaNaik ke={me.xp} format={formatNumber} className="font-semibold text-white" /> XP terkumpul
           </span>
         </div>
       </div>
@@ -144,7 +145,7 @@ function KotakRingkasan({
 }: {
   icon: LucideIcon;
   label: string;
-  value: string;
+  value: ReactNode;
   tone: string;
 }) {
   return (
@@ -184,14 +185,14 @@ export function RingkasanKarakter({ initialHistory = [] }: { initialHistory?: St
     {
       icon: Target,
       label: "Rata-rata dimensi",
-      value: rata === null ? "—" : `${rata}/100`,
+      value: rata === null ? "—" : <AngkaNaik ke={rata} akhiran="/100" />,
       tone: "text-ilmu",
     },
     { icon: CalendarDays, label: "Tanggal lahir", value: me.birth_date || "—", tone: "text-arcana" },
     {
       icon: History,
       label: "Perubahan",
-      value: `${catatan.length} titik`,
+      value: <AngkaNaik ke={catatan.length} akhiran=" titik" />,
       tone: "text-karma",
     },
     {

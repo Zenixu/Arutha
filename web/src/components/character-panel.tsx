@@ -4,6 +4,8 @@ import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type StatHistoryEntry } from "@/lib/types";
 import { DIMENSION_HEX, DimensionRadar } from "./dimension-radar";
 import { StatTrendChart } from "./stat-trend-chart";
+import { AngkaNaik } from "./ui/angka-naik";
+import { BilahNaik } from "./ui/bilah-naik";
 import { Memuat } from "./ui/memuat";
 
 /**
@@ -33,7 +35,7 @@ export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-sm font-semibold text-white">Lima Dimensi</h2>
         <p className="text-xs text-mist">
-          rata-rata <span className="font-semibold text-white">{average}</span>/100 · terkuat{" "}
+          rata-rata <AngkaNaik ke={average} className="font-semibold text-white" />/100 · terkuat{" "}
           <span className="font-semibold" style={{ color: DIMENSION_HEX[strongest] }}>
             {DIMENSION_LABEL[strongest]}
           </span>
@@ -58,14 +60,12 @@ export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats
                     bilah: dengan begitu kelima nilai sejajar dan mudah
                     dibandingkan sekali lihat, sementara bilahnya mengisi sisa
                     lebar sebagai penanda besarnya nilai. */}
-                <span className="w-16 shrink-0 text-xs tabular-nums text-mist">
-                  <span className="font-semibold text-white">{value}</span>/100
+                <span className="w-16 shrink-0 text-xs text-mist">
+                  <AngkaNaik ke={value} className="font-semibold text-white" />
+                  /100
                 </span>
                 <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-void2">
-                  <span
-                    className="block h-full rounded-full transition-[width] duration-500 ease-out"
-                    style={{ width: `${value}%`, backgroundColor: DIMENSION_HEX[dimension] }}
-                  />
+                  <BilahNaik persen={value} warna={DIMENSION_HEX[dimension]} />
                 </span>
               </li>
             );

@@ -15,6 +15,9 @@ import { DIMENSION_HEX } from "@/components/dimension-radar";
 import { LogoArutha } from "@/components/logo-arutha";
 import { ArahkanKeDashboard } from "@/components/native-gate";
 import { SiteFooter } from "@/components/site-footer";
+import { AngkaNaik } from "@/components/ui/angka-naik";
+import { BilahNaik } from "@/components/ui/bilah-naik";
+import { SeksiMuncul } from "@/components/ui/seksi-muncul";
 import { fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 import { DIMENSION_DESC, DIMENSION_LABEL, DIMENSIONS } from "@/lib/types";
@@ -237,7 +240,7 @@ export default async function LandingPage() {
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 py-1 text-xs font-semibold text-streak">
                         <Flame className="h-3.5 w-3.5" aria-hidden />
-                        12
+                        <AngkaNaik ke={12} durasi={0.9} />
                       </span>
                     </div>
                   </div>
@@ -249,15 +252,18 @@ export default async function LandingPage() {
                           <span className="font-semibold" style={{ color: DIMENSION_HEX[dimension] }}>
                             {DIMENSION_LABEL[dimension]}
                           </span>
-                          <span className="text-indigo-lembut">{CONTOH_NILAI[index]}/100</span>
+                          {/* Angka dan batangnya beranimasi bersama: angka menghitung
+                              naik, batangnya tumbuh dari kiri. */}
+                          <AngkaNaik
+                            ke={CONTOH_NILAI[index]}
+                            akhiran="/100"
+                            className="text-indigo-lembut"
+                          />
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-black/40">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${CONTOH_NILAI[index]}%`,
-                              backgroundColor: DIMENSION_HEX[dimension],
-                            }}
+                          <BilahNaik
+                            persen={CONTOH_NILAI[index]}
+                            warna={DIMENSION_HEX[dimension]}
                           />
                         </div>
                       </div>
@@ -282,7 +288,7 @@ export default async function LandingPage() {
             </section>
 
             {/* ── Lima dimensi: pengantar di kiri, kisi petak di kanan ── */}
-            <section
+            <SeksiMuncul
               id="dimensi"
               className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16"
             >
@@ -375,11 +381,11 @@ export default async function LandingPage() {
                   </article>
                 </div>
               </div>
-            </section>
+            </SeksiMuncul>
 
             {/* ── Fitur: label kecil, judul dua baris (baris kedua menjorok),
                    lalu enam butir ── */}
-            <section id="fitur" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
+            <SeksiMuncul id="fitur" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
               <span className="block text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
                 Isi aplikasi
               </span>
@@ -405,11 +411,11 @@ export default async function LandingPage() {
                   );
                 })}
               </div>
-            </section>
+            </SeksiMuncul>
 
             {/* ── Cara kerja: tiga blok persegi bertingkat, label di atasnya dan
                    keterangan di bawahnya ── */}
-            <section id="cara" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
+            <SeksiMuncul id="cara" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
               <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:items-start lg:gap-8">
                 {LANGKAH.map((langkah, index) => (
                   <article key={langkah.title} className={cn("min-w-0", geserKotak(index))}>
@@ -433,10 +439,10 @@ export default async function LandingPage() {
                   </article>
                 ))}
               </div>
-            </section>
+            </SeksiMuncul>
 
             {/* ── Ajakan terakhir ──────────────────────────────────── */}
-            <section className="px-4 py-12 sm:px-8 lg:py-16">
+            <SeksiMuncul className="px-4 py-12 sm:px-8 lg:py-16">
               <div className="rounded-[28px] bg-beranda p-8 text-center sm:p-12">
                 <span className="mb-3 block text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
                   Tanpa biaya
@@ -457,7 +463,7 @@ export default async function LandingPage() {
                   </span>
                 </Link>
               </div>
-            </section>
+            </SeksiMuncul>
           </main>
         </div>
       </div>

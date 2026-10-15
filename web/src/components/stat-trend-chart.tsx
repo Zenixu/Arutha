@@ -1,3 +1,8 @@
+"use client";
+
+import { motion, useInView } from "framer-motion";
+import { useRef } from "react";
+import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
 import { DIMENSION_HEX } from "./dimension-radar";
 
@@ -48,9 +53,18 @@ function shortStamp(iso: string) {
  * Grafik garis perkembangan lima dimensi — SVG murni.
  * Nilai yang belum tercatat pada suatu titik mengikuti nilai terakhir
  * (carry-forward), sehingga garis tetap utuh dan mudah dibaca.
+ *
+ * Saat masuk layar tiap garis **tergambar** dari kiri ke kanan (`pathLength`),
+ * lalu titik ujungnya menyusul. Yang dianimasikan hanya `stroke-dashoffset` dan
+ * `opacity` — bukan geometri SVG — jadi tidak ada perhitungan ulang tata letak
+ * tiap frame. Pemicunya satu `useInView` untuk seluruh gambar supaya kelima
+ * garis mulai bersamaan; jeda antargaris dibuat dari indeksnya.
  */
 export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
   const rows = buildRows(history);
+  const kurangGerak = useKurangGerak();
+  const wadah = useRef<SVGSVGElement>(null);
+  const terlihat = useInView(wadah, { once: true, amount: 0.3 });
 
   if (rows.length < 2) {
     return (
@@ -78,6 +92,7 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
   return (
     <div className="space-y-2.5">
       <svg
+        ref={wadah}
         viewBox={`0 0 ${W} ${H}`}
         className="anim-rise h-auto w-full max-w-[440px]"
         role="img"
@@ -107,8 +122,8 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
           </g>
         ))}
 
-        {series.map(({ dimension, points }) =>
-          points ? (
+        {series.map(({ dimension, points }, index) =>
+          !points ? null : kurangGerak ? (
             <polyline
               key={dimension}
               points={points}
@@ -118,23 +133,47 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          ) : null,
+          ) : (
+            <motion.polyline
+              key={dimension}
+              points={points}
+              fill="none"
+              stroke={DIMENSION_HEX[dimension]}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0, opacity: 0.2 }}
+              animate={terlihat ? { pathLength: 1, opacity: 1 } : undefined}
+              transition={{
+                pathLength: { duration: 1.1, ease: "easeInOut", delay: index * 0.1 },
+                opacity: { duration: 0.3, delay: index * 0.1 },
+              }}
+            />
+          ),
         )}
 
-        {series.map(({ dimension }) => {
+        {series.map(({ dimension }, index) => {
           const lastIndex = rows.reduce(
-            (acc, row, index) => (row.values[dimension] !== undefined ? index : acc),
+            (acc, row, i) => (row.values[dimension] !== undefined ? i : acc),
             -1,
           );
           if (lastIndex < 0) return null;
           const value = rows[lastIndex].values[dimension] as number;
-          return (
-            <circle
+          const bentuk = {
+            cx: xFor(lastIndex),
+            cy: yFor(value),
+            r: 3.5,
+            fill: DIMENSION_HEX[dimension],
+          };
+          return kurangGerak ? (
+            <circle key={`${dimension}-dot`} {...bentuk} />
+          ) : (
+            <motion.circle
               key={`${dimension}-dot`}
-              cx={xFor(lastIndex)}
-              cy={yFor(value)}
-              r={3.5}
-              fill={DIMENSION_HEX[dimension]}
+              {...bentuk}
+              initial={{ opacity: 0 }}
+              animate={terlihat ? { opacity: 1 } : undefined}
+              transition={{ duration: 0.3, delay: 1 + index * 0.1 }}
             />
           );
         })}

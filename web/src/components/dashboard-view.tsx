@@ -139,7 +139,7 @@ export function DashboardView({
           </div>
 
           <div className="mt-6">
-            <QuestBoard initial={awalQuests} limit={6} layout="rows" />
+            <QuestBoard initial={awalQuests} limit={6} layout="rail" />
           </div>
         </section>
 
