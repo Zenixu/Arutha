@@ -75,6 +75,16 @@ const PUSAT_PUTAR = "50% 209%";
 /** Lama kocokan, dalam milidetik. Sedikit lebih lama dari transisinya. */
 const LAMA_KOCAK = 620;
 
+/**
+ * Posisi kartu yang terbuka kalau bacaannya memang sudah dipakai hari ini.
+ *
+ * Yang disimpan server adalah ISI bacaannya, bukan kartu mana yang dulu diketuk —
+ * jadi kipasnya membuka tiga kartu di posisi tetap supaya hasil seharian itu
+ * tetap terlihat utuh saat halaman dimuat ulang. Sebelum dipakai hari ini,
+ * kipasnya tetap tertutup dan hanya pengguna yang boleh membukanya.
+ */
+const PILIHAN_TETAP = [3, 6, 9];
+
 /** Satu kartu pada kipas: punggung di depan, gambar kartu di belakangnya. */
 function KartuKipas({
   nomor,
@@ -191,6 +201,20 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
   const kipas = useRef<HTMLDivElement>(null);
   const sudahKocok = useRef(false);
 
+  // Turunan keadaan server ini dihitung SEBELUM effect, karena `sudahDipakai`
+  // dipakai di daftar ketergantungan effect di bawah — kalau diletakkan
+  // sesudahnya, nilainya belum ada saat daftar itu disusun.
+  const bacaan = data?.bacaan ?? [];
+  const jumlahKetuk = ketuk.length;
+
+  // Hari ini sudah dipakai? Berarti bacaannya sudah terkunci di server, dan
+  // hasilnya harus tetap terlihat walau halaman dimuat ulang — bukan tertutup
+  // lagi seperti belum pernah dibuka. Sebelum dipakai, `pilihan` tetap kosong
+  // sehingga kipasnya tertutup dan hanya pengguna yang membukanya.
+  const sudahDipakai = Boolean(data?.terbuka) && bacaan.length > 0;
+  const pilihan = ketuk.length > 0 ? ketuk : sudahDipakai ? PILIHAN_TETAP : [];
+  const lengkap = pilihan.length >= JUMLAH_BUKA;
+
   useEffect(() => {
     return () => {
       if (jamKocok.current !== null) window.clearTimeout(jamKocok.current);
@@ -204,7 +228,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
   // saat halaman dibuka tidak akan pernah terlihat. Tombol "Kocok kartu" tetap
   // ada kalau pengguna ingin mengocoknya lagi.
   useEffect(() => {
-    if (kurangGerak) return;
+    if (kurangGerak || sudahDipakai) return;
     const el = kipas.current;
     if (!el) return;
 
@@ -225,11 +249,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
     // keadaan dan menghidupkan pewaktu, jadi mengamati ulang setiap render
     // tidak ada gunanya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kurangGerak]);
-
-  const bacaan = data?.bacaan ?? [];
-  const jumlahKetuk = ketuk.length;
-  const lengkap = jumlahKetuk >= JUMLAH_BUKA;
+  }, [kurangGerak, sudahDipakai]);
 
   // Tanpa data, bagian ini tidak ditampilkan sama sekali — tidak ada layar tunggu.
   if (!data) return null;
@@ -313,7 +333,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
       <div ref={kipas} className="relative mx-auto mt-5 aspect-[2/1] w-full max-w-[680px]">
         {Array.from({ length: JUMLAH_KIPAS }, (_, i) => {
           const sudut = (i - (JUMLAH_KIPAS - 1) / 2) * (BENTANG / (JUMLAH_KIPAS - 1));
-          const posisi = ketuk.indexOf(i);
+          const posisi = pilihan.indexOf(i);
           const isi = posisi >= 0 ? bacaan[posisi]?.kartu : null;
           return (
             <KartuKipas
@@ -340,9 +360,9 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
 
       {/* Tiga baris bacaan — muncul satu per satu mengikuti kartu yang dibuka.
           Dipisah garis rambut, bukan kotak, jadi tidak ada panel di dalam panel. */}
-      {jumlahKetuk > 0 ? (
+      {pilihan.length > 0 ? (
         <ul className="mt-5 border-t border-line">
-          {ketuk.map((_, posisi) => {
+          {pilihan.map((_, posisi) => {
             const b = bacaan[posisi];
             return (
               <li

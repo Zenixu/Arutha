@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
-      <LogoArutha className="h-9" prioritas />
+      <LogoArutha className="h-8" prioritas />
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
         {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}
@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             tingginya campur — pil merek 52 px, butir menu 32 px, tombol ikon
             36 px — sehingga garis tengahnya tidak sejajar dan bilahnya terlihat
             berantakan walau isinya benar. */}
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 sm:px-2.5">
+        <div className="relative mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 sm:px-2.5">
           <button
             type="button"
             onClick={() => bukaLaci()}
@@ -139,21 +139,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             {brand}
           </div>
 
-          {/* Di layar lebar, menunya tampil langsung di bilah atas supaya sekali
-              klik sudah pindah halaman. Di layar sempit, semuanya lewat laci.
+          {/* Menu diletakkan **di tengah bilah**, bukan menempel pada merek.
+              Sebelumnya ia ikut arus flex sesudah pil merek, dan terukur titik
+              tengahnya meleset 98 px ke kiri dari titik tengah bilah (617 vs
+              715 pada bilah 1152 px) — jadi butir pertama, Dashboard, terlihat
+              tidak di tengah. Dengan `absolute left-1/2` titik tengahnya sama
+              persis dengan titik tengah bilah, dan jarak dari merek ikut lega
+              sendiri.
 
-              Jarak dari merek sengaja lega: 12px jarak flex + margin kiri.
-              Di layar sangat lebar marginnya 56px (jadi 68px) supaya merek dan
-              menu terbaca sebagai dua hal terpisah, bukan satu blok. Di lebar
-              menengah marginnya diturunkan ke 32px (jadi 44px) — pada 1024px
-              sisa ruangnya cuma 12px, dan rentetan hari yang panjang akan
-              mendorong merek sampai terpotong.
+              Aman dari tumpang tindih pada 1024 px: bilahnya ketika itu ±992 px,
+              menunya 558 px (jadi 217..775), pil merek berakhir di ±198 px, dan
+              tombol aksi mulai di ±840 px — masih ada sisa di kiri dan kanan.
 
-              `shrink-0` penting: tanpa itu menu ini yang diperas flexbox dan
-              labelnya berdesakan; merek (yang punya `min-w-0`) cukup jadi
-              penyerapnya. */}
+              Di layar sempit menu ini disembunyikan dan semuanya lewat laci. */}
           <nav
-            className="hidden shrink-0 items-center gap-1 lg:ml-1 lg:flex xl:ml-2"
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
             aria-label="Navigasi utama"
           >
             {nav.map((item) => {
