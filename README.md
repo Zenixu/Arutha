@@ -602,14 +602,24 @@ ada di server — aplikasi tidak pernah memegangnya.
       dan panelnya kini tumbuh (`scale` 0,97 → 1) di samping meluncur naik. Bentuk `rows` pada `QuestCard`
       dihapus sebagai kode mati. Terukur: tanpa geser horizontal pada **360/768/1440 px**, kartu rel sama
       tinggi (**219 px**), audit `getComputedStyle` **0 gradien / 0 filter**.
+- [x] **Lima soal lanjutan jadi pilihan, dan misi tampil sebagai cincin yang bisa diputar**: setelah
+      sepuluh soal baku habis muncul **panel tawaran** — *lanjut ke 5 soal lanjutan* atau *cukup,
+      langsung lihat hasilnya* — dan selama mengerjakan soal lanjutan pun masih ada tautan berhenti,
+      jadi tidak ada lagi soal yang dikerjakan karena terpaksa. Rel geser mendatar di *Misi untukmu*
+      diganti **cincin** (`CincinGeser`): kartu depan penuh, kartu sisi turun, mengecil, meredup, dan
+      **miring ke belakang** (`rotateY` 26°/tingkat + `perspective` 1500 px), susunannya **melingkar**
+      sehingga tidak ada sisi kosong, dan tingginya diseragamkan supaya tepi cincinnya rata. Putarannya
+      lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. `RelGeser` dihapus.
+      Terukur: kartu depan **340 × 219 px** (desktop) dan **251 × 219 px** di 390 px dengan tetangganya
+      masih terlihat 105 px; tanpa geser horizontal pada **360/768/1440 px**.
 
 ### Halaman web
 | Path | Isi |
 |---|---|
 | `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
-| `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
-| `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** kartu yang bisa digeser jari, roda, papan ketik, atau tombol panah. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Lalu tarot harian satu baris dan panel lima dimensi |
+| `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → **tawaran lanjutan** → analisis AI → rasi bintang & arketipe. Setelah 10 pertanyaan muncul panel pilihan: **lanjut ke 5 soal lanjutan** (dibuat AI dari jawabanmu) atau **cukup, langsung lihat hasilnya** — dan soal lanjutan masih bisa dihentikan kapan saja. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
+| `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **cincin yang bisa diputar** — kartu depan penuh, kartu sisi turun, mengecil, meredup, dan miring ke belakang; diputar lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Lalu tarot harian satu baris dan panel lima dimensi |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah yang **garisnya tergambar** saat masuk layar) |

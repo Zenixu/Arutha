@@ -24,8 +24,8 @@ import { Input } from "./ui/input";
 import { Memuat } from "./ui/memuat";
 
 /**
- * Alur perkenalan: tentang dirimu → 10 pertanyaan → 5 soal lanjutan → analisis
- * AI → hasil.
+ * Alur perkenalan: tentang dirimu → 10 pertanyaan → **tawaran lanjutan** →
+ * (5 soal lanjutan) → analisis AI → hasil.
  *
  * Langkah pertama mengumpulkan nama dan tanggal lahir sekaligus (satu panel).
  * Bila keduanya sudah diketahui — misalnya baru mendaftar lewat email di mana
@@ -37,11 +37,17 @@ import { Memuat } from "./ui/memuat";
  * selalu mengirim lima (memakai daftar cadangan bila AI tidak tersedia), jadi
  * jumlah soal yang dijanjikan di bilah kemajuan tidak pernah meleset.
  *
+ * **Lima soal itu opsional.** Setelah sepuluh soal baku habis, pengguna
+ * ditawari dulu lewat satu panel: lanjut ke soal lanjutan supaya hasilnya lebih
+ * detail, atau sudahi di sepuluh soal dan langsung dihitung. Pilihannya
+ * disimpan di langkah `tawaran` — bukan dengan langsung memuat soal lanjutan —
+ * supaya pengguna tidak pernah terjebak mengerjakan soal yang tidak ia minta.
+ *
  * Alur ini sengaja tidak memakai kerangka aplikasi (tanpa bilah navigasi)
  * supaya terasa seperti pembukaan sebuah permainan.
  */
 
-type Langkah = "diri" | "tanya" | "analisis" | "hasil";
+type Langkah = "diri" | "tanya" | "tawaran" | "analisis" | "hasil";
 
 /** 10 soal baku dari server, lalu 5 soal lanjutan yang dibuat AI. */
 const SOAL_BAKU = 10;
@@ -103,6 +109,10 @@ export function OnboardingFlow({
         const sisa = Math.max(0, index - SOAL_BAKU) / SOAL_LANJUTAN;
         return 0.15 + baku * 0.6 + sisa * 0.25;
       }
+      // Tawaran berdiri tepat di ujung sepuluh soal baku — bilahnya tidak
+      // bergerak dari angka yang sudah dicapai soal kesepuluh.
+      case "tawaran":
+        return 0.75;
       case "analisis":
         return 0.92;
       default:
@@ -118,6 +128,8 @@ export function OnboardingFlow({
         return menyusun
           ? "The Arbiter sedang menyusun soal lanjutan"
           : `Langkah 2 dari 2 · Pertanyaan ${index + 1} dari ${total}`;
+      case "tawaran":
+        return "Langkah 2 dari 2 · 10 pertanyaan selesai";
       case "analisis":
         return "The Arbiter sedang menganalisis";
       default:
@@ -200,6 +212,8 @@ export function OnboardingFlow({
    * sengaja TIDAK ditampilkan sebagai galat: perkenalan diteruskan ke analisis
    * memakai 10 jawaban yang sudah ada, jadi tidak ada jawaban yang hilang dan
    * pengguna tidak pernah terjebak di layar ini.
+   *
+   * Hanya dipanggil setelah pengguna memilih "lanjut" di panel tawaran.
    */
   async function muatLanjutan(semua: Record<string, string>) {
     setMenyusun(true);
@@ -232,16 +246,33 @@ export function OnboardingFlow({
       return;
     }
 
-    // Soal baku sudah habis dan soal lanjutan belum dimuat → minta dulu.
+    // Soal baku sudah habis dan soal lanjutan belum dimuat → TAWARKAN dulu.
+    // Soal lanjutan bersifat pilihan: pengguna boleh berhenti di sepuluh soal
+    // baku dan langsung dihitung.
     if (!lanjutan) {
-      const berhasil = await muatLanjutan(baru);
-      if (berhasil) {
-        setIndex(index + 1);
-        return;
-      }
+      setLangkah("tawaran");
+      return;
     }
 
     void selesaikan(baru);
+  }
+
+  /**
+   * Pengguna memilih melanjutkan ke 5 soal lanjutan.
+   *
+   * Layar langsung dipindah ke langkah pertanyaan supaya panel "Menyusun 5 soal
+   * lanjutan…" yang sudah ada terpakai apa adanya. Bila penyusunannya gagal,
+   * perkenalan tetap diteruskan memakai sepuluh jawaban yang sudah ada — tidak
+   * ada jawaban yang hilang dan tidak ada jalan buntu.
+   */
+  async function lanjutkanLanjutan() {
+    setLangkah("tanya");
+    const berhasil = await muatLanjutan(jawaban);
+    if (berhasil) {
+      setIndex(SOAL_BAKU);
+      return;
+    }
+    void selesaikan(jawaban);
   }
 
   async function selesaikan(semua: Record<string, string>) {
@@ -493,15 +524,68 @@ export function OnboardingFlow({
 
                 <PesanGalat pesan={galat} />
 
-                {index > 0 ? (
-                  <Button
-                    variant="ghost"
-                    className="mt-4"
-                    onClick={() => pindah(index - 1)}
-                  >
-                    ← Pertanyaan sebelumnya
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {index > 0 ? (
+                    <Button variant="ghost" onClick={() => pindah(index - 1)}>
+                      ← Pertanyaan sebelumnya
+                    </Button>
+                  ) : null}
+
+                  {/* Soal lanjutan boleh dihentikan kapan saja — pengguna tidak
+                      pernah terkunci mengerjakan soal yang tidak ia minta. */}
+                  {soal && soalLanjutan(soal.id) ? (
+                    <button
+                      type="button"
+                      onClick={() => void selesaikan(jawaban)}
+                      className="text-[11px] font-medium text-mist underline decoration-dotted underline-offset-4 transition hover:text-white"
+                    >
+                      Cukup, langsung lihat hasilnya
+                    </button>
+                  ) : null}
+                </div>
+              </motion.section>
+            ) : null}
+
+            {/* ── Tawaran: lanjut ke 5 soal lanjutan, atau sudahi ────────── */}
+            {langkah === "tawaran" ? (
+              <motion.section
+                key="tawaran"
+                initial={MASUK}
+                animate={{ opacity: 1, y: 0 }}
+                transition={TRANSISI}
+                className="panel w-full p-6 sm:p-8"
+              >
+                <p className="inline-flex items-center gap-2 rounded-full border border-arcana/40 bg-arcana/10 px-3 py-1 text-xs font-medium text-arcana">
+                  <Sparkles className="h-3 w-3" aria-hidden />
+                  10 pertanyaan selesai
+                </p>
+
+                <h1 className="mt-4 text-2xl font-bold text-white">Mau ditelusuri lebih jauh?</h1>
+                <p className="mt-2 text-sm leading-relaxed text-mist">
+                  Sepuluh jawabanmu sudah cukup untuk membaca kecenderunganmu. Kalau mau, The
+                  Arbiter bisa menyusun{" "}
+                  <b className="font-semibold text-white">5 soal lanjutan</b> yang dibuat dari
+                  jawabanmu sendiri, supaya hasilnya lebih detail. Atau langsung saja — hasilnya
+                  dihitung dari sepuluh jawaban ini.
+                </p>
+
+                <div className="mt-6 space-y-2">
+                  <Button size="lg" className="w-full" onClick={() => void lanjutkanLanjutan()}>
+                    Lanjut ke 5 soal lanjutan
                   </Button>
-                ) : null}
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => void selesaikan(jawaban)}
+                  >
+                    Cukup, langsung lihat hasilnya
+                  </Button>
+                </div>
+
+                <p className="mt-4 text-center text-[11px] text-mist">
+                  Lima soal lanjutan bersifat pilihan — sepuluh jawaban sudah cukup untuk memulai.
+                </p>
               </motion.section>
             ) : null}
 

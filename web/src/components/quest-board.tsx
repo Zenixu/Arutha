@@ -6,7 +6,7 @@ import type { Quest, QuestType } from "@/lib/types";
 import { QuestCard } from "./quest-card";
 import { QuestRow } from "./quest-row";
 import { Memuat } from "./ui/memuat";
-import { RelGeser } from "./ui/rel-geser";
+import { CincinGeser } from "./ui/cincin-geser";
 
 /**
  * Daftar misi, dipisah menurut apa yang perlu dilakukan pengguna:
@@ -33,15 +33,17 @@ export function QuestBoard({
   limit?: number;
   filter?: QuestType | "all";
   /**
-   * `grid` — misi aktif tampil sebagai kartu berjajar (halaman Misi).
-   * `rail` — misi aktif tampil sebagai kartu di rel geser mendatar (dashboard).
-   *          Bukan grid seragam, jadi tetap patuh pada PRD §16.1, dan pengguna
-   *          melihat misinya satu per satu alih-alih seluruhnya sekaligus.
+   * `grid`  — misi aktif tampil sebagai kartu berjajar (halaman Misi).
+   * `cincin` — misi aktif tampil pada **cincin yang bisa diputar** (dashboard):
+   *            kartu depan tampil penuh, kartu di kiri-kanannya turun, mengecil,
+   *            dan meredup mengikuti jarak sudutnya. Bukan grid seragam, jadi
+   *            tetap patuh pada PRD §16.1, dan pengguna melihat misinya satu
+   *            per satu alih-alih seluruhnya sekaligus.
    *
-   * Bentuk `rows` sudah dihapus bersama bentuk baris pada `QuestCard`: tidak
-   * ada halaman yang memakainya lagi setelah dashboard pindah ke rel.
+   * Bentuk `rows` dan `rail` sudah dihapus: `rows` tidak dipakai halaman mana
+   * pun, dan `rail` digantikan cincin atas permintaan pemilik produk.
    */
-  layout?: "grid" | "rail";
+  layout?: "grid" | "cincin";
 }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
@@ -115,8 +117,8 @@ export function QuestBoard({
       {aktif.length > 0 ? (
         <section className="space-y-3">
           {judul("Perlu dikerjakan")}
-          {layout === "rail" ? (
-            <RelGeser label="Misi yang perlu dikerjakan">{aktif.map(kartuAktif)}</RelGeser>
+          {layout === "cincin" ? (
+            <CincinGeser label="Misi yang perlu dikerjakan">{aktif.map(kartuAktif)}</CincinGeser>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {aktif.map(kartuAktif)}
