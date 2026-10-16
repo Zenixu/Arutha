@@ -1,18 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Brain,
-  ChevronDown,
-  ChevronRight,
-  Flame,
-  LineChart,
-  Sparkles,
-  Swords,
-  Trophy,
-  Wand2,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Flame, Sparkles } from "lucide-react";
 import { DIMENSION_HEX } from "@/components/dimension-radar";
+import { FiturGulir } from "@/components/fitur-gulir";
 import { LogoArutha } from "@/components/logo-arutha";
 import { ArahkanKeDashboard } from "@/components/native-gate";
 import { SiteFooter } from "@/components/site-footer";
@@ -30,39 +20,6 @@ const NAV = [
   { href: "#fitur", label: "Fitur" },
   { href: "#cara", label: "Cara Kerja" },
   { href: "/codex", label: "Codex" },
-];
-
-const FITUR = [
-  {
-    icon: Swords,
-    title: "Misi harian",
-    desc: "Misi kecil yang realistis setiap hari — Daily, Weekly, Monthly, dan Spesial.",
-  },
-  {
-    icon: Wand2,
-    title: "Dibantu AI",
-    desc: "AI menyusun misi sesuai kondisi dan tujuanmu, lalu menilai bukti penyelesaiannya.",
-  },
-  {
-    icon: Flame,
-    title: "Streak & konsistensi",
-    desc: "Rentetan hari aktifmu dijaga agar kebiasaan baik benar-benar terbentuk.",
-  },
-  {
-    icon: LineChart,
-    title: "Lima dimensi",
-    desc: "JIWA, RAGA, HARTA, ILMU, KARMA tumbuh seimbang — terlihat jelas di grafik.",
-  },
-  {
-    icon: Brain,
-    title: "Pendamping pribadi",
-    desc: "The Arbiter membantumu menyusun rencana; Soul Guard menemanimu saat berat.",
-  },
-  {
-    icon: Trophy,
-    title: "Level & bakat",
-    desc: "Kumpulkan XP, naik level, dan buka bakat serta arketipe khas karaktermu.",
-  },
 ];
 
 const LANGKAH = [
@@ -116,7 +73,12 @@ export default async function LandingPage() {
         justru lebih gelap: arah kontras yang sama dengan referensi.
       */}
       <div className="mx-auto w-full max-w-[1216px] p-3 sm:p-6">
-        <div className="overflow-hidden rounded-[28px] border border-line bg-indigo-tua">
+        {/* `overflow-clip`, bukan `overflow-hidden`: keduanya sama-sama
+            memangkas isi agar mengikuti sudut membulat, tetapi `hidden` membuat
+            elemen ini jadi wadah gulir — dan wadah gulir mematikan `position:
+            sticky` untuk semua keturunannya. Bagian "Semua yang kamu butuhkan"
+            butuh menempel di layar, jadi yang dipakai `clip`. */}
+        <div className="overflow-clip rounded-[28px] border border-line bg-indigo-tua">
           <header className="border-b border-line">
             <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
               {/* Lambang di dalam pil, bukan telanjang di atas kanvas. */}
@@ -358,35 +320,9 @@ export default async function LandingPage() {
               </div>
             </SeksiMuncul>
 
-            {/* ── Fitur: label kecil, judul dua baris (baris kedua menjorok),
-                   lalu enam butir ── */}
-            <SeksiMuncul id="fitur" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
-              <span className="block text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
-                Isi aplikasi
-              </span>
-              <h2 className="mt-4 text-3xl leading-[1.15] font-bold text-gading sm:text-[42px]">
-                Semua yang kamu butuhkan,{" "}
-                <span className="block sm:pl-[34%]">dalam satu aplikasi.</span>
-              </h2>
-
-              <div className="mt-10 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-                {FITUR.map((fitur) => {
-                  const Icon = fitur.icon;
-                  return (
-                    <div key={fitur.title} className="flex flex-col items-start gap-3">
-                      {/* Penanda bulat, bukan kotak berbingkai tipis. */}
-                      <span className="grid h-11 w-11 place-items-center rounded-full bg-beranda text-arcana">
-                        <Icon className="h-5 w-5" aria-hidden />
-                      </span>
-                      <h3 className="text-sm font-semibold text-gading">{fitur.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-indigo-lembut">
-                        {fitur.desc}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </SeksiMuncul>
+            {/* ── Fitur: tumpukan kartu yang terbuka satu per satu saat
+                   digulir ── */}
+            <FiturGulir />
 
             {/* ── Cara kerja: tiga blok persegi bertingkat, label di atasnya dan
                    keterangan di bawahnya ── */}

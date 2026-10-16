@@ -617,11 +617,25 @@ ada di server — aplikasi tidak pernah memegangnya.
       dengan 217 px di luar layar), sehingga tombolnya tidak terjangkau.
       Terukur: kartu depan **340 × 219 px** (desktop) dan **251 × 219 px** di 390 px dengan tetangganya
       masih terlihat 105 px; tanpa geser horizontal pada **360/768/1440 px**.
+- [x] **Bagian "Semua yang kamu butuhkan" jadi tumpukan kartu yang terbuka satu per satu saat digulir**:
+      enam butir fitur yang semula berjajar kini menjadi satu bagian yang **dipaku di layar** selama tiga
+      layar guliran — tiap kartu berisi ikon, judul, keterangan, garis rambut, dua keterangan pendek
+      berisi fakta nyata, dan satu tombol; kartu berikutnya mengintip di bawah dan penghitung
+      **`01 / 06`** mengikuti. Tidak memakai pustaka animasi gulir: tingginya memanjang sebagai jalur
+      gulir sementara isinya `sticky`, pendengar `scroll` (diringkas `requestAnimationFrame`) hanya
+      **menghitung indeks**, dan perpindahannya dikerjakan **transisi CSS** `transform` + `opacity` —
+      jadi tidak ada tata letak yang dihitung ulang tiap frame. Saat **"kurangi gerak"** dipilih,
+      bagiannya tidak dipaku dan keenam kartunya tampil sebagai daftar biasa. Catatan teknis: `sticky`
+      tidak berfungsi karena pembungkus beranda memakai `overflow-hidden` (wadah gulir mematikan
+      `sticky` untuk keturunannya) — diganti **`overflow-clip`**. Terukur: menempel di layar (atas
+      **0 px**), penghitung berpindah 01 → 06, kartu berikutnya mengintip (opasitas **0,3**), di 390 px
+      kartunya **322 × 387 px** dan muat di layar, audit `getComputedStyle` **0 gradien / 0 bayangan /
+      0 filter**.
 
 ### Halaman web
 | Path | Isi |
 |---|---|
-| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
+| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, **bagian "Semua yang kamu butuhkan" berupa tumpukan kartu yang menempel di layar dan terbuka satu per satu saat digulir** (penghitung `01 / 06`, kartu berikutnya mengintip di bawah), tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → **tawaran lanjutan** → analisis AI → rasi bintang & arketipe. Setelah 10 pertanyaan muncul panel pilihan: **lanjut ke 5 soal lanjutan** (dibuat AI dari jawabanmu) atau **cukup, langsung lihat hasilnya** — dan soal lanjutan masih bisa dihentikan kapan saja. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **cincin yang bisa diputar** — kartu depan penuh, kartu sisi turun, mengecil, meredup, dan miring ke belakang; diputar lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Lalu tarot harian satu baris dan panel lima dimensi |
