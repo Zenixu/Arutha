@@ -1,49 +1,472 @@
 [
-  { "id": "c_karma_1", "name": "Sincere Aura", "desc": "+1% XP untuk dimensi KARMA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_harta_2", "name": "Bargain Hunter", "desc": "+2% XP untuk misi HARTA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.02 } },
-  { "id": "c_raga_1", "name": "Wanderer", "desc": "+2% XP untuk misi RAGA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.02 } },
-  { "id": "c_ilmu_1", "name": "Sharp Mind", "desc": "+1% XP untuk dimensi ILMU", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_jiwa_1", "name": "Inner Calm", "desc": "+1% XP untuk dimensi JIWA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_raga_2", "name": "Quick Reflexes", "desc": "+1% XP RAGA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_ilmu_2", "name": "Curious Mind", "desc": "+1% XP ILMU", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_harta_3", "name": "Thrifty", "desc": "+1% XP HARTA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_jiwa_2", "name": "Daydreamer", "desc": "+1% XP JIWA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_karma_2", "name": "Kind Neighbor", "desc": "+1% XP KARMA", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_all_1", "name": "Diligent", "desc": "+1% Semua XP", "rarity": "Common", "xpBoost": { "condition": "ALWAYS", "value": 0.01 } },
-  { "id": "c_all_2", "name": "Early Starter", "desc": "+2% XP Pagi", "rarity": "Common", "xpBoost": { "condition": "MORNING", "value": 0.02 } },
-  { "id": "c_raga_3", "name": "Steady Walker", "desc": "+1% Progres RAGA", "rarity": "Common", "statBoost": { "stat": "RAGA", "value": 0.01 } },
-  { "id": "c_ilmu_3", "name": "Quick Thinker", "desc": "+1% Progres ILMU", "rarity": "Common", "statBoost": { "stat": "ILMU", "value": 0.01 } },
-  { "id": "c_harta_4", "name": "Saving Spirit", "desc": "+1% Progres HARTA", "rarity": "Common", "statBoost": { "stat": "HARTA", "value": 0.01 } },
-  { "id": "c_jiwa_3", "name": "Mindful Breath", "desc": "+1% Progres JIWA", "rarity": "Common", "statBoost": { "stat": "JIWA", "value": 0.01 } },
-  { "id": "c_karma_3", "name": "Polite Soul", "desc": "+1% Progres KARMA", "rarity": "Common", "statBoost": { "stat": "KARMA", "value": 0.01 } },
-  
-  { "id": "u_jiwa_1", "name": "The Meditator", "desc": "+3% Progres dimensi JIWA", "rarity": "Uncommon", "statBoost": { "stat": "JIWA", "value": 0.03 } },
-  { "id": "u_ilmu_1", "name": "Bookworm", "desc": "+4% XP untuk dimensi ILMU", "rarity": "Uncommon", "xpBoost": { "condition": "ALWAYS", "value": 0.04 } },
-  { "id": "u_raga_1", "name": "Early Bird", "desc": "+3% XP Pagi untuk dimensi RAGA", "rarity": "Uncommon", "xpBoost": { "condition": "MORNING", "value": 0.03 } },
-  { "id": "u_harta_1", "name": "Novice Investor", "desc": "+3% Progres dimensi HARTA", "rarity": "Uncommon", "statBoost": { "stat": "HARTA", "value": 0.03 } },
-  { "id": "u_karma_1", "name": "Empathetic Ear", "desc": "+4% XP untuk dimensi KARMA", "rarity": "Uncommon", "xpBoost": { "condition": "ALWAYS", "value": 0.04 } },
-  { "id": "u_raga_2", "name": "Athlete in Making", "desc": "+3% Progres RAGA", "rarity": "Uncommon", "statBoost": { "stat": "RAGA", "value": 0.03 } },
-  { "id": "u_ilmu_2", "name": "Fast Reader", "desc": "+3% Progres ILMU", "rarity": "Uncommon", "statBoost": { "stat": "ILMU", "value": 0.03 } },
-  { "id": "u_all_1", "name": "Night Owl", "desc": "+4% XP Malam", "rarity": "Uncommon", "xpBoost": { "condition": "NIGHT", "value": 0.04 } },
-  { "id": "u_all_2", "name": "Persistent", "desc": "+4% XP saat Streak 3", "rarity": "Uncommon", "xpBoost": { "condition": "STREAK_3", "value": 0.04 } },
-  { "id": "u_all_3", "name": "Versatile", "desc": "+2% Semua XP", "rarity": "Uncommon", "xpBoost": { "condition": "ALWAYS", "value": 0.02 } },
-
-  { "id": "r_harta_1", "name": "Merchant's Intuition", "desc": "+5% Progres dimensi HARTA", "rarity": "Rare", "statBoost": { "stat": "HARTA", "value": 0.05 } },
-  { "id": "r_karma_1", "name": "Philanthropist", "desc": "+6% Progres dimensi KARMA", "rarity": "Rare", "statBoost": { "stat": "KARMA", "value": 0.06 } },
-  { "id": "r_ilmu_1", "name": "Codebreaker", "desc": "+5% Progres dimensi ILMU", "rarity": "Rare", "statBoost": { "stat": "ILMU", "value": 0.05 } },
-  { "id": "r_raga_1", "name": "Iron Lungs", "desc": "+6% XP untuk dimensi RAGA saat Streak 3", "rarity": "Rare", "xpBoost": { "condition": "STREAK_3", "value": 0.06 } },
-  { "id": "r_jiwa_1", "name": "Inner Vision", "desc": "+5% Progres dimensi JIWA", "rarity": "Rare", "statBoost": { "stat": "JIWA", "value": 0.05 } },
-  { "id": "r_all_1", "name": "Jack of All Trades", "desc": "+3% Semua Statistik", "rarity": "Rare", "statBoost": { "stat": "ALL", "value": 0.03 } },
-
-  { "id": "e_jiwa_1", "name": "Zen Master", "desc": "+7% Progres & XP dimensi JIWA", "rarity": "Epic", "statBoost": { "stat": "JIWA", "value": 0.07 }, "xpBoost": { "condition": "ALWAYS", "value": 0.07 } },
-  { "id": "e_raga_1", "name": "Spartan DNA", "desc": "+8% Progres & XP dimensi RAGA", "rarity": "Epic", "statBoost": { "stat": "RAGA", "value": 0.08 }, "xpBoost": { "condition": "ALWAYS", "value": 0.08 } },
-  { "id": "e_harta_1", "name": "Midas Touch", "desc": "+8% Progres & XP dimensi HARTA", "rarity": "Epic", "statBoost": { "stat": "HARTA", "value": 0.08 }, "xpBoost": { "condition": "ALWAYS", "value": 0.08 } },
-  { "id": "e_all_1", "name": "Limit Breaker", "desc": "+5% Semua Statistik & +5% Semua XP", "rarity": "Epic", "statBoost": { "stat": "ALL", "value": 0.05 }, "xpBoost": { "condition": "ALWAYS", "value": 0.05 } },
-
-  { "id": "l_ilmu_1", "name": "Polymath", "desc": "+10% Progres ILMU & Semua XP", "rarity": "Legendary", "statBoost": { "stat": "ILMU", "value": 0.1 }, "xpBoost": { "condition": "ALWAYS", "value": 0.1 } },
-  { "id": "l_luck_1", "name": "Fate's Favorite", "desc": "+5% Semua Statistik & +15% XP Pagi", "rarity": "Legendary", "statBoost": { "stat": "ALL", "value": 0.05 }, "xpBoost": { "condition": "MORNING", "value": 0.15 } },
-  { "id": "l_raga_1", "name": "Apex Vanguard", "desc": "+12% Progres RAGA & +10% XP Streak 7", "rarity": "Legendary", "statBoost": { "stat": "RAGA", "value": 0.12 }, "xpBoost": { "condition": "STREAK_7", "value": 0.10 } },
-  { "id": "l_harta_1", "name": "Solomon's Wealth", "desc": "+15% Progres HARTA & Semua XP Malam", "rarity": "Legendary", "statBoost": { "stat": "HARTA", "value": 0.15 }, "xpBoost": { "condition": "NIGHT", "value": 0.10 } },
-  { "id": "l_jiwa_1", "name": "Nirvana", "desc": "+15% Progres JIWA & +10% Semua XP", "rarity": "Legendary", "statBoost": { "stat": "JIWA", "value": 0.15 }, "xpBoost": { "condition": "ALWAYS", "value": 0.1 } },
-  { "id": "l_all_2", "name": "The Chosen One", "desc": "+10% Semua Statistik & +20% Semua XP", "rarity": "Legendary", "statBoost": { "stat": "ALL", "value": 0.1 }, "xpBoost": { "condition": "ALWAYS", "value": 0.2 } }
+  {
+    "id": "c_karma_1",
+    "name": "Sincere Aura",
+    "desc": "+1% XP untuk dimensi KARMA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_harta_2",
+    "name": "Bargain Hunter",
+    "desc": "+2% XP untuk misi HARTA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.02
+    }
+  },
+  {
+    "id": "c_raga_1",
+    "name": "Wanderer",
+    "desc": "+2% XP untuk misi RAGA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.02
+    }
+  },
+  {
+    "id": "c_ilmu_1",
+    "name": "Sharp Mind",
+    "desc": "+1% XP untuk dimensi ILMU",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_jiwa_1",
+    "name": "Inner Calm",
+    "desc": "+1% XP untuk dimensi JIWA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_raga_2",
+    "name": "Quick Reflexes",
+    "desc": "+1% XP RAGA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_ilmu_2",
+    "name": "Curious Mind",
+    "desc": "+1% XP ILMU",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_harta_3",
+    "name": "Thrifty",
+    "desc": "+1% XP HARTA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_jiwa_2",
+    "name": "Daydreamer",
+    "desc": "+1% XP JIWA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_karma_2",
+    "name": "Kind Neighbor",
+    "desc": "+1% XP KARMA",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_all_1",
+    "name": "Diligent",
+    "desc": "+1% Semua XP",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_all_2",
+    "name": "Early Starter",
+    "desc": "+2% XP Pagi",
+    "rarity": "Common",
+    "xpBoost": {
+      "condition": "MORNING",
+      "value": 0.02
+    }
+  },
+  {
+    "id": "c_raga_3",
+    "name": "Steady Walker",
+    "desc": "+1% Progres RAGA",
+    "rarity": "Common",
+    "statBoost": {
+      "stat": "RAGA",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_ilmu_3",
+    "name": "Quick Thinker",
+    "desc": "+1% Progres ILMU",
+    "rarity": "Common",
+    "statBoost": {
+      "stat": "ILMU",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_harta_4",
+    "name": "Saving Spirit",
+    "desc": "+1% Progres HARTA",
+    "rarity": "Common",
+    "statBoost": {
+      "stat": "HARTA",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_jiwa_3",
+    "name": "Mindful Breath",
+    "desc": "+1% Progres JIWA",
+    "rarity": "Common",
+    "statBoost": {
+      "stat": "JIWA",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "c_karma_3",
+    "name": "Polite Soul",
+    "desc": "+1% Progres KARMA",
+    "rarity": "Common",
+    "statBoost": {
+      "stat": "KARMA",
+      "value": 0.01
+    }
+  },
+  {
+    "id": "u_jiwa_1",
+    "name": "The Meditator",
+    "desc": "+3% Progres dimensi JIWA",
+    "rarity": "Uncommon",
+    "statBoost": {
+      "stat": "JIWA",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "u_ilmu_1",
+    "name": "Bookworm",
+    "desc": "+4% XP untuk dimensi ILMU",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.04
+    }
+  },
+  {
+    "id": "u_raga_1",
+    "name": "Early Bird",
+    "desc": "+3% XP Pagi untuk dimensi RAGA",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "MORNING",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "u_harta_1",
+    "name": "Novice Investor",
+    "desc": "+3% Progres dimensi HARTA",
+    "rarity": "Uncommon",
+    "statBoost": {
+      "stat": "HARTA",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "u_karma_1",
+    "name": "Empathetic Ear",
+    "desc": "+4% XP untuk dimensi KARMA",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.04
+    }
+  },
+  {
+    "id": "u_raga_2",
+    "name": "Athlete in Making",
+    "desc": "+3% Progres RAGA",
+    "rarity": "Uncommon",
+    "statBoost": {
+      "stat": "RAGA",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "u_ilmu_2",
+    "name": "Fast Reader",
+    "desc": "+3% Progres ILMU",
+    "rarity": "Uncommon",
+    "statBoost": {
+      "stat": "ILMU",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "u_all_1",
+    "name": "Night Owl",
+    "desc": "+4% XP Malam",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "NIGHT",
+      "value": 0.04
+    }
+  },
+  {
+    "id": "u_all_2",
+    "name": "Persistent",
+    "desc": "+4% XP saat Streak 3",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "STREAK_3",
+      "value": 0.04
+    }
+  },
+  {
+    "id": "u_all_3",
+    "name": "Versatile",
+    "desc": "+2% Semua XP",
+    "rarity": "Uncommon",
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.02
+    }
+  },
+  {
+    "id": "r_harta_1",
+    "name": "Merchant's Intuition",
+    "desc": "+5% Progres dimensi HARTA",
+    "rarity": "Rare",
+    "statBoost": {
+      "stat": "HARTA",
+      "value": 0.05
+    }
+  },
+  {
+    "id": "r_karma_1",
+    "name": "Philanthropist",
+    "desc": "+6% Progres dimensi KARMA",
+    "rarity": "Rare",
+    "statBoost": {
+      "stat": "KARMA",
+      "value": 0.06
+    }
+  },
+  {
+    "id": "r_ilmu_1",
+    "name": "Codebreaker",
+    "desc": "+5% Progres dimensi ILMU",
+    "rarity": "Rare",
+    "statBoost": {
+      "stat": "ILMU",
+      "value": 0.05
+    }
+  },
+  {
+    "id": "r_raga_1",
+    "name": "Iron Lungs",
+    "desc": "+6% XP untuk dimensi RAGA saat Streak 3",
+    "rarity": "Rare",
+    "xpBoost": {
+      "condition": "STREAK_3",
+      "value": 0.06
+    }
+  },
+  {
+    "id": "r_jiwa_1",
+    "name": "Inner Vision",
+    "desc": "+5% Progres dimensi JIWA",
+    "rarity": "Rare",
+    "statBoost": {
+      "stat": "JIWA",
+      "value": 0.05
+    }
+  },
+  {
+    "id": "r_all_1",
+    "name": "Jack of All Trades",
+    "desc": "+3% Semua Statistik",
+    "rarity": "Rare",
+    "statBoost": {
+      "stat": "ALL",
+      "value": 0.03
+    }
+  },
+  {
+    "id": "e_jiwa_1",
+    "name": "Zen Master",
+    "desc": "+7% Progres & XP dimensi JIWA",
+    "rarity": "Epic",
+    "statBoost": {
+      "stat": "JIWA",
+      "value": 0.07
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.07
+    }
+  },
+  {
+    "id": "e_raga_1",
+    "name": "Spartan DNA",
+    "desc": "+8% Progres & XP dimensi RAGA",
+    "rarity": "Epic",
+    "statBoost": {
+      "stat": "RAGA",
+      "value": 0.08
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.08
+    }
+  },
+  {
+    "id": "e_harta_1",
+    "name": "Midas Touch",
+    "desc": "+8% Progres & XP dimensi HARTA",
+    "rarity": "Epic",
+    "statBoost": {
+      "stat": "HARTA",
+      "value": 0.08
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.08
+    }
+  },
+  {
+    "id": "e_all_1",
+    "name": "Limit Breaker",
+    "desc": "+5% Semua Statistik & +5% Semua XP",
+    "rarity": "Epic",
+    "statBoost": {
+      "stat": "ALL",
+      "value": 0.05
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.05
+    }
+  },
+  {
+    "id": "l_ilmu_1",
+    "name": "Polymath",
+    "desc": "+10% Progres ILMU & Semua XP",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "ILMU",
+      "value": 0.1
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.1
+    }
+  },
+  {
+    "id": "l_luck_1",
+    "name": "Fate's Favorite",
+    "desc": "+5% Semua Statistik & +15% XP Pagi",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "ALL",
+      "value": 0.05
+    },
+    "xpBoost": {
+      "condition": "MORNING",
+      "value": 0.15
+    }
+  },
+  {
+    "id": "l_raga_1",
+    "name": "Apex Vanguard",
+    "desc": "+12% Progres RAGA & +10% XP Streak 7",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "RAGA",
+      "value": 0.12
+    },
+    "xpBoost": {
+      "condition": "STREAK_7",
+      "value": 0.10
+    }
+  },
+  {
+    "id": "l_harta_1",
+    "name": "Solomon's Wealth",
+    "desc": "+15% Progres HARTA & Semua XP Malam",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "HARTA",
+      "value": 0.15
+    },
+    "xpBoost": {
+      "condition": "NIGHT",
+      "value": 0.10
+    }
+  },
+  {
+    "id": "l_jiwa_1",
+    "name": "Nirvana",
+    "desc": "+15% Progres JIWA & +10% Semua XP",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "JIWA",
+      "value": 0.15
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.1
+    }
+  },
+  {
+    "id": "l_all_2",
+    "name": "The Chosen One",
+    "desc": "+10% Semua Statistik & +20% Semua XP",
+    "rarity": "Legendary",
+    "statBoost": {
+      "stat": "ALL",
+      "value": 0.1
+    },
+    "xpBoost": {
+      "condition": "ALWAYS",
+      "value": 0.2
+    }
+  }
 ]
