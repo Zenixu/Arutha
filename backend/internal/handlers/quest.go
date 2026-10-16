@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -37,6 +38,26 @@ func misiTerlewat(q dbgen.AruthaQuestLog, sekarang time.Time) bool {
 	return content.NomorHari(sekarang) > content.NomorHari(q.CreatedAt.Time)
 }
 
+// jumlahMisiHarianHariIni menghitung misi harian yang dibuat HARI INI menurut
+// zona waktu Arutha.
+//
+// Dipakai untuk memutuskan apakah misi harian hari ini perlu disusun. Dihitung
+// dari daftar yang sudah diambil, jadi jalur biasa tidak menambah perjalanan ke
+// database. Misi tambahan dari penalti ikut terhitung — tidak masalah, karena
+// yang diperiksa cuma "sudah cukup banyak belum", bukan asal-usulnya.
+func jumlahMisiHarianHariIni(quests []dbgen.AruthaQuestLog, sekarang time.Time) int {
+	jumlah := 0
+	for _, q := range quests {
+		if q.Type != "daily" || !q.CreatedAt.Valid {
+			continue
+		}
+		if content.NomorHari(q.CreatedAt.Time) == content.NomorHari(sekarang) {
+			jumlah++
+		}
+	}
+	return jumlah
+}
+
 // adaMisiTerlewat memeriksa seluruh daftar lebih dulu, supaya sapuan hanya
 // dijalankan saat benar-benar dibutuhkan.
 func adaMisiTerlewat(quests []dbgen.AruthaQuestLog, sekarang time.Time) bool {
@@ -46,6 +67,50 @@ func adaMisiTerlewat(quests []dbgen.AruthaQuestLog, sekarang time.Time) bool {
 		}
 	}
 	return false
+}
+
+// buatMisiHarian menyusun misi harian untuk satu hari lalu menyimpannya.
+//
+// Isinya ditentukan lima nilai dimensi pengguna: yang paling rendah mendapat
+// paling banyak misi (lihat content.MisiHarianHariIni). Benihnya gabungan
+// nomor hari dan id pengguna, jadi daftarnya tetap sama sepanjang hari walau
+// halaman dibuka berkali-kali, tetap berbeda antar pengguna, dan berganti
+// besok. Seluruh daftar ditulis dalam SATU perjalanan ke database.
+func (h *Handler) buatMisiHarian(ctx context.Context, id pgtype.UUID, sekarang time.Time) error {
+	profil, err := h.Q.GetCharacterProfile(ctx, id)
+	if err != nil {
+		return fmt.Errorf("baca profil karakter: %w", err)
+	}
+
+	nilai := map[string]int{
+		"jiwa":  int(profil.Jiwa),
+		"raga":  int(profil.Raga),
+		"harta": int(profil.Harta),
+		"ilmu":  int(profil.Ilmu),
+		"karma": int(profil.Karma),
+	}
+
+	benih := uint64(content.NomorHari(sekarang))
+	for _, b := range id.Bytes {
+		benih = benih*31 + uint64(b)
+	}
+
+	misi := content.MisiHarianHariIni(nilai, benih)
+	if len(misi) == 0 {
+		return nil
+	}
+
+	payload, err := json.Marshal(misi)
+	if err != nil {
+		return fmt.Errorf("susun misi harian: %w", err)
+	}
+	// Kolom `sumber` terisi 'starter' karena itulah bawaannya: batas kolomnya
+	// (`CHECK sumber IN ('starter','ai','penalti')`) belum punya nilai khusus
+	// untuk misi harian yang disusun server. Secara perilaku tidak ada bedanya —
+	// misi ini diperlakukan sebagai misi harian biasa: kena penalti kalau
+	// terlewat, dan tidak pernah berantai seperti misi tambahan. Kalau nanti
+	// labelnya ingin dibedakan, tambahkan nilai 'harian' lewat migrasi.
+	return h.Q.CreateQuestsBulk(ctx, dbgen.CreateQuestsBulkParams{UserID: id, Misi: payload})
 }
 
 // questDTO adalah satu misi untuk daftar di layar, lengkap dengan ringkasan
@@ -109,6 +174,33 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 				} else if lagi, e := h.Q.ListQuestsByUserAndType(c.Context(), dbgen.ListQuestsByUserAndTypeParams{UserID: id, Type: qt}); e == nil {
 					quests = lagi
 				}
+			}
+		}
+	}
+
+	// Misi harian hari ini disusun server — lebih banyak untuk dimensi yang
+	// paling rendah — lalu disimpan sekali untuk hari itu. Sebelumnya misi
+	// harian hanya dibuat saat mendaftar, sehingga setelah harinya lewat
+	// pengguna tidak punya satu pun misi harian yang bisa dikerjakan dan
+	// semuanya cuma jadi riwayat.
+	//
+	// Pemeriksaannya memakai data yang SUDAH diambil, jadi jalur biasa tidak
+	// menambah perjalanan ke database. Ambangnya `JumlahMisiHarian`: misi AI
+	// (paling banyak tiga sehari) tidak cukup untuk melewatinya, jadi menekan
+	// tombol AI lebih dulu tidak menghalangi misi harian hari itu ikut dibuat.
+	if jumlahMisiHarianHariIni(quests, sekarang) < content.JumlahMisiHarian {
+		if err := h.buatMisiHarian(c.Context(), id, sekarang); err != nil {
+			log.Printf("gagal menyusun misi harian: %v", err)
+		} else {
+			// Daftar diambil ulang SEKALI supaya misi barunya langsung terlihat,
+			// bukan baru muncul saat halaman dibuka lagi.
+			log.Printf("misi harian hari ini disusun untuk %s", id)
+			if qt == "" {
+				if lagi, e := h.Q.ListQuestsByUser(c.Context(), id); e == nil {
+					quests = lagi
+				}
+			} else if lagi, e := h.Q.ListQuestsByUserAndType(c.Context(), dbgen.ListQuestsByUserAndTypeParams{UserID: id, Type: qt}); e == nil {
+				quests = lagi
 			}
 		}
 	}
