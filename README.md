@@ -580,11 +580,22 @@ ada di server — aplikasi tidak pernah memegangnya.
       kartu **420 px** di ≥768 px, **328 px** di 360 px, **358 px** di 390 px, luapan **0** baik saat
       muat segar maupun setelah jendela dikecilkan dari 1280 ke 360 px, dan audit `getComputedStyle`
       **0 temuan**.
+- [x] **Bagian Lima Dimensi di beranda jadi kartu bergambar**: tiap dimensi kini punya **gambar WebP**
+      600 × 600 (6–12 KB) berisi lambang geometris berwarna dimensinya — **bintang** (Jiwa), **belah
+      ketupat** (Raga), **kristal** (Harta), **buku terbuka** (Ilmu), **neraca** (Karma), dan
+      **penggaris 0–100** untuk kartu penutup. Huruf besar **J/R/A/H/K** beserta penanda angka urut,
+      label *"01 / 05"*, dan label *"Catatan"* dihapus karena namanya sudah berdiri di bawah gambarnya.
+      Kisinya jadi **dua kolom di ponsel** (dulu satu kolom) dan tiga kolom di ≥1024 px. Tinggi bagian
+      itu di 360 px turun **3442 → 1345 px**; 6 gambar termuat, tanpa geser horizontal pada
+      **360/390/768/1280 px**, dan audit `getComputedStyle` **0 gradien / 0 bayangan / 0 filter**.
+      Lambangnya digambar sendiri sebagai vektor lalu dirasterkan ke WebP — **pembuat gambar AI tidak
+      bisa dipakai**: kuota gratis keempat kunci Gemini untuk model gambar habis, OpenRouter menolak
+      tanpa saldo, dan Pollinations yang gratis menyisipkan **tanda air**.
 
 ### Halaman web
 | Path | Isi |
 |---|---|
-| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, kisi lima dimensi bersudut membulat, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
+| `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** yang bisa digeser jari, roda, papan ketik, atau tombol panah, bukan deretan yang langsung penuh, tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |

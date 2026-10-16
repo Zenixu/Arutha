@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -217,7 +218,7 @@ export default async function LandingPage() {
                   </a>
                 </div>
 
-                <p className="mt-5 text-xs text-indigo-lembut/80">
+                <p className="mt-5 text-[13px] text-indigo-lembut">
                   Gratis sepenuhnya · Web &amp; Android · Bahasa Indonesia
                 </p>
               </div>
@@ -313,68 +314,42 @@ export default async function LandingPage() {
                   </Link>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
-                  {DIMENSIONS.map((dimension, index) => (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-5 lg:col-span-8 lg:grid-cols-3">
+                  {/* Tiap dimensi satu kartu bergambar. Angka urut, penanda
+                      "01 / 05", dan label "Catatan" dihapus: namanya sudah
+                      berdiri di bawah gambarnya, dan label yang mengulang hanya
+                      menambah keramaian tanpa menambah keterangan. */}
+                  {DIMENSIONS.map((dimension) => (
                     <article key={dimension} className="min-w-0">
-                      {/* Petak seragam warna permukaan — seperti blok gambar di
-                          referensi. Warnanya sengaja sama semua; yang membedakan
-                          tiap dimensi cukup huruf dan nomornya. */}
-                      <div className="flex aspect-square flex-col justify-between rounded-2xl bg-beranda p-5">
-                        <span
-                          aria-hidden
-                          className="self-end text-[11px] font-semibold text-indigo-lembut/70"
-                        >
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <span
-                          aria-hidden
-                          className="text-6xl leading-none font-black"
-                          style={{ color: DIMENSION_HEX[dimension] }}
-                        >
-                          {DIMENSION_LABEL[dimension][0]}
-                        </span>
-                      </div>
-
-                      <div className="mt-4 flex items-baseline justify-between gap-3">
-                        <h3 className="text-sm font-bold text-gading">
-                          {DIMENSION_LABEL[dimension]}
-                        </h3>
-                        <span
-                          className="shrink-0 text-[11px] font-semibold"
-                          style={{ color: DIMENSION_HEX[dimension] }}
-                        >
-                          {String(index + 1).padStart(2, "0")} / 05
-                        </span>
-                      </div>
-
-                      <p className="mt-1.5 text-sm leading-relaxed text-indigo-lembut">
+                      <Image
+                        src={`/dimensi/${dimension}.webp`}
+                        alt=""
+                        width={600}
+                        height={600}
+                        sizes="(min-width: 1024px) 240px, 45vw"
+                        className="aspect-square w-full rounded-2xl object-cover"
+                      />
+                      <h3 className="mt-3.5 text-sm font-bold text-gading">
+                        {DIMENSION_LABEL[dimension]}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-indigo-lembut">
                         {DIMENSION_DESC[dimension]}
                       </p>
                     </article>
                   ))}
-                  {/* Petak keenam menutup kisinya supaya tidak ada lubang di
-                      kanan bawah. Susunannya sama — blok lalu keterangan. */}
+                  {/* Kartu keenam menutup kisinya supaya tidak ada lubang di
+                      kanan bawah; gambarnya penggaris 0–100. */}
                   <article className="min-w-0">
-                    <div className="flex aspect-square flex-col justify-between rounded-2xl bg-beranda p-5">
-                      <span
-                        aria-hidden
-                        className="self-end text-[11px] font-semibold text-indigo-lembut/70"
-                      >
-                        0–100
-                      </span>
-                      {/* Huruf besar, sama seperti lima petak lain — bukan gambar,
-                          supaya polanya benar-benar seragam. */}
-                      <span aria-hidden className="text-6xl leading-none font-black text-aurum-lembut">
-                        A
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-baseline justify-between gap-3">
-                      <h3 className="text-sm font-bold text-gading">Cara membacanya</h3>
-                      <span className="shrink-0 text-[11px] font-semibold text-aurum-lembut">
-                        Catatan
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-indigo-lembut">
+                    <Image
+                      src="/dimensi/skala.webp"
+                      alt=""
+                      width={600}
+                      height={600}
+                      sizes="(min-width: 1024px) 240px, 45vw"
+                      className="aspect-square w-full rounded-2xl object-cover"
+                    />
+                    <h3 className="mt-3.5 text-sm font-bold text-gading">Cara membacanya</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-indigo-lembut">
                       Tiap dimensi bernilai 0–100. Angkanya naik saat kamu mengerjakan misi yang
                       menyentuh dimensi itu — tidak ada jalan pintas.
                     </p>
