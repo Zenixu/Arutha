@@ -265,7 +265,7 @@ export function OnboardingFlow({
   }
 
   return (
-    <main className="aurora min-h-dvh">
+    <main className="min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-6 sm:px-6">
         <header className="flex items-center gap-3">
           <LogoArutha className="h-11" />
@@ -527,7 +527,7 @@ export function OnboardingFlow({
                 transition={TRANSISI}
                 className="w-full space-y-5"
               >
-                <div className="panel panel-glow p-6 text-center">
+                <div className="panel p-6 text-center">
                   <p className="text-xs uppercase tracking-wider text-mist">Rasi bintangmu</p>
                   <p className="mt-2 text-5xl leading-none" aria-hidden>
                     {hasil.zodiac.icon}

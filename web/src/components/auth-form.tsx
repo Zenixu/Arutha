@@ -130,7 +130,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="panel panel-glow w-full max-w-md p-6 sm:p-8"
+      className="panel w-full max-w-md p-6 sm:p-8"
     >
       <div className="mb-6 text-center">
         <LogoArutha className="mx-auto mb-3 h-14" alt="Arutha" />

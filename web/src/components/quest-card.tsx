@@ -193,7 +193,7 @@ export function QuestCard({
            kedua supaya tidak berdesakan. */
         <li
           data-tour={tour}
-          className="group grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 border-b border-line px-0.5 py-3.5 transition hover:bg-[linear-gradient(90deg,rgba(242,200,91,.05),transparent_60%)] sm:flex sm:items-center sm:gap-3.5"
+          className="group grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 border-b border-line px-0.5 py-3.5 transition hover:bg-white/5 sm:flex sm:items-center sm:gap-3.5"
         >
           <span
             aria-hidden

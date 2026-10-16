@@ -3,15 +3,11 @@ import { cn } from "@/lib/utils";
 export function Panel({
   className,
   children,
-  glow = false,
 }: {
   className?: string;
   children: React.ReactNode;
-  glow?: boolean;
 }) {
-  return (
-    <section className={cn("panel p-5 sm:p-6", glow && "panel-glow", className)}>{children}</section>
-  );
+  return <section className={cn("panel p-5 sm:p-6", className)}>{children}</section>;
 }
 
 export function PanelHeader({

@@ -233,11 +233,11 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
       </div>
 
       {/* Ringkasan posisi sendiri — selalu terlihat tanpa perlu menggulir.
-          Tanpa `panel-glow`: di halaman ini hanya panel ini yang bercahaya, dan
-          cahaya ungu di tengah daftar justru membuat angkanya kalah dari
-          bingkainya. Ikon pialanya pun tidak lagi emas — emas di aplikasi ini
-          hanya untuk lambang merek dan medali juara 1, sedangkan ini sekadar
-          penanda "posisimu". */}
+          Warna rata tanpa cahaya: aplikasi ini memang tanpa gradien dan tanpa
+          glow, dan cahaya ungu di tengah daftar justru membuat angkanya kalah
+          dari bingkainya. Ikon pialanya pun tidak lagi emas — emas di aplikasi
+          ini hanya untuk lambang merek dan medali juara 1, sedangkan ini
+          sekadar penanda "posisimu". */}
       <section
         className="panel p-4 sm:p-5"
         aria-label="Posisimu di papan peringkat"

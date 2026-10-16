@@ -182,7 +182,7 @@ export function PitaRingkasan({
               }}
             />
             <span
-              className="absolute top-[10px] left-0 h-2 rounded-[4px] bg-[linear-gradient(90deg,rgba(139,92,246,.45),var(--color-arcana))]"
+              className="absolute top-[10px] left-0 h-2 rounded-[4px] bg-arcana"
               style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
             />
 

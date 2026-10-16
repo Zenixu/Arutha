@@ -13,7 +13,7 @@ import { MeProvider } from "./me-provider";
  *  Bukan kerangka (skeleton) — hanya animasi singkat yang menenangkan. */
 function Menyiapkan() {
   return (
-    <div className="aurora grid min-h-dvh place-items-center px-6">
+    <div className="grid min-h-dvh place-items-center px-6">
       <div className="flex flex-col items-center gap-5">
         <motion.div
           initial={{ scale: 0.85, opacity: 0 }}

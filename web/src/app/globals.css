@@ -110,12 +110,6 @@
 
 /* ── Utilitas komponen ─────────────────────────────────────── */
 @layer components {
-  .aurora {
-    background:
-      radial-gradient(60% 55% at 12% 0%, color-mix(in oklab, var(--color-arcana) 30%, transparent), transparent 70%),
-      radial-gradient(55% 50% at 92% 8%, color-mix(in oklab, var(--color-arcana2) 18%, transparent), transparent 72%),
-      radial-gradient(70% 60% at 50% 110%, color-mix(in oklab, var(--color-arcana2) 22%, transparent), transparent 70%);
-  }
   .panel {
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
     border: 1px solid var(--color-line);
@@ -133,18 +127,9 @@
     border: 1px solid color-mix(in oklab, var(--color-line) 42%, transparent);
     border-radius: var(--radius-xl2);
   }
-  .panel-glow {
-    box-shadow:
-      0 1px 0 0 color-mix(in oklab, white 6%, transparent) inset,
-      0 18px 40px -24px color-mix(in oklab, var(--color-arcana) 60%, transparent);
-  }
 }
 
 /* ── Animasi ───────────────────────────────────────────────── */
-@keyframes arutha-shimmer {
-  0% { background-position: -160% 0; }
-  100% { background-position: 260% 0; }
-}
 @keyframes arutha-rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
@@ -162,19 +147,9 @@
 /* Dipakai panel bukti misi: muncul sekali, lalu dilepas begitu ditutup. */
 .anim-fade { animation: arutha-fade 0.18s ease-out both; }
 .anim-sheet { animation: arutha-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.shimmer {
-  background-image: linear-gradient(
-    100deg,
-    transparent 20%,
-    color-mix(in oklab, var(--color-arcana) 45%, transparent) 50%,
-    transparent 80%
-  );
-  background-size: 200% 100%;
-  animation: arutha-shimmer 2.6s linear infinite;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet, .shimmer { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

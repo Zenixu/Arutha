@@ -134,7 +134,7 @@ export function LayarMenungguAI({
       className="w-full space-y-4"
     >
       {/* ── Kartu proses AI ─────────────────────────────────────────────── */}
-      <div className="panel panel-glow p-6 text-center sm:p-7">
+      <div className="panel p-6 text-center sm:p-7">
         <motion.span
           className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-arcana/40 bg-surface2/70 text-3xl text-arcana"
           animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.05, 1] }}

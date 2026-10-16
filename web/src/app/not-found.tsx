@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="aurora grid min-h-dvh place-items-center px-4">
-      <div className="panel panel-glow max-w-md p-8 text-center">
+    <main className="grid min-h-dvh place-items-center px-4">
+      <div className="panel max-w-md p-8 text-center">
         <p className="text-arcana text-5xl font-black">404</p>
         <h1 className="mt-3 text-xl font-bold text-white">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm text-mist">

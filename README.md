@@ -541,6 +541,25 @@ ada di server — aplikasi tidak pernah memegangnya.
       tetap terbaca tanpa JavaScript. **Terukur pada build produksi** (jumlah berkas yang
       benar-benar terkirim, terkompresi): beranda **270,0 → 275,5 KB** (+5,5 KB / +2,0 %), Dasbor
       **297,1 → 297,2 KB**, Masuk **297,1 → 297,2 KB**, Karakter **291,9 → 297,3 KB**.
+- [x] **Seluruh gradien dan glow dihapus — aplikasi benar-benar rata**: aturan "tanpa gradien, glow,
+      bayangan jatuh" sudah lama dikunci, tetapi masih ada sisa dari masa sebelumnya dan semuanya
+      dibersihkan dalam satu pass. **(a)** `.aurora` — tiga `radial-gradient` yang menjadi latar
+      lima halaman (Masuk, Daftar, tidak-ditemukan, gerbang aplikasi, perkenalan) dihapus, latarnya
+      kini warna rata dari token. **(b)** `.panel-glow` — bayangan cahaya ungu di tujuh tempat
+      dihapus, termasuk properti `glow` pada komponen `Panel` yang ternyata tidak dipakai siapa pun.
+      **(c)** `.shimmer` beserta `@keyframes arutha-shimmer` dihapus dari punggung kartu tarot.
+      **(d)** Bilah kemajuan level di Dasbor berubah dari gradien violet menjadi **violet rata
+      `#8b5cf6`**. **(e)** Punggung kartu tarot berubah dari gradien radial menjadi permukaan rata.
+      **(f)** Sorotan hover baris misi berubah dari gradien emas tipis menjadi sorotan rata
+      `hover:bg-white/5`, sesuai konvensi 13 pemakaian lain. Terukur dengan `getComputedStyle`
+      menyapu seluruh elemen di **12 halaman**: **0 gradien, 0 filter, 0 bayangan teks, dan 0
+      `backdrop-filter` pada panel**; `box-shadow` yang tersisa hanya **cincin 1 px** (bukan bayangan
+      jatuh), dan `backdrop-filter` hanya ada di **latar dialog yang muncul sesaat** (toast, sorotan
+      tutorial, laci menu) yang memang perlu memisahkan diri dari isi di belakangnya. Tanpa geser
+      horizontal pada **360 / 768 / 1280 px**. Tujuh halaman dalam **tidak** ditata ulang menjadi
+      tiga kolom seperti Karakter: setelah diukur, ketujuhnya sudah rapi (satu panel berisi baris
+      berpemisah garis rambut, bukan deretan kotak sejenis), jadi yang dibutuhkan memang hanya
+      pembersihan warna.
 
 ### Halaman web
 | Path | Isi |

@@ -40,9 +40,10 @@ export function TarotCard({ initial }: { initial?: TarotHariIni | null }) {
           />
         ) : (
           // Punggung kartu — sekadar penghias, isinya tidak diungkap.
-          <span className="relative grid h-14 w-10 shrink-0 place-items-center overflow-hidden rounded-[5px] border border-white/10 bg-[radial-gradient(120%_90%_at_50%_10%,rgba(139,92,246,.18),transparent_70%)]">
-            <span className="shimmer absolute inset-0 opacity-40" aria-hidden />
-            <span className="relative text-base text-arcana/90" aria-hidden>
+          // Warna rata, tanpa gradien maupun kilau berjalan: aturan tampilan
+          // aplikasi ini memang tanpa gradien dan tanpa animasi terus-menerus.
+          <span className="grid h-14 w-10 shrink-0 place-items-center rounded-[5px] border border-white/10 bg-surface2">
+            <span className="text-base text-arcana/90" aria-hidden>
               ✦
             </span>
           </span>
