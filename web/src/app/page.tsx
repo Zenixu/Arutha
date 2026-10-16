@@ -181,7 +181,7 @@ export default async function LandingPage() {
                 </div>
 
                 <p className="mt-5 text-[13px] text-indigo-lembut">
-                  Gratis sepenuhnya · Web &amp; Android · Bahasa Indonesia
+                  Web &amp; Android Self Improvement Application
                 </p>
               </div>
 

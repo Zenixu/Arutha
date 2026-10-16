@@ -38,10 +38,6 @@ export function SiteFooter() {
               Arutha mengubah target hidupmu menjadi misi kecil yang jelas. Kerjakan sedikit setiap
               hari, lihat lima dimensi kehidupanmu tumbuh.
             </p>
-            <p className="mt-4 inline-flex items-center gap-2 text-[11px] text-mist">
-              <span aria-hidden className="h-1 w-1 rounded-full bg-arcana" />
-              Data pribadimu tidak pernah dipakai untuk iklan
-            </p>
           </div>
 
           <nav aria-labelledby="footer-jelajahi" className="lg:col-span-3">
