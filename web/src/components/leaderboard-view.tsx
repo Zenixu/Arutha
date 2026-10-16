@@ -65,13 +65,13 @@ function Baris({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.025 }}
+      // Tanpa kotak sendiri: seluruh daftar duduk di satu panel, dan tiap
+      // barisnya dipisah garis rambut. Sebelumnya tiap baris berbingkai
+      // sendiri, sehingga sepuluh baris berarti sepuluh kotak yang bersaing
+      // dengan isinya. Barismu sendiri tetap ditandai warna, bukan garis.
       className={cn(
-        "flex items-center gap-3 rounded-xl border px-3 py-2.5",
-        entry.saya
-          ? "border-arcana/55 bg-arcana/10"
-          : juara
-            ? "border-arcana/35 bg-arcana/8"
-            : "border-line bg-surface2/40",
+        "flex items-center gap-3 px-3 py-2.5",
+        entry.saya ? "bg-arcana/10" : juara ? "bg-arcana/[.07]" : "",
       )}
     >
       <span
@@ -170,8 +170,11 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
       {/* Kategori di kiri, pilihan jumlah baris di kanan. Di layar sempit
           keduanya turun ke baris masing-masing supaya tidak ada yang terpotong. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Enam kategori duduk di dalam SATU kontrol bersegmen, bukan enam
+            kotak berbingkai sendiri-sendiri. Warna tiap kategori tetap terbaca
+            dari titiknya, jadi tidak ada pilihan yang tampak kembar. */}
         <div
-          className="flex flex-wrap gap-2"
+          className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-surface2/50 p-1"
           role="tablist"
           aria-label="Pilih kategori papan peringkat"
           data-tour="peringkat-kategori"
@@ -188,10 +191,8 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
                 onClick={() => setKategori(item.value)}
                 title={item.hint}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition",
-                  active
-                    ? nada.tab
-                    : "border-line bg-surface2/50 text-mist hover:border-white/25 hover:text-white",
+                  "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  active ? "bg-arcana text-white" : "text-mist hover:text-white",
                 )}
               >
                 {/* Titik warna selalu tampil, termasuk saat tabnya belum
@@ -289,8 +290,8 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
           terisi.
         </section>
       ) : (
-        <div className={cn("transition-opacity", isPlaceholderData && "opacity-45")}>
-          <div className="mb-2 flex items-center justify-between px-1 text-[11px] font-semibold tracking-wide text-mist uppercase">
+        <div className={cn("panel overflow-hidden", isPlaceholderData && "opacity-45")}>
+          <div className="flex items-center justify-between border-b border-line px-3 py-2.5 text-[11px] font-semibold tracking-wide text-mist uppercase">
             <span>Peserta</span>
             <span className="flex items-center gap-3">
               <span className="hidden sm:inline">
@@ -305,7 +306,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25 }}
-            className="space-y-2"
+            className="divide-y divide-line"
           >
             {baris.map((entry, index) => (
               <Baris key={entry.id} entry={entry} kategori={kategori} index={index} />
@@ -317,9 +318,9 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
               hanya 10 besar). Pemisahnya menandakan masih ada peserta lain di
               antara daftar dan baris ini. */}
           {!sayaAdaDiDaftar && saya ? (
-            <div className="mt-2">
+            <div className="border-t border-line">
               <p
-                className="flex items-center gap-2 px-1 py-1 text-[11px] font-medium text-mist"
+                className="flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-mist"
                 aria-hidden
               >
                 <span className="h-px flex-1 bg-line" />
@@ -333,7 +334,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
           ) : null}
 
           {isPlaceholderData ? (
-            <p className="mt-3 flex items-center justify-center gap-2 text-xs text-mist">
+            <p className="flex items-center justify-center gap-2 border-t border-line px-3 py-2.5 text-xs text-mist">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-arcana" />
               Memuat kategori {aktif?.label ?? kategori}…
             </p>

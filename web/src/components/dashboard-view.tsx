@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { AjakanBakat } from "@/components/dasbor/ajakan-bakat";
 import { PitaRingkasan } from "@/components/dasbor/pita-ringkasan";
 import { RelDasbor } from "@/components/dasbor/rel-dasbor";
+import { TarotHarian } from "@/components/dasbor/tarot-harian";
 import { RentetanHari } from "@/components/dasbor/rentetan-hari";
 import { QuestBoard } from "@/components/quest-board";
 import { TutorialGate } from "@/components/tutorial-tour";
@@ -45,7 +46,7 @@ function tanggalHariIni() {
  *   1. sapaan singkat + tanggal,
  *   2. jalur instrumen — cincin level, penggaris XP, tiga angka misi, ticker,
  *   3. kolom utama: misi yang bisa dikerjakan sekarang, sebagai baris;
- *      rel kanan: kartu tarot, lima dimensi, rentetan hari.
+ *      rel kanan: lima dimensi. Bacaan tarot duduk di dasar bagian misi.
  *
  * Dua kolom dipakai justru supaya halaman ini TIDAK menjadi tumpukan kartu
  * seragam dari atas ke bawah — misi tampil sebagai baris, dan angka-angka
@@ -149,13 +150,15 @@ export function DashboardView({
           <div className="mt-6">
             <QuestBoard initial={awalQuests} limit={6} layout="cincin" />
           </div>
+
+          {/* Bacaan tarot harian duduk di dasar bagian misi — ia menemani misi
+              hari ini, bukan berdiri sendiri di rel kanan. */}
+          <div className="mt-10">
+            <TarotHarian initial={awalTarot} />
+          </div>
         </section>
 
-        <RelDasbor
-          stats={stats ?? me.character}
-          history={awalHistory}
-          tarot={awalTarot}
-        />
+        <RelDasbor stats={stats ?? me.character} history={awalHistory} />
       </div>
 
       <TutorialGate halaman="dashboard" />

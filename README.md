@@ -632,17 +632,36 @@ ada di server — aplikasi tidak pernah memegangnya.
       kartunya **322 × 387 px** dan muat di layar, audit `getComputedStyle` **0 gradien / 0 bayangan /
       0 filter**.
 
-### Halaman web
+- [x] **Bacaan tarot harian jadi tiga kartu yang dibuka sendiri pengguna**: kipas **sebelas
+      kartu** tertutup dengan tombol **Kocok kartu**, dan tiap ketukan pengguna membalik satu
+      kartu lalu menyingkap satu baris bacaan berurutan — masa lalu, kini, masa depan. Tidak ada
+      kartu yang terbuka sendiri, termasuk saat kembali di hari yang sama. Bagiannya pindah dari
+      rel kanan ke **dasar bagian misi**. **Tanpa migrasi**: kolom `nomor` yang sudah ada kini
+      dipakai sebagai satu nomor undian harian, dan ketiga kartunya diturunkan darinya lewat
+      pengocokan ber-benih (`math/rand/v2` PCG) — bacaannya tetap sama sepanjang hari, dan nomor
+      lama 1..22 tetap terbaca. Balasan server berubah dari satu `kartu` menjadi `bacaan` (tiga
+      objek berisi `posisi` + `kartu`), dengan nama posisinya dikirim server supaya hanya ada di
+      satu tempat. Dua uji Go baru menjaganya: undian yang sama harus menghasilkan bacaan yang
+      sama persis, dan tiga kartunya tidak boleh kembar. **Gambar kartu dikonversi ke WebP** dan
+      diseragamkan jadi 400×600 — sumber lamanya 225–600 px tingginya, jadi bentuk kartunya tidak
+      sama. Terukur: kipas **520 × 236 px** di desktop dan **348 × 166 px** di 390 px, kartu ujung
+      tetap di dalam wadah, ketukan 1/2/3 membuka bertahap, tanpa geser horizontal.
+- [x] **Peringkat jadi dua panel, bukan tujuh belas kotak berbingkai**: sepuluh baris peserta
+      kehilangan bingkainya masing-masing dan duduk di satu panel berpemisah garis rambut, dan
+      enam tab kategori menjadi satu kontrol bersegmen (warna tiap kategori tetap terbaca dari
+      titiknya). Terukur: **0 dari 10 baris** masih berbingkai, tanpa geser horizontal.
+- [x] **Bagian "Semua yang kamu butuhkan" jadi tumpukan kartu yang terbuka satu per satu saat
+      digulir**
 | Path | Isi |
 |---|---|
 | `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, **bagian "Semua yang kamu butuhkan" berupa tumpukan kartu yang menempel di layar dan terbuka satu per satu saat digulir** (penghitung `01 / 06`, kartu berikutnya mengintip di bawah), tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → **tawaran lanjutan** → analisis AI → rasi bintang & arketipe. Setelah 10 pertanyaan muncul panel pilihan: **lanjut ke 5 soal lanjutan** (dibuat AI dari jawabanmu) atau **cukup, langsung lihat hasilnya** — dan soal lanjutan masih bisa dihentikan kapan saja. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
-| `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **cincin yang bisa diputar** — kartu depan penuh, kartu sisi turun, mengecil, meredup, dan miring ke belakang; diputar lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Lalu tarot harian satu baris dan panel lima dimensi |
+| `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **cincin yang bisa diputar** — kartu depan penuh, kartu sisi turun, mengecil, meredup, dan miring ke belakang; diputar lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Di dasar bagian misi duduk **bacaan tarot harian**: kipas kartu tertutup dengan tombol **Kocok kartu**, yang dibuka sendiri pengguna satu per satu — tiap ketukan membalik satu kartu dan menyingkap satu baris bacaan (masa lalu, kini, masa depan). Tidak ada kartu yang terbuka sendiri. Rel kanan berisi panel lima dimensi |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah yang **garisnya tergambar** saat masuk layar) |
-| `/leaderboard` | Papan peringkat: tab kategori (Level + lima dimensi), ringkasan posisi sendiri, baris pengguna ditandai **KAMU**, dan dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
+| `/leaderboard` | Papan peringkat: kategori (Level + lima dimensi) sebagai **satu kontrol bersegmen**, ringkasan posisi sendiri, dan daftar peserta dalam **satu panel berpemisah garis rambut** (bukan tiap baris berbingkai) dengan barismu ditandai **KAMU**, serta dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
 | `/codex` | Ensiklopedia dunia Arutha: delapan tab (rasi bintang, arketipe, bakat, tarot, lima dimensi, **istilah**, aturan, pencapaian) dengan **bahasa sehari-hari** — bisa dibaca tanpa masuk |
 | `/settings` | **Nama Panggilan** (batas 3× per minggu + sisa jatah), **Pegangan Akun** (username bebas), informasi akun, pintasan **Kamus Istilah** (satu ketuk ke Kodex → Istilah), **Keluar dari akun**, dan siaran admin (hanya untuk admin) |

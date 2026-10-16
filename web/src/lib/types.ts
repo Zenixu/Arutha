@@ -507,20 +507,39 @@ export interface TarotCard {
   image: string;
 }
 
-/** Kartu tarot hari ini — sama sepanjang hari, berganti esok hari. */
+/**
+ * Satu kartu di dalam bacaan tiga kartu, beserta posisinya.
+ *
+ * `posisi` dikirim server (lihat `content.PosisiTarot` di backend) supaya nama
+ * posisinya hanya ada di satu tempat, bukan ditulis ulang di web.
+ */
+export interface BacaanTarot {
+  /** "Masa lalu", "Kini", atau "Masa depan". */
+  posisi: string;
+  kartu: TarotCard;
+}
+
+/**
+ * Bacaan tarot hari ini — tiga kartu, sama sepanjang hari, berganti esok hari.
+ *
+ * Satu nomor undian disimpan server untuk hari itu, dan ketiga kartunya
+ * diturunkan darinya, jadi bacaannya tidak pernah berubah walau halaman dibuka
+ * berkali-kali.
+ */
 export interface TarotHariIni {
   /** Tanggal menurut zona waktu Arutha (YYYY-MM-DD). */
   tanggal: string;
   /**
-   * `false` selama pengguna belum membuka kartunya hari ini. Selama itu isi
+   * `false` selama pengguna belum membuka bacaannya hari ini. Selama itu isi
    * kartunya tidak ikut dikirim server, jadi tidak ada cara mengetahuinya
-   * tanpa menekan tombol buka.
+   * tanpa memilih kartunya.
    */
   terbuka: boolean;
-  /** Nomor kartu, 1–22. Hanya ada setelah kartunya dibuka. */
-  nomor?: number;
-  /** Isi kartunya. Hanya ada setelah kartunya dibuka. */
-  kartu?: TarotCard;
+  /**
+   * Ketiga kartu bacaan, berurutan sesuai posisinya. Hanya ada setelah
+   * bacaannya dibuka.
+   */
+  bacaan?: BacaanTarot[];
 }
 
 /** Satu bakat di Codex. */

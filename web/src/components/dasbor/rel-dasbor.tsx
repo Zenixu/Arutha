@@ -7,14 +7,15 @@ import {
   type CharacterStats,
   type Dimension,
   type StatHistoryEntry,
-  type TarotHariIni,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DIMENSION_HEX } from "../dimension-radar";
-import { TarotCard } from "../tarot-card";
 
 /**
- * Rel kanan dashboard: kartu tarot harian, lalu lima dimensi.
+ * Rel kanan dashboard: lima dimensi.
+ *
+ * Bacaan tarot TIDAK lagi di sini — ia sudah pindah ke dasar bagian misi, karena
+ * ia menemani misi hari ini dan butuh lebar untuk kipas kartunya.
  *
  * Rentetan hari TIDAK lagi di sini — ia sudah pindah ke kepala dashboard,
  * menempel pada hari & tanggal, karena isinya hanya satu angka dan satu tombol.
@@ -59,11 +60,9 @@ function selisihSepekan(history: StatHistoryEntry[]) {
 export function RelDasbor({
   stats,
   history = [],
-  tarot,
 }: {
   stats: CharacterStats;
   history?: StatHistoryEntry[];
-  tarot?: TarotHariIni | null;
 }) {
   const selisih = useMemo(() => selisihSepekan(history), [history]);
 
@@ -72,11 +71,6 @@ export function RelDasbor({
 
   return (
     <aside className="flex flex-col gap-5">
-      <section className="anim-rise">
-        <h2 className={JUDUL}>Kartu harian</h2>
-        <TarotCard initial={tarot} />
-      </section>
-
       <section className="anim-rise" data-tour="dimensi">
         <h2 className={JUDUL}>Lima dimensi</h2>
         <div>

@@ -3,132 +3,132 @@
     "id": "the_fool",
     "name": "The Fool",
     "meaning": "Awal baru, kepolosan, spontanitas, dan langkah iman.",
-    "image": "/tarot/the_fool.jpg"
+    "image": "/tarot/the_fool.webp"
   },
   {
     "id": "the_magician",
     "name": "The Magician",
     "meaning": "Kekuatan manifestasi, akal, dan kemampuan untuk bertindak.",
-    "image": "/tarot/the_magician.jpg"
+    "image": "/tarot/the_magician.webp"
   },
   {
     "id": "high_priestess",
     "name": "The High Priestess",
     "meaning": "Intuisi, misteri, dan kebijaksanaan batin yang tersembunyi.",
-    "image": "/tarot/high_priestess.jpg"
+    "image": "/tarot/high_priestess.webp"
   },
   {
     "id": "empress",
     "name": "The Empress",
     "meaning": "Kelimpahan, kesuburan, alam, dan kasih sayang tanpa syarat.",
-    "image": "/tarot/empress.jpg"
+    "image": "/tarot/empress.webp"
   },
   {
     "id": "emperor",
     "name": "The Emperor",
     "meaning": "Otoritas, struktur, kepemimpinan, dan kontrol diri.",
-    "image": "/tarot/emperor.jpg"
+    "image": "/tarot/emperor.webp"
   },
   {
     "id": "hierophant",
     "name": "The Hierophant",
     "meaning": "Tradisi, kesesuaian spiritual, dan bimbingan dari guru.",
-    "image": "/tarot/hierophant.jpg"
+    "image": "/tarot/hierophant.webp"
   },
   {
     "id": "lovers",
     "name": "The Lovers",
     "meaning": "Pilihan, keharmonisan, hubungan, dan keselarasan nilai.",
-    "image": "/tarot/lovers.jpg"
+    "image": "/tarot/lovers.webp"
   },
   {
     "id": "chariot",
     "name": "The Chariot",
     "meaning": "Tekad, kemenangan, kendali diri, dan ambisi yang terarah.",
-    "image": "/tarot/chariot.jpg"
+    "image": "/tarot/chariot.webp"
   },
   {
     "id": "strength",
     "name": "Strength",
     "meaning": "Keberanian, kesabaran, kekuatan batin, dan penguasaan emosi.",
-    "image": "/tarot/strength.jpg"
+    "image": "/tarot/strength.webp"
   },
   {
     "id": "hermit",
     "name": "The Hermit",
     "meaning": "Introspeksi, pencarian jiwa, dan mencari bimbingan dari dalam.",
-    "image": "/tarot/hermit.jpg"
+    "image": "/tarot/hermit.webp"
   },
   {
     "id": "wheel_of_fortune",
     "name": "Wheel of Fortune",
     "meaning": "Siklus kehidupan, nasib, titik balik, dan perubahan tak terduga.",
-    "image": "/tarot/wheel_of_fortune.jpg"
+    "image": "/tarot/wheel_of_fortune.webp"
   },
   {
     "id": "justice",
     "name": "Justice",
     "meaning": "Keadilan, kebenaran, hukum sebab-akibat, dan kejujuran.",
-    "image": "/tarot/justice.jpg"
+    "image": "/tarot/justice.webp"
   },
   {
     "id": "hanged_man",
     "name": "The Hanged Man",
     "meaning": "Penyerahan diri, perspektif baru, dan jeda yang bermakna.",
-    "image": "/tarot/hanged_man.jpg"
+    "image": "/tarot/hanged_man.webp"
   },
   {
     "id": "death",
     "name": "Death (Transisi)",
     "meaning": "Akhir dari sebuah fase, transformasi, dan pembersihan diri.",
-    "image": "/tarot/death.jpg"
+    "image": "/tarot/death.webp"
   },
   {
     "id": "temperance",
     "name": "Temperance",
     "meaning": "Keseimbangan, kesabaran, moderasi, dan harmoni hidup.",
-    "image": "/tarot/temperance.jpg"
+    "image": "/tarot/temperance.webp"
   },
   {
     "id": "devil",
     "name": "The Devil",
     "meaning": "Belenggu, ketergantungan, materialisme, dan bayangan diri.",
-    "image": "/tarot/devil.jpg"
+    "image": "/tarot/devil.webp"
   },
   {
     "id": "tower",
     "name": "The Tower",
     "meaning": "Kehancuran mendadak, wahyu, pembebasan dari ilusi.",
-    "image": "/tarot/tower.jpg"
+    "image": "/tarot/tower.webp"
   },
   {
     "id": "the_star",
     "name": "The Star",
     "meaning": "Harapan, inspirasi, ketenangan, dan kesembuhan spiritual.",
-    "image": "/tarot/the_star.jpg"
+    "image": "/tarot/the_star.webp"
   },
   {
     "id": "moon",
     "name": "The Moon",
     "meaning": "Ilusi, ketakutan, alam bawah sadar, dan intuisi mendalam.",
-    "image": "/tarot/moon.jpg"
+    "image": "/tarot/moon.webp"
   },
   {
     "id": "sun",
     "name": "The Sun",
     "meaning": "Kebahagiaan, kesuksesan, vitalitas, dan kepercayaan diri.",
-    "image": "/tarot/sun.jpg"
+    "image": "/tarot/sun.webp"
   },
   {
     "id": "judgement",
     "name": "Judgement",
     "meaning": "Refleksi diri, kebangkitan, panggilan jiwa, dan evaluasi hidup.",
-    "image": "/tarot/judgement.jpg"
+    "image": "/tarot/judgement.webp"
   },
   {
     "id": "world",
     "name": "The World",
     "meaning": "Penyelesaian, integrasi, pencapaian, dan siklus baru dimulai.",
-    "image": "/tarot/world.jpg"
+    "image": "/tarot/world.webp"
   }
 ]
