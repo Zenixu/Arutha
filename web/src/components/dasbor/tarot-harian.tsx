@@ -28,14 +28,19 @@ import { cn } from "@/lib/utils";
  *
  * Seperti kartu tunggal sebelumnya, bacaan ini hanya permainan singkat: ia
  * tidak menambah XP dan tidak menyentuh statistik.
+ *
+ * Gambarnya 22 kartu Major Arcana **Rider-Waite-Smith** (1909, gambar Pamela
+ * Colman Smith) dari Wikimedia Commons. Dek itu **domain publik** — terbit
+ * sebelum 1929, dan penciptanya wafat 1951 — jadi boleh dipakai bebas. Berkasnya
+ * di `web/public/tarot/`, dan diunduh ulang lewat `/tmp/ambil-tarot-rws.py`.
  */
 
 /**
  * Jumlah kartu yang tampak pada kipas. Semuanya punggung kartu yang sama.
  *
  * Sebelas, bukan lebih: dengan sebelas kartu pada bentangan 130° jarak antar
- * kartunya 13° sementara lebar sudut satu kartu ±19° — jadi tiap kartu masih
- * terlihat sekitar dua pertiga, dan kipasnya terbaca sebagai kipas. Sempat
+ * kartunya 13° sementara lebar sudut satu kartu ±17° — jadi tiap kartu masih
+ * terlihat sekitar tiga perempat, dan kipasnya terbaca sebagai kipas. Sempat
  * dipakai 13 kartu pada 120°, dan hasilnya terlalu rapat sampai kartu paling
  * ujung nyaris habis tertutup tetangganya.
  */
@@ -49,10 +54,21 @@ const JUMLAH_BUKA = 3;
 
 /**
  * Titik putar kipas, sebagai persentase tinggi kartu. Nilai ini menentukan
- * lengkungnya: makin besar, makin datar. Angka 209% dipilih supaya lebar
- * kipasnya pas dengan tinggi wadahnya pada perbandingan 2,2 : 1 (lihat kelas
- * `aspect-[2.2/1]` di bawah) — jadi lengkungnya sama di semua ukuran layar
- * tanpa perlu mengukur apa pun di JavaScript.
+ * lengkungnya: makin besar, makin datar.
+ *
+ * Ketiga angka di bawah ini saling terikat dan dipilih supaya kipasnya **pas
+ * persis** di dalam wadahnya pada setiap ukuran layar — semuanya memakai
+ * persen, jadi tidak ada yang perlu diukur lewat JavaScript:
+ *
+ *   kartu  13,3% × 45,3% dari wadah (2 : 1) → nisbah kartu 0,587,
+ *                                              sama dengan kartu tarot aslinya
+ *   titik putar 209% tinggi kartu           → jari-jari lengkungnya
+ *   bentangan   130°                        → lebar kipas 0,99 × lebar wadah
+ *                                              dan tinggi 0,50 × lebar wadah
+ *
+ * Nisbah kartunya sengaja disamakan dengan kartu asli (1 : 1,72), bukan dipotong
+ * ke 2 : 3 — kartu Rider-Waite punya pita judul di dasarnya, dan memotongnya
+ * berarti membuang nama kartunya sendiri.
  */
 const PUSAT_PUTAR = "50% 209%";
 
@@ -109,7 +125,7 @@ function KartuKipas({
         transition: kurangGerak ? "none" : "transform 420ms cubic-bezier(.3,.8,.4,1)",
       }}
       className={cn(
-        "group absolute top-0 left-1/2 h-[45%] w-[14%]",
+        "group absolute top-0 left-1/2 h-[45.3%] w-[13.3%]",
         terpilih || !bolehPilih ? "cursor-default" : "cursor-pointer",
       )}
     >
@@ -172,12 +188,44 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
   const [ketuk, setKetuk] = useState<number[]>([]);
   const [sedangKocok, setSedangKocok] = useState(false);
   const jamKocok = useRef<number | null>(null);
+  const kipas = useRef<HTMLDivElement>(null);
+  const sudahKocok = useRef(false);
 
   useEffect(() => {
     return () => {
       if (jamKocok.current !== null) window.clearTimeout(jamKocok.current);
     };
   }, []);
+
+  // Kartunya mengocok dirinya sendiri begitu kipasnya masuk layar — pengguna
+  // tidak perlu menekan apa pun untuk melihat kartunya teracak, persis seperti
+  // mengocok dek sebelum menebar. Pemicunya saat kipasnya TERLIHAT, bukan saat
+  // halaman dimuat: bagian ini duduk di bawah layar, jadi kocokan yang berjalan
+  // saat halaman dibuka tidak akan pernah terlihat. Tombol "Kocok kartu" tetap
+  // ada kalau pengguna ingin mengocoknya lagi.
+  useEffect(() => {
+    if (kurangGerak) return;
+    const el = kipas.current;
+    if (!el) return;
+
+    const pengamat = new IntersectionObserver(
+      (entri) => {
+        for (const e of entri) {
+          if (!e.isIntersecting || sudahKocok.current) continue;
+          sudahKocok.current = true;
+          kocok();
+          pengamat.disconnect();
+        }
+      },
+      { threshold: 0.4 },
+    );
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+    // `kocok` sengaja tidak masuk daftar ketergantungan: ia hanya menyetel
+    // keadaan dan menghidupkan pewaktu, jadi mengamati ulang setiap render
+    // tidak ada gunanya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kurangGerak]);
 
   const bacaan = data?.bacaan ?? [];
   const jumlahKetuk = ketuk.length;
@@ -251,14 +299,18 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
             {sedangKocok ? "Mengocok…" : "Kocok kartu"}
           </button>
           <span className="text-[10.5px] text-mist">
-            Kartunya sama saja — ini cuma buat ritualnya.
+            Kartunya sudah dikocok sendiri saat kipas ini muncul — tombol ini cuma buat mengocoknya
+            lagi.
           </span>
         </div>
       ) : null}
 
       {/* Kipas kartu. Lebarnya dijaga supaya lengkungnya sama di ponsel maupun
           desktop: semua ukuran di dalamnya memakai persen dari wadah ini. */}
-      <div className="relative mx-auto mt-5 aspect-[2.2/1] w-full max-w-[520px]">
+      {/* Di desktop kipasnya diberi lebih banyak ruang — kolom misi selebar
+          ±900 px, dan kipas 520 px terasa kecil di tengahnya. Di ponsel lebarnya
+          tetap mengikuti kolom, jadi tidak ada yang berubah di sana. */}
+      <div ref={kipas} className="relative mx-auto mt-5 aspect-[2/1] w-full max-w-[680px]">
         {Array.from({ length: JUMLAH_KIPAS }, (_, i) => {
           const sudut = (i - (JUMLAH_KIPAS - 1) / 2) * (BENTANG / (JUMLAH_KIPAS - 1));
           const posisi = ketuk.indexOf(i);

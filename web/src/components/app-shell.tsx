@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
-      <LogoArutha className="h-10" prioritas />
+      <LogoArutha className="h-9" prioritas />
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
         {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}
@@ -116,6 +116,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       {/* ── Bilah atas: satu bilah membulat berisi pil-pil, seperti referensi ── */}
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
+        {/* Semua isi bilah ini sengaja disetel **setinggi 40 px** (`h-10`):
+            pil merek, butir menu, lencana rentetan, dan tombol ikon. Sebelumnya
+            tingginya campur — pil merek 52 px, butir menu 32 px, tombol ikon
+            36 px — sehingga garis tengahnya tidak sejajar dan bilahnya terlihat
+            berantakan walau isinya benar. */}
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 sm:px-2.5">
           <button
             type="button"
@@ -124,13 +129,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-expanded={terbuka}
             aria-controls="laci-menu"
             data-tour="nav"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-arcana/50 hover:bg-white/5 hover:text-white lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           {/* Merek duduk di dalam pilnya sendiri, sama seperti butir menu lain. */}
-          <div className="min-w-0 shrink-0 rounded-full border border-line px-2 py-1.5 sm:px-3">
+          <div className="flex h-10 min-w-0 shrink-0 items-center rounded-full border border-line px-2.5 sm:px-3">
             {brand}
           </div>
 
@@ -148,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               labelnya berdesakan; merek (yang punya `min-w-0`) cukup jadi
               penyerapnya. */}
           <nav
-            className="hidden shrink-0 items-center gap-1 lg:ml-2 lg:flex xl:ml-4"
+            className="hidden shrink-0 items-center gap-1 lg:ml-1 lg:flex xl:ml-2"
             aria-label="Navigasi utama"
           >
             {nav.map((item) => {
@@ -159,8 +164,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-sm font-medium transition",
-                    active ? "bg-white/5 text-white" : "text-mist hover:bg-white/5 hover:text-white",
+                    "inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium transition",
+                    active ? "bg-white/10 text-white" : "text-mist hover:bg-white/5 hover:text-white",
                   )}
                 >
                   {item.label}
@@ -175,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/mail"
               aria-label={belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"}
               data-tour="kotak-surat"
-              className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
+              className="relative grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
             >
               <Mail className="h-4 w-4" />
               {belumDibaca > 0 ? (
@@ -191,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!sembunyikanPenanda ? (
               <span
                 title={`Rentetan hari: ${me.data.streak}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2 py-1 text-[11px] font-semibold text-streak sm:px-2.5 sm:py-1.5 sm:text-xs"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 text-xs font-semibold text-streak"
               >
                 <Flame className="h-3.5 w-3.5" />
                 {me.data.streak}
@@ -205,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/settings"
               aria-label="Pengaturan"
               title="Pengaturan"
-              className="grid h-9 w-9 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white sm:h-10 sm:w-10"
+              className="grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
             >
               <Settings className="h-4 w-4" />
             </Link>
