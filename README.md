@@ -610,6 +610,8 @@ ada di server — aplikasi tidak pernah memegangnya.
       **miring ke belakang** (`rotateY` 26°/tingkat + `perspective` 1500 px), susunannya **melingkar**
       sehingga tidak ada sisi kosong, dan tingginya diseragamkan supaya tepi cincinnya rata. Putarannya
       lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. `RelGeser` dihapus.
+      Penunjuk baru dikunci (`setPointerCapture`) setelah tarikannya lewat ambang 48 px — mengunci sejak
+      `pointerdown` membuat tombol **Kerjakan & kirim bukti** di dalam kartu tidak bisa diklik sama sekali.
       Terukur: kartu depan **340 × 219 px** (desktop) dan **251 × 219 px** di 390 px dengan tetangganya
       masih terlihat 105 px; tanpa geser horizontal pada **360/768/1440 px**.
 

@@ -57,7 +57,7 @@ export function CincinGeser({
 
   const wadah = useRef<HTMLDivElement>(null);
   const kartuRef = useRef<(HTMLDivElement | null)[]>([]);
-  const tarik = useRef<{ x: number } | null>(null);
+  const tarik = useRef<{ x: number; aktif: boolean } | null>(null);
 
   /** Lebar kartu mengikuti lebar wadah, dibatasi supaya tetap enak dibaca. */
   useEffect(() => {
@@ -103,14 +103,34 @@ export function CincinGeser({
 
   function mulaiTarik(e: React.PointerEvent) {
     if (jumlah < 2) return;
-    tarik.current = { x: e.clientX };
+    tarik.current = { x: e.clientX, aktif: false };
+  }
+
+  /**
+   * Penunjuk baru "dikunci" ke cincin setelah tarikannya benar-benar lewat
+   * ambang — bukan sejak jari menempel.
+   *
+   * Ini penting: `setPointerCapture` saat `pointerdown` membuat seluruh
+   * rangkaian penunjuk dialihkan ke wadah cincin, sehingga peramban mengirim
+   * peristiwa `click` ke wadah itu alih-alih ke tombol di dalam kartu —
+   * akibatnya tombol "Kerjakan & kirim bukti" tidak bisa ditekan sama sekali.
+   * Dengan mengunci belakangan, ketukan biasa berjalan apa adanya, dan klik
+   * hanya ditekan (dengan sengaja) ketika pengguna memang menggeser.
+   */
+  function gerakTarik(e: React.PointerEvent) {
+    const awal = tarik.current;
+    if (!awal || awal.aktif) return;
+    if (Math.abs(e.clientX - awal.x) < AMBANG) return;
+    awal.aktif = true;
     e.currentTarget.setPointerCapture(e.pointerId);
   }
 
   function akhiriTarik(e: React.PointerEvent) {
     const awal = tarik.current;
     tarik.current = null;
-    if (!awal) return;
+    // Bukan tarikan — biarkan peristiwanya berlanjut sebagai ketukan biasa
+    // supaya tombol di dalam kartu tetap bisa diklik.
+    if (!awal || !awal.aktif) return;
     const geser = e.clientX - awal.x;
     if (Math.abs(geser) < AMBANG) return;
     ke(geser < 0 ? 1 : -1);
@@ -129,6 +149,7 @@ export function CincinGeser({
         aria-label={label}
         tabIndex={bisaPutar ? 0 : -1}
         onPointerDown={mulaiTarik}
+        onPointerMove={gerakTarik}
         onPointerUp={akhiriTarik}
         onPointerCancel={() => (tarik.current = null)}
         onKeyDown={(e) => {
