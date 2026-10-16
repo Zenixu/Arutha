@@ -560,12 +560,32 @@ ada di server — aplikasi tidak pernah memegangnya.
       tiga kolom seperti Karakter: setelah diukur, ketujuhnya sudah rapi (satu panel berisi baris
       berpemisah garis rambut, bukan deretan kotak sejenis), jadi yang dibutuhkan memang hanya
       pembersihan warna.
+- [x] **Halaman Masuk & Daftar dirapikan lewat rancangan Stitch, dan berpindah di antara keduanya
+      memakai transisi di tempat**: rancangannya dibuat dengan **Stitch CLI** pada proyek Arutha
+      (layar *Arutha - Masuk* dan *Arutha - Buat Karakter Baru*). Yang diadopsi adalah
+      **strukturnya** — satu kartu **420 px**, lambang dan nama **sebaris di tengah** (dulu lambang
+      besar `h-14` bertumpuk di atas judul), judul + subjudul, kolom isian, tombol utama, pemisah
+      *"atau"*, tombol Google, satu catatan, **garis rambut** sebelum baris pindah halaman, dan
+      *"← Kembali ke beranda"* di bawah kartu. **Tipografinya tetap Poppins milik aplikasi** karena
+      Stitch memakai Geist beserta label huruf besar berfont mono yang tidak dipakai di halaman mana
+      pun; kalimat yang mengulang dihapus (catatan *"Setelah mendaftar…"* sudah ada di subjudul) dan
+      tombol Google berubah dari pil menjadi **persegi membulat**. **Perpindahannya tidak memuat
+      ulang halaman**: satu kartu yang sama, hanya isinya yang berganti dengan **animasi masuk
+      0,28 detik**, lalu alamatnya diperbarui lewat `history.pushState` — tautan `/login` dan
+      `/register` tetap benar, tombol kembali peramban tetap bekerja, dan **email serta kata sandi
+      yang sudah diketik tidak hilang**. Sekalian diperbaiki satu bug: tombol Google memakai lebar
+      tetap hasil pengukuran pertama dan tidak mau menyusut, sehingga kartu tidak bisa mengecil dan
+      halaman **bisa digeser mendatar 60 px di 360 px**; sekarang lebarnya mengikuti wadah
+      (dibatasi 200–400 px, batas Google) dan digambar ulang lewat `ResizeObserver`. **Terukur**:
+      kartu **420 px** di ≥768 px, **328 px** di 360 px, **358 px** di 390 px, luapan **0** baik saat
+      muat segar maupun setelah jendela dikecilkan dari 1280 ke 360 px, dan audit `getComputedStyle`
+      **0 temuan**.
 
 ### Halaman web
 | Path | Isi |
 |---|---|
 | `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, kisi lima dimensi bersudut membulat, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
-| `/login`, `/register` | Masuk & daftar akun (termasuk **Masuk dengan Google**, web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
+| `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** yang bisa digeser jari, roda, papan ketik, atau tombol panah, bukan deretan yang langsung penuh, tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |

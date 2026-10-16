@@ -90,6 +90,32 @@ export function GoogleButton({
     const el = wadah.current;
     if (!el) return;
 
+    // Lebar tombol Google harus disebut saat digambar, dan Google menolaknya di
+    // bawah 200 px. Karena itu lebarnya dihitung dari lebar wadah yang tersedia
+    // (dibatasi 200–400 px) dan digambar ulang setiap kali wadahnya berubah —
+    // tanpa itu, tombol yang digambar selebar layar lebar akan memaksa kartu
+    // tetap lebar setelah jendela dikecilkan, dan halaman jadi bisa digeser
+    // mendatar di ponsel.
+    let lebarTerakhir = 0;
+
+    function gambarTombol() {
+      if (dibatalkan || !el || !window.google?.accounts?.id) return;
+      const lebar = Math.max(200, Math.min(400, Math.round(el.clientWidth || 320)));
+      if (lebar === lebarTerakhir) return;
+      lebarTerakhir = lebar;
+      window.google.accounts.id.renderButton(el, {
+        type: "standard",
+        theme: "filled_black",
+        size: "large",
+        // Persegi membulat, bukan pil: seluruh antarmuka Arutha memakai sudut
+        // membulat, dan tombol pil akan jadi satu-satunya bentuk bulat di sini.
+        shape: "rectangular",
+        text: teks,
+        logo_alignment: "center",
+        width: lebar,
+      });
+    }
+
     muatSkripGoogle()
       .then(() => {
         if (dibatalkan || !window.google?.accounts?.id) return;
@@ -102,25 +128,20 @@ export function GoogleButton({
         });
 
         el.innerHTML = ""; // hindari tombol ganda saat React memasang ulang efek
-        const lebar = Math.min(400, Math.max(220, Math.round(el.clientWidth || 320)));
-        window.google.accounts.id.renderButton(el, {
-          type: "standard",
-          theme: "filled_black",
-          size: "large",
-          shape: "pill",
-          text: teks,
-          logo_alignment: "center",
-          width: lebar,
-        });
-
+        lebarTerakhir = 0;
+        gambarTombol();
         setKeadaan("siap");
       })
       .catch(() => {
         if (!dibatalkan) setKeadaan("gagal");
       });
 
+    const pengamat = new ResizeObserver(() => gambarTombol());
+    pengamat.observe(el);
+
     return () => {
       dibatalkan = true;
+      pengamat.disconnect();
     };
   }, [teks]);
 
@@ -131,7 +152,7 @@ export function GoogleButton({
     <div className="space-y-2">
       <div
         ref={wadah}
-        className="flex min-h-11 justify-center"
+        className="flex min-h-11 w-full min-w-0 justify-center overflow-hidden"
         aria-label="Lanjutkan dengan Google"
       />
       {keadaan === "memuat" ? (
