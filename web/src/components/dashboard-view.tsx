@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { AjakanBakat } from "@/components/dasbor/ajakan-bakat";
 import { PitaRingkasan } from "@/components/dasbor/pita-ringkasan";
 import { RelDasbor } from "@/components/dasbor/rel-dasbor";
+import { RentetanHari } from "@/components/dasbor/rentetan-hari";
 import { QuestBoard } from "@/components/quest-board";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { useMe } from "@/hooks/use-me";
@@ -101,7 +102,7 @@ export function DashboardView({
 
   return (
     <div>
-      <header className="anim-rise flex flex-col items-start gap-1.5 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-3 sm:pb-6">
+      <header className="anim-rise flex flex-col items-start gap-3 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-3 sm:pb-6">
         <div className="min-w-0">
           <h1 className="text-[21px] leading-tight font-medium tracking-[-.018em] text-white sm:text-2xl">
             {greeting()}, {namaTampil(me)}
@@ -110,10 +111,17 @@ export function DashboardView({
             Kerjakan satu misi kecil saja hari ini — itu sudah cukup.
           </p>
         </div>
-        <p className="text-[11px] leading-[1.75] text-mist sm:text-right">
-          <span className="block tracking-[.12em] uppercase">{hari}</span>
-          <span className="block">{tanggal}</span>
-        </p>
+        {/* Rentetan hari menempel pada hari & tanggal, dipisah garis rambut —
+            bukan lagi satu blok tersendiri di rel kanan (permintaan pemilik
+            produk). */}
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+          <RentetanHari />
+          <span aria-hidden className="h-8 w-px shrink-0 bg-line" />
+          <p className="text-[11px] leading-[1.75] text-mist sm:text-right">
+            <span className="block tracking-[.12em] uppercase">{hari}</span>
+            <span className="block">{tanggal}</span>
+          </p>
+        </div>
       </header>
 
       <PitaRingkasan quests={quests} history={awalHistory} />

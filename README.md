@@ -591,6 +591,17 @@ ada di server — aplikasi tidak pernah memegangnya.
       Lambangnya digambar sendiri sebagai vektor lalu dirasterkan ke WebP — **pembuat gambar AI tidak
       bisa dipakai**: kuota gratis keempat kunci Gemini untuk model gambar habis, OpenRouter menolak
       tanpa saldo, dan Pollinations yang gratis menyisipkan **tanda air**.
+- [x] **Rentetan hari pindah ke sebelah tanggal, dan kartu misi disusun ulang**: bagian *Rentetan hari*
+      dihapus dari rel kanan (isinya cuma satu angka dan satu tombol) dan pindah ke kepala dashboard —
+      pil api + jumlah hari + tombol **Klaim hari ini**, dipisah garis rambut dari hari & tanggal.
+      Kartu misi mengikuti kerangka kartu referensi: **nama dimensi di kiri** dan **hadiah XP di pojok
+      kanan atas**, lalu judul, keterangan tiga baris, jenis misi, dan **satu tombol aksi selebar kartu
+      yang menempel di dasar** (`mt-auto`) sehingga kartu dalam satu baris sama tinggi. **Tanpa gambar**,
+      sesuai permintaan. **Animasi saat misi dipilih**: kartu menandai dirinya (bingkai violet + membesar
+      3 %) selama 180 ms sebelum panel menutupinya, kartu yang sedang ditengok di rel membesar 1,5 %,
+      dan panelnya kini tumbuh (`scale` 0,97 → 1) di samping meluncur naik. Bentuk `rows` pada `QuestCard`
+      dihapus sebagai kode mati. Terukur: tanpa geser horizontal pada **360/768/1440 px**, kartu rel sama
+      tinggi (**219 px**), audit `getComputedStyle` **0 gradien / 0 filter**.
 
 ### Halaman web
 | Path | Isi |
@@ -598,7 +609,7 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/` | Beranda: bilah atas berbentuk pil, pembuka bertingkat + contoh aplikasi, **kisi lima dimensi berupa kartu bergambar WebP** (bintang · belah ketupat · kristal · buku terbuka · neraca · penggaris) yang tersusun **dua kolom di ponsel**, tiga kotak langkah bertingkat, panel ajakan akhir. Tiap bagian **muncul** halus saat masuk layar, angkanya **menghitung naik**, dan bilahnya **tumbuh** |
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → analisis AI → rasi bintang & arketipe. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
-| `/dashboard` | Ringkasan padat: satu panel level/XP/rentetan hari/statistik misi, misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** yang bisa digeser jari, roda, papan ketik, atau tombol panah, bukan deretan yang langsung penuh, tarot harian satu baris, dan panel lima dimensi. Form bukti muncul sebagai panel saat misi dikerjakan |
+| `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **rel geser** kartu yang bisa digeser jari, roda, papan ketik, atau tombol panah. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Lalu tarot harian satu baris dan panel lima dimensi |
 | `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
 | `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
 | `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah yang **garisnya tergambar** saat masuk layar) |

@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, QUEST_TYPES, type Quest } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DIMENSION_HEX } from "./dimension-radar";
 import { DIMENSION_TONE } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -19,21 +18,20 @@ const MAKS_GAMBAR = 5 * 1024 * 1024;
 /**
  * Kartu misi yang masih berjalan.
  *
- * Isinya sengaja dipangkas: judul, ringkasan dua baris, satu baris keterangan
- * (dimensi · jenis · kemajuan laporan), lalu satu tombol utama. Deskripsi
- * panjang, daftar lencana, dan formulir bukti tidak lagi menumpuk di dalam
- * kartu — formulirnya muncul di panel tersendiri saat pengguna benar-benar
- * mengerjakan misinya.
+ * Susunannya mengikuti kerangka kartu pada referensi yang dikirim pemilik
+ * produk — satu kartu berbingkai garis rambut, dengan penanda hadiah di pojok
+ * kanan atas, judul, keterangan, lalu satu tombol aksi yang menempel di dasar
+ * kartu. Yang TIDAK diambil dari referensi adalah gambarnya: pemilik produk
+ * secara tegas meminta kartu misi tetap **tanpa gambar**, isinya saja.
  *
- * Sebab formulirnya dulu selalu terpasang di dalam kartu, tinggi satu kartu
- * memaksa seluruh kartu lain di barisnya ikut memanjang dan menyisakan ruang
- * kosong besar. Misi yang sudah selesai/diklaim punya tampilannya sendiri
- * (lihat `QuestRow`).
+ * Tombol aksi diletakkan di dasar kartu (`mt-auto`) supaya seluruh kartu di
+ * rel sama tinggi meski panjang judul dan keterangannya berbeda — tanpa itu,
+ * kartu dengan keterangan pendek menyisakan rongga kosong di bawah tombolnya.
  *
- * Misi harian dan misi berkala memakai susunan yang sama persis; yang berbeda
- * hanya satu baris tipis kemajuan laporan pada misi berkala, sehingga tinggi
- * keduanya nyaris sama dan grid tetap seimbang. Tombolnya pun satu saja,
- * mengikuti keadaan misi: laporan harian lebih dulu, penyelesaian menyusul.
+ * Saat misi dipilih, kartunya lebih dulu menandai dirinya (bingkai violet dan
+ * sedikit membesar) sebelum panel bukti menutup layar — jadi terlihat jelas
+ * misi mana yang sedang dibuka. Seluruh animasinya hanya `transform` dan
+ * `opacity`, dan ikut mati saat pengguna memilih "kurangi gerak".
  */
 export function QuestCard({
   quest,
@@ -41,7 +39,6 @@ export function QuestCard({
   onReport,
   completing = false,
   tour,
-  variant = "card",
 }: {
   quest: Quest;
   /** Mengirim bukti penyelesaian. Panel bukti hanya menutup bila janji ini tidak gagal. */
@@ -51,12 +48,6 @@ export function QuestCard({
   completing?: boolean;
   /** Nama jangkar tutorial, bila kartu ini yang disorot saat perkenalan halaman. */
   tour?: string;
-  /**
-   * `card` — kartu penuh, dipakai halaman Misi yang menampilkannya berjajar.
-   * `row`  — satu baris ramping, dipakai dashboard supaya misi tidak menjadi
-   *          dinding kartu yang seragam (lihat aturan tata letak PRD §16.1).
-   */
-  variant?: "card" | "row";
 }) {
   // Panel catatan dipakai untuk dua hal: menyelesaikan misi dan mengirim
   // laporan harian. `mode` menentukan mana yang sedang terbuka.
@@ -185,86 +176,52 @@ export function QuestCard({
     </>
   );
 
+  const terpilih = mode !== null;
+
   return (
     <>
-      {variant === "row" ? (
-        /* Bentuk baris: dipakai dashboard. Di layar sempit ia menjadi tiga
-           kolom — batang dimensi, isi, hadiah — dengan aksi turun ke baris
-           kedua supaya tidak berdesakan. */
-        <li
-          data-tour={tour}
-          className="group grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 border-b border-line px-0.5 py-3.5 transition hover:bg-white/5 sm:flex sm:items-center sm:gap-3.5"
-        >
-          <span
-            aria-hidden
-            className="row-span-2 min-h-[26px] w-[3px] self-stretch rounded-[2px] opacity-65 transition group-hover:opacity-100 sm:row-auto sm:h-7 sm:min-h-0 sm:self-center"
-            style={{
-              backgroundColor: quest.dimension
-                ? DIMENSION_HEX[quest.dimension]
-                : "var(--color-line)",
-            }}
-          />
-
-          <div className="col-start-2 min-w-0 sm:flex-1">
-            <p className="text-[13.5px] leading-snug font-medium text-white">{quest.title}</p>
-            <p className="mt-0.5 truncate text-[11px] text-mist">
-              <em
-                className={cn(
-                  "font-semibold tracking-[.06em] not-italic",
-                  quest.dimension ? DIMENSION_TONE[quest.dimension].text : "text-mist",
-                )}
-              >
-                {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "UMUM"}
-              </em>
-              {" · "}
-              {jenis}
-              {punyaLaporan ? ` · laporan ${quest.jumlah_laporan}/${quest.min_laporan} hari` : ""}
-              {quest.lapor_hari_ini ? <span className="text-karma"> · terkirim hari ini</span> : null}
-              {quest.description ? ` · ${quest.description}` : ""}
-            </p>
-          </div>
-
-          <span className="col-start-3 shrink-0 text-[11.5px] text-mist sm:min-w-[58px] sm:text-right">
-            <b className="font-medium text-white">+{quest.xp_reward}</b> XP
-          </span>
-
-          <div className="col-start-2 col-end-4 row-start-2 flex items-center gap-3 justify-self-end sm:col-auto sm:row-auto sm:justify-self-auto">
-            {aksi}
-          </div>
-        </li>
-      ) : (
-      <article className="panel-soft anim-rise flex flex-col p-4" data-tour={tour}>
-        {/* XP diletakkan menempel pada judul, bukan didorong ke ujung kanan
-            kartu: dengan begitu tidak ada jarak kosong lebar antara judul
-            pendek dan lencana XP-nya. */}
-        <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-snug font-semibold text-white">
-          <span className="min-w-0">{quest.title}</span>
-          <span className="shrink-0 rounded-md bg-arcana/10 px-1.5 py-0.5 text-[11px] font-bold text-arcana">
-            +{quest.xp_reward} XP
-          </span>
-        </h3>
-
-        {quest.description ? (
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-mist">
-            {quest.description}
-          </p>
-        ) : null}
-
-        {/* Satu baris keterangan saja: dimensi · jenis · kemajuan laporan.
-            Kemajuan laporan misi berkala ikut di sini — bukan panel tersendiri —
-            supaya kartunya tidak menjadi jauh lebih tinggi daripada misi harian. */}
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-mist">
+      <article
+        data-tour={tour}
+        data-terpilih={terpilih ? "ya" : undefined}
+        className={cn(
+          "anim-rise flex flex-col rounded-2xl border bg-surface/84 p-4",
+          "transition duration-150 ease-out",
+          // Keadaan terpilih sengaja hanya bingkai + sedikit membesar: cukup
+          // terlihat selama 180 ms sebelum lapisan gelap panel menutupinya.
+          terpilih
+            ? "scale-[1.03] border-arcana/70 bg-surface"
+            : "border-line/45 hover:border-line/80",
+        )}
+      >
+        {/* Baris kepala: dimensi di kiri, hadiah XP di pojok kanan — mengikuti
+            penanda di pojok kartu referensi, dan menggantikan baris keterangan
+            yang dulu mengulang nama dimensinya di bawah. */}
+        <div className="flex items-start justify-between gap-3">
           <span
             className={cn(
-              "font-semibold",
+              "pt-0.5 text-[10px] font-semibold tracking-[.14em] uppercase",
               quest.dimension ? DIMENSION_TONE[quest.dimension].text : "text-mist",
             )}
           >
             {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "Umum"}
           </span>
-          <span aria-hidden>·</span>
-          <span>{jenis}</span>
+          <span className="shrink-0 rounded-md bg-arcana/10 px-2 py-0.5 text-[11px] font-bold text-arcana tabular-nums">
+            +{quest.xp_reward} XP
+          </span>
+        </div>
 
+        <h3 className="mt-2.5 text-sm leading-snug font-semibold text-white">{quest.title}</h3>
+
+        {quest.description ? (
+          <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-mist">
+            {quest.description}
+          </p>
+        ) : null}
+
+        {/* Satu baris keterangan saja: jenis misi, lalu kemajuan laporan untuk
+            misi berkala. Nama dimensinya sudah pindah ke baris kepala. */}
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-mist">
+          <span>{jenis}</span>
           {punyaLaporan ? (
             <>
               <span aria-hidden>·</span>
@@ -274,7 +231,7 @@ export function QuestCard({
               {quest.lapor_hari_ini ? (
                 <span className="inline-flex items-center gap-1 font-medium text-karma">
                   <Check className="h-3.5 w-3.5" />
-                  laporan hari ini terkirim
+                  hari ini terkirim
                 </span>
               ) : null}
             </>
@@ -289,15 +246,10 @@ export function QuestCard({
           />
         ) : null}
 
-        {/* Satu aksi utama sesuai keadaan misi. Untuk misi berkala, laporan
-            harian adalah langkah pertama — jadi tombol laporannya yang menjadi
-            aksi utama, dan penyelesaian misi menyusul setelah laporannya cukup
-            (aturannya ditegakkan server: penyelesaian dijawab 422 bila belum).
-            Kemajuannya sudah terbaca di baris keterangan (mis. "Laporan 0/3
-            hari"), jadi tidak perlu kalimat penjelas tambahan di sini. */}
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">{aksi}</div>
+        {/* Aksi menempel di dasar kartu supaya semua kartu sama tinggi, dan
+            tombolnya selebar kartu. */}
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 [&>*]:flex-1">{aksi}</div>
       </article>
-      )}
 
       {/* Panel bukti — muncul hanya untuk misi yang sedang dikerjakan.
           Sengaja tanpa pustaka animasi: panelnya cukup memudar naik sekali saat
@@ -331,7 +283,7 @@ export function QuestCard({
             </div>
 
             {/* Instruksi lengkap misi ditampilkan di sini — di kartunya cukup
-                ringkasan dua baris, jadi tidak ada teks yang terpotong tanpa
+                ringkasan tiga baris, jadi tidak ada teks yang terpotong tanpa
                 bisa dibaca. */}
             <p className="mt-3 text-xs leading-relaxed text-mist">{quest.description}</p>
 
@@ -416,26 +368,26 @@ export function QuestCard({
               >
                 {galat}
               </p>
-              ) : null}
+            ) : null}
 
-              <p className="mt-3 text-[11px] leading-relaxed text-mist">
-                {mode === "report"
-                  ? "Laporan dinilai dengan aturan yang sama seperti bukti misi — dan hanya satu laporan per hari."
-                  : "Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai dengan misinya."}
-              </p>
+            <p className="mt-3 text-[11px] leading-relaxed text-mist">
+              {mode === "report"
+                ? "Laporan dinilai dengan aturan yang sama seperti bukti misi — dan hanya satu laporan per hari."
+                : "Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai dengan misinya."}
+            </p>
 
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
-                  Batal
-                </Button>
-                <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
-                  <Send className="h-4 w-4" />
-                  {mode === "report" ? "Kirim laporan hari ini" : "Selesaikan misi"}
-                </Button>
-              </div>
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
+                Batal
+              </Button>
+              <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
+                <Send className="h-4 w-4" />
+                {mode === "report" ? "Kirim laporan hari ini" : "Selesaikan misi"}
+              </Button>
             </div>
           </div>
-        ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

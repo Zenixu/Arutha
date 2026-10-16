@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hooks/use-quests";
 import type { Quest, QuestType } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { QuestCard } from "./quest-card";
 import { QuestRow } from "./quest-row";
 import { Memuat } from "./ui/memuat";
@@ -35,13 +34,14 @@ export function QuestBoard({
   filter?: QuestType | "all";
   /**
    * `grid` — misi aktif tampil sebagai kartu berjajar (halaman Misi).
-   * `rows` — misi aktif tampil sebagai baris ramping (dashboard), mengikuti
-   *          aturan tata letak PRD §16.1: dashboard tidak boleh seragam grid.
-   * `rail` — misi aktif tampil sebagai kartu di rel geser mendatar. Bukan grid
-   *          seragam, jadi tetap patuh pada PRD §16.1, dan pengguna melihat
-   *          misinya satu per satu alih-alih seluruhnya sekaligus.
+   * `rail` — misi aktif tampil sebagai kartu di rel geser mendatar (dashboard).
+   *          Bukan grid seragam, jadi tetap patuh pada PRD §16.1, dan pengguna
+   *          melihat misinya satu per satu alih-alih seluruhnya sekaligus.
+   *
+   * Bentuk `rows` sudah dihapus bersama bentuk baris pada `QuestCard`: tidak
+   * ada halaman yang memakainya lagi setelah dashboard pindah ke rel.
    */
-  layout?: "grid" | "rows" | "rail";
+  layout?: "grid" | "rail";
 }) {
   const { data } = useQuests(initial);
   const complete = useCompleteQuest();
@@ -87,23 +87,20 @@ export function QuestBoard({
   // Judul kelompok hanya perlu muncul kalau isinya memang lebih dari satu macam.
   const judul = (teks: string) =>
     jumlahKelompok > 1 ? (
-      <h3
-        className={cn(
-          "text-[11px] font-semibold tracking-wider text-mist uppercase",
-          layout === "rows" && "border-b border-line pb-2",
-        )}
-      >
-        {teks}
-      </h3>
+      <h3 className="text-[11px] font-semibold tracking-wider text-mist uppercase">{teks}</h3>
     ) : null;
 
   // Satu kartu misi aktif. Yang berbeda antara kedua tata letak hanya bentuk
   // kartunya dan pembungkusnya — bukan isi maupun aksinya.
+  //
+  // Kisi di halaman Misi sengaja TANPA `items-start`: kartu dalam satu baris
+  // dibuat sama tinggi supaya tombolnya sejajar di dasar kartu. Tombolnya
+  // sendiri menempel ke dasar kartu (`mt-auto`), jadi rongga yang tersisa tidak
+  // terbaca sebagai kekosongan.
   const kartuAktif = (quest: Quest, index: number) => (
     <QuestCard
       key={quest.id}
       quest={quest}
-      variant={layout === "rows" ? "row" : "card"}
       tour={index === 0 ? "misi-daftar" : undefined}
       onComplete={(id, proof, proofImageUrl) =>
         complete.mutateAsync({ id, proof, proofImageUrl })
@@ -118,12 +115,10 @@ export function QuestBoard({
       {aktif.length > 0 ? (
         <section className="space-y-3">
           {judul("Perlu dikerjakan")}
-          {layout === "rows" ? (
-            <ul>{aktif.map(kartuAktif)}</ul>
-          ) : layout === "rail" ? (
+          {layout === "rail" ? (
             <RelGeser label="Misi yang perlu dikerjakan">{aktif.map(kartuAktif)}</RelGeser>
           ) : (
-            <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {aktif.map(kartuAktif)}
             </div>
           )}

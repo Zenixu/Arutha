@@ -80,7 +80,9 @@ export function RelGeser({
         // deretan kartunya terlihat rapi — penanda geserannya tetap ada di
         // titik-titik dan tombol panah di bawah.
         className={cn(
-          "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1",
+          // `py-1` memberi ruang untuk kartu yang membesar sedikit saat menjadi
+          // kartu yang sedang ditengok — tanpa itu, sisi atasnya terpotong.
+          "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain py-1",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-arcana/60",
         )}
@@ -88,7 +90,14 @@ export function RelGeser({
         {isi.map((anak, index) => (
           <li
             key={index}
-            className="flex w-[min(76vw,320px)] shrink-0 snap-start [&>*]:w-full [&>*]:flex-1"
+            // Kartu yang sedang ditengok sedikit membesar — penanda "misi ini
+            // yang sedang kamu lihat". Hanya `transform`, jadi tidak menggeser
+            // kartu lain dan tidak memicu tata letak ulang saat digeser.
+            className={cn(
+              "flex w-[min(76vw,320px)] shrink-0 snap-start transition-transform duration-200 ease-out",
+              "[&>*]:w-full [&>*]:flex-1",
+              index === posisi ? "scale-[1.015]" : "scale-100",
+            )}
           >
             {anak}
           </li>

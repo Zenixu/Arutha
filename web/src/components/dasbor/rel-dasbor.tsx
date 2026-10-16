@@ -1,10 +1,6 @@
 "use client";
 
-import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useMe } from "@/hooks/use-me";
-import { useClaimStreak } from "@/hooks/use-quests";
-import { ApiError } from "@/lib/api-client";
 import {
   DIMENSIONS,
   DIMENSION_LABEL,
@@ -16,11 +12,12 @@ import {
 import { cn } from "@/lib/utils";
 import { DIMENSION_HEX } from "../dimension-radar";
 import { TarotCard } from "../tarot-card";
-import { Button } from "../ui/button";
-import { Term } from "../ui/term";
 
 /**
- * Rel kanan dashboard: kartu tarot harian, lima dimensi, lalu rentetan hari.
+ * Rel kanan dashboard: kartu tarot harian, lalu lima dimensi.
+ *
+ * Rentetan hari TIDAK lagi di sini — ia sudah pindah ke kepala dashboard,
+ * menempel pada hari & tanggal, karena isinya hanya satu angka dan satu tombol.
  *
  * Isinya sengaja hanya yang benar-benar dimiliki aplikasi. Pratinjau desain
  * memuat blok "pencapaian terakhir", tetapi aplikasi ini tidak menyimpan
@@ -68,15 +65,7 @@ export function RelDasbor({
   history?: StatHistoryEntry[];
   tarot?: TarotHariIni | null;
 }) {
-  const me = useMe();
-  const claim = useClaimStreak();
-
   const selisih = useMemo(() => selisihSepekan(history), [history]);
-
-  // "Sudah diklaim hari ini" datang dari server, jadi tetap benar setelah
-  // halaman dimuat ulang.
-  const errorStatus = (claim.error as ApiError | null)?.status;
-  const sudahKlaim = me.data.streak_claimed_today || claim.isSuccess || errorStatus === 409;
 
   const tertinggi = DIMENSIONS.reduce((a, b) => (stats[b] > stats[a] ? b : a), DIMENSIONS[0]);
   const terendah = DIMENSIONS.reduce((a, b) => (stats[b] < stats[a] ? b : a), DIMENSIONS[0]);
@@ -138,30 +127,6 @@ export function RelDasbor({
           Angka di kanan adalah nilainya sekarang, angka kecil di tengah adalah
           pertambahannya sepekan ini.
         </p>
-      </section>
-
-      <section className="anim-rise" data-tour="streak">
-        <h2 className={JUDUL}>Rentetan hari</h2>
-        <div className="flex items-center gap-3 py-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-streak/15 text-streak">
-            <Flame className="h-4 w-4" />
-          </span>
-          <p className="min-w-0 flex-1 text-sm leading-tight font-bold text-white">
-            {me.data.streak}{" "}
-            <Term name="streak">
-              <span className="text-xs font-medium text-mist">hari berturut-turut</span>
-            </Term>
-          </p>
-          <Button
-            size="sm"
-            variant={sudahKlaim ? "outline" : "primary"}
-            disabled={sudahKlaim}
-            loading={claim.isPending}
-            onClick={() => claim.mutate()}
-          >
-            {sudahKlaim ? "Sudah" : "Klaim"}
-          </Button>
-        </div>
       </section>
     </aside>
   );
