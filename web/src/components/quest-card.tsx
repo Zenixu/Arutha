@@ -2,6 +2,7 @@
 
 import { Check, ClipboardCheck, ImagePlus, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, QUEST_TYPES, type Quest } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -255,139 +256,149 @@ export function QuestCard({
           Sengaja tanpa pustaka animasi: panelnya cukup memudar naik sekali saat
           dibuka, dan begitu ditutup langsung dilepas dari halaman. Kalau
           pelepasan menunggu animasi selesai, panel bisa tertinggal menutupi
-          seluruh layar ketika peramban menahan gambar (mis. tab di belakang). */}
-      {mode !== null ? (
-        <div
-          className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-void/80 sm:items-center sm:p-6"
-          onClick={tutup}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
-            onClick={(event) => event.stopPropagation()}
-            className="anim-sheet max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-line bg-surface p-4 sm:rounded-2xl sm:p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
-                </p>
-                <h3 className="mt-1 text-sm font-semibold text-white">{quest.title}</h3>
-              </div>
-              <Button size="sm" variant="ghost" aria-label="Tutup panel bukti" onClick={tutup}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+          seluruh layar ketika peramban menahan gambar (mis. tab di belakang).
 
-            {/* Instruksi lengkap misi ditampilkan di sini — di kartunya cukup
-                ringkasan tiga baris, jadi tidak ada teks yang terpotong tanpa
-                bisa dibaca. */}
-            <p className="mt-3 text-xs leading-relaxed text-mist">{quest.description}</p>
-
-            <div className="mt-4 space-y-1.5">
-              <label
-                htmlFor={`bukti-${quest.id}`}
-                className="block text-xs font-semibold text-white"
+          Panelnya dipasang di `document.body` lewat portal, bukan di dalam
+          kartu. Kartu misi kini duduk di dalam cincin yang memakai
+          `transform` (rotateY/translateZ) — dan transformasi apa pun membuat
+          elemen itu jadi acuan bagi keturunan `position: fixed`. Tanpa portal,
+          panelnya tidak lagi menempel di layar: diukur di 390 px ia hanya
+          selebar 258 px dengan 217 px bagian atasnya berada di luar layar. */}
+      {mode !== null && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-void/80 sm:items-center sm:p-6"
+              onClick={tutup}
+              role="presentation"
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
+                onClick={(event) => event.stopPropagation()}
+                className="anim-sheet max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-line bg-surface p-4 sm:rounded-2xl sm:p-5"
               >
-                {mode === "report" ? "Catatan laporan hari ini" : "Catatan bukti"}{" "}
-                <span className="text-arcana">(wajib)</span>
-              </label>
-              <textarea
-                id={`bukti-${quest.id}`}
-                value={bukti}
-                onChange={(e) => {
-                  setBukti(e.target.value);
-                  setGalat(null);
-                }}
-                rows={4}
-                maxLength={1000}
-                autoFocus
-                placeholder={
-                  mode === "report"
-                    ? "Mis. hari ini latihan kekuatan 25 menit: push up 3 set dan plank 1 menit."
-                    : "Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
-                }
-                className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
-              />
-              <p className="text-[11px] text-mist">
-                {cukup
-                  ? "Tulis apa yang benar-benar kamu kerjakan, bukan sekadar menyalin judul misinya."
-                  : `Ceritakan pengerjaanmu minimal ${MIN_BUKTI} huruf (${bukti.trim().length}/${MIN_BUKTI}).`}
-              </p>
-            </div>
-
-            <div className="mt-3 space-y-1.5">
-              <span className="block text-xs font-semibold text-white">
-                Gambar bukti <span className="font-normal text-mist">(opsional)</span>
-              </span>
-
-              {pratinjau ? (
-                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface2/40 p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={pratinjau}
-                    alt="Pratinjau gambar bukti"
-                    className="h-14 w-14 rounded-md object-cover"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-xs text-mist">{gambar?.name}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label="Hapus gambar"
-                    onClick={() => setGambar(null)}
-                  >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
+                    </p>
+                    <h3 className="mt-1 text-sm font-semibold text-white">{quest.title}</h3>
+                  </div>
+                  <Button size="sm" variant="ghost" aria-label="Tutup panel bukti" onClick={tutup}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
-              ) : (
-                <label
-                  htmlFor={`gambar-${quest.id}`}
-                  className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface2/30 px-3 py-2.5 text-xs text-mist transition hover:border-arcana/50 hover:text-white"
-                >
-                  <ImagePlus className="h-4 w-4" />
-                  Tambahkan gambar (JPG, PNG, atau WebP — maks 5 MB)
-                </label>
-              )}
 
-              <input
-                id={`gambar-${quest.id}`}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => pilihGambar(e.target.files?.[0] ?? null)}
-              />
-            </div>
+                {/* Instruksi lengkap misi ditampilkan di sini — di kartunya cukup
+                    ringkasan tiga baris, jadi tidak ada teks yang terpotong tanpa
+                    bisa dibaca. */}
+                <p className="mt-3 text-xs leading-relaxed text-mist">{quest.description}</p>
 
-            {galat ? (
-              <p
-                role="alert"
-                className="mt-3 rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-xs leading-relaxed text-rose-200"
-              >
-                {galat}
-              </p>
-            ) : null}
+                <div className="mt-4 space-y-1.5">
+                  <label
+                    htmlFor={`bukti-${quest.id}`}
+                    className="block text-xs font-semibold text-white"
+                  >
+                    {mode === "report" ? "Catatan laporan hari ini" : "Catatan bukti"}{" "}
+                    <span className="text-arcana">(wajib)</span>
+                  </label>
+                  <textarea
+                    id={`bukti-${quest.id}`}
+                    value={bukti}
+                    onChange={(e) => {
+                      setBukti(e.target.value);
+                      setGalat(null);
+                    }}
+                    rows={4}
+                    maxLength={1000}
+                    autoFocus
+                    placeholder={
+                      mode === "report"
+                        ? "Mis. hari ini latihan kekuatan 25 menit: push up 3 set dan plank 1 menit."
+                        : "Mis. sudah jalan cepat 20 menit pagi ini, badan terasa lebih segar."
+                    }
+                    className="w-full resize-none rounded-lg border border-line bg-surface2/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
+                  />
+                  <p className="text-[11px] text-mist">
+                    {cukup
+                      ? "Tulis apa yang benar-benar kamu kerjakan, bukan sekadar menyalin judul misinya."
+                      : `Ceritakan pengerjaanmu minimal ${MIN_BUKTI} huruf (${bukti.trim().length}/${MIN_BUKTI}).`}
+                  </p>
+                </div>
 
-            <p className="mt-3 text-[11px] leading-relaxed text-mist">
-              {mode === "report"
-                ? "Laporan dinilai dengan aturan yang sama seperti bukti misi — dan hanya satu laporan per hari."
-                : "Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai dengan misinya."}
-            </p>
+                <div className="mt-3 space-y-1.5">
+                  <span className="block text-xs font-semibold text-white">
+                    Gambar bukti <span className="font-normal text-mist">(opsional)</span>
+                  </span>
 
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-              <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
-                Batal
-              </Button>
-              <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
-                <Send className="h-4 w-4" />
-                {mode === "report" ? "Kirim laporan hari ini" : "Selesaikan misi"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                  {pratinjau ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface2/40 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={pratinjau}
+                        alt="Pratinjau gambar bukti"
+                        className="h-14 w-14 rounded-md object-cover"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-xs text-mist">{gambar?.name}</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label="Hapus gambar"
+                        onClick={() => setGambar(null)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor={`gambar-${quest.id}`}
+                      className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface2/30 px-3 py-2.5 text-xs text-mist transition hover:border-arcana/50 hover:text-white"
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      Tambahkan gambar (JPG, PNG, atau WebP — maks 5 MB)
+                    </label>
+                  )}
+
+                  <input
+                    id={`gambar-${quest.id}`}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => pilihGambar(e.target.files?.[0] ?? null)}
+                  />
+                </div>
+
+                {galat ? (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-xs leading-relaxed text-rose-200"
+                  >
+                    {galat}
+                  </p>
+                ) : null}
+
+                <p className="mt-3 text-[11px] leading-relaxed text-mist">
+                  {mode === "report"
+                    ? "Laporan dinilai dengan aturan yang sama seperti bukti misi — dan hanya satu laporan per hari."
+                    : "Misi hanya bisa ditandai selesai setelah catatan buktinya diisi dan dinilai sesuai dengan misinya."}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={tutup} disabled={mengirim}>
+                    Batal
+                  </Button>
+                  <Button size="sm" loading={mengirim} disabled={!cukup} onClick={kirim}>
+                    <Send className="h-4 w-4" />
+                    {mode === "report" ? "Kirim laporan hari ini" : "Selesaikan misi"}
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

@@ -612,6 +612,9 @@ ada di server — aplikasi tidak pernah memegangnya.
       lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. `RelGeser` dihapus.
       Penunjuk baru dikunci (`setPointerCapture`) setelah tarikannya lewat ambang 48 px — mengunci sejak
       `pointerdown` membuat tombol **Kerjakan & kirim bukti** di dalam kartu tidak bisa diklik sama sekali.
+      Panel buktinya juga dipasang ke `document.body` lewat `createPortal` — `position: fixed` di dalam
+      cincin yang bertransformasi membuat panelnya tidak menempel di layar (terukur hanya 258 px lebar
+      dengan 217 px di luar layar), sehingga tombolnya tidak terjangkau.
       Terukur: kartu depan **340 × 219 px** (desktop) dan **251 × 219 px** di 390 px dengan tetangganya
       masih terlihat 105 px; tanpa geser horizontal pada **360/768/1440 px**.
 
