@@ -40,6 +40,13 @@ cp .env.example .env
 docker compose up --build      # atau: make up
 curl http://localhost:8080/healthz
 ```
+
+> **Supabase: pakai port 6543, bukan 5432.** Pooler Supabase punya dua pintu —
+> `:5432` mode sesi, `:6543` mode transaksi. Bila `:5432` menolak sambungan
+> (`server closed the connection unexpectedly`, lalu backend diam beberapa saat
+> sebelum gagal `ping database`), ganti port di `DATABASE_URL` ke **`:6543`**.
+> Mode transaksi lebih longgar batas koneksinya; seluruh alur sudah diuji di
+> sana (login berparameter, misi harian, unggah bukti).
 > Port bentrok (mis. 5432 dipakai PostgreSQL lain)? Override:
 > `DB_PORT=5433 API_PORT=8099 docker compose up --build`
 
