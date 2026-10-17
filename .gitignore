@@ -35,6 +35,8 @@ web/android/app/src/main/assets/capacitor.config.json
 .DS_Store
 *.log
 
-# halaman pratinjau lokal (alat kerja saat mengembangkan tampilan, bukan
-# bagian dari aplikasi — sengaja tidak dirapikan agar tidak ikut terkirim)
+# Halaman pratinjau lokal: alat kerja untuk membuka tampilan halaman tanpa
+# perlu login, supaya perubahan tampilan bisa diperiksa lebih dulu. Bukan
+# bagian dari aplikasi — di-ignore supaya tidak ikut terkirim ke repo/APK.
+# SENGAJA DISIMPAN (keputusan pemilik produk, 16 Okt 2026): jangan dihapus.
 web/src/app/pratinjau-*/

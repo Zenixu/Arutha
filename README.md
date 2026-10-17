@@ -19,12 +19,20 @@ Dibangun untuk **Traspac Competition 2027** (bidang **Web/Mobile Apps**).
 arutha/
 ├── backend/     # API Go (cmd, internal, migrations, queries, seed)
 ├── web/         # Aplikasi web Next.js (App Router, src/)
+│   ├── src/app/pratinjau-*/  # halaman pratinjau lokal (tanpa login) — SENGAJA
+│   │                         # disimpan, di-ignore git, tidak ikut terkirim
 │   ├── scripts/ # build-native.mjs (ekspor statis untuk Android)
 │   └── android/ # proyek native Capacitor
 ├── docs/        # PRD & data referensi
+├── uploads/     # gambar bukti misi (unggahan pengguna, di-ignore git)
 ├── docker-compose.yml
 └── Makefile
 ```
+
+Artefak build (`web/.next`, `web/out`, `web/android/app/build`, `backend/bin`)
+**tidak** disimpan di repo — semuanya dibuat ulang oleh perintah build, dan bisa
+dibuang kapan saja dengan `make bersih` (hentikan `pnpm dev` dulu). Ukuran proyek
+tanpa `node_modules` sekitar **32 MB** setelah bersih.
 
 ## Menjalankan (lokal)
 ```bash

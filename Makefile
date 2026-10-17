@@ -1,4 +1,4 @@
-.PHONY: help up down logs ps backend-run backend-build sqlc migrate lint test fmt
+.PHONY: help up down logs ps backend-run backend-build sqlc migrate lint test fmt bersih
 
 help: ## Tampilkan daftar perintah
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -35,3 +35,12 @@ lint: ## Cek format & vet
 
 test: ## Jalankan test backend
 	cd backend && go test ./...
+
+bersih: ## Buang artefak build (hentikan `npm run dev` dulu!)
+	@echo "Menghapus artefak build — semuanya dibuat ulang otomatis oleh perintah build."
+	rm -rf web/.next web/out web/tsconfig.tsbuildinfo
+	rm -rf web/android/app/build web/android/.gradle web/android/build
+	rm -rf web/android/app/src/main/assets/public
+	rm -rf backend/bin
+	@echo "Selesai. Sisa ukuran proyek (tanpa node_modules):"
+	@du -sh --exclude=node_modules . | cut -f1
