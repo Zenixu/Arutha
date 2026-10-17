@@ -6,8 +6,8 @@ import { alamatGambar } from "@/lib/gambar";
 import { NATIVE } from "@/lib/platform";
 import { DIMENSION_LABEL, type Quest } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
-import { DIMENSION_HEX } from "./dimension-radar";
-import { Button } from "./ui/button";
+import { DIMENSION_HEX } from "../profile/dimension-radar";
+import { Button } from "../ui/button";
 
 /** Keterangan singkat status misi yang sudah tidak dikerjakan. */
 const KETERANGAN: Record<string, string> = {

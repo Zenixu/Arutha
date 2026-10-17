@@ -4,9 +4,9 @@ import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type StatHistoryEntry } from "@/lib/types";
 import { DIMENSION_HEX, DimensionRadar } from "./dimension-radar";
 import { StatTrendChart } from "./stat-trend-chart";
-import { AngkaNaik } from "./ui/angka-naik";
-import { BilahNaik } from "./ui/bilah-naik";
-import { Memuat } from "./ui/memuat";
+import { AngkaNaik } from "../ui/angka-naik";
+import { BilahNaik } from "../ui/bilah-naik";
+import { Memuat } from "../ui/memuat";
 
 /**
  * Kartu lima dimensi.

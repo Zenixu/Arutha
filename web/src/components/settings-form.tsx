@@ -9,7 +9,7 @@ import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
-import { AdminBroadcast } from "./admin-broadcast";
+import { AdminBroadcast } from "@/components/admin/admin-broadcast";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";

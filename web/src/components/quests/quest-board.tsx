@@ -5,8 +5,8 @@ import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hoo
 import type { Quest, QuestType } from "@/lib/types";
 import { QuestCard } from "./quest-card";
 import { QuestRow } from "./quest-row";
-import { Memuat } from "./ui/memuat";
-import { CincinGeser } from "./ui/cincin-geser";
+import { Memuat } from "../ui/memuat";
+import { CincinGeser } from "../ui/cincin-geser";
 
 /**
  * Daftar misi, dipisah menurut apa yang perlu dilakukan pengguna:

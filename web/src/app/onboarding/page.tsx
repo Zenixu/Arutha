@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NativeGate } from "@/components/native-gate";
-import { OnboardingNative } from "@/components/onboarding-native";
-import { OnboardingFlow } from "@/components/onboarding-flow";
+import { OnboardingNative } from "@/components/onboarding/onboarding-native";
+import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 

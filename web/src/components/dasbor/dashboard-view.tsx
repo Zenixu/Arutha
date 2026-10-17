@@ -9,7 +9,7 @@ import { PitaRingkasan } from "@/components/dasbor/pita-ringkasan";
 import { RelDasbor } from "@/components/dasbor/rel-dasbor";
 import { TarotHarian } from "@/components/dasbor/tarot-harian";
 import { RentetanHari } from "@/components/dasbor/rentetan-hari";
-import { QuestBoard } from "@/components/quest-board";
+import { QuestBoard } from "@/components/quests/quest-board";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";

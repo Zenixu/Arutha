@@ -7,10 +7,10 @@ import { api } from "@/lib/api-client";
 import type { AdminDashboard } from "@/lib/types";
 import { cn, formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "./admin-broadcast";
-import { KelolaMisi } from "./admin/kelola-misi";
-import { KelolaPengguna } from "./admin/kelola-pengguna";
-import { RingkasanAdmin } from "./admin/ringkasan-admin";
-import { RiwayatAdmin } from "./admin/riwayat-admin";
+import { KelolaMisi } from "./kelola-misi";
+import { KelolaPengguna } from "./kelola-pengguna";
+import { RingkasanAdmin } from "./ringkasan-admin";
+import { RiwayatAdmin } from "./riwayat-admin";
 
 export const adminKey = ["admin-ringkasan"] as const;
 

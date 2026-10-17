@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { BakatRingkas } from "@/components/bakat-ringkas";
-import { CharacterPanel, PanelPerkembangan } from "@/components/character-panel";
-import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile-cards";
-import { IdentityPanel } from "@/components/profile-summary";
+import { BakatRingkas } from "@/components/profile/bakat-ringkas";
+import { CharacterPanel, PanelPerkembangan } from "@/components/profile/character-panel";
+import { CatatanPerkembangan, KartuKarakter, RingkasanKarakter } from "@/components/profile/profile-cards";
+import { IdentityPanel } from "@/components/profile/profile-summary";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchStats, fetchStatsHistory, fetchTalents } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";

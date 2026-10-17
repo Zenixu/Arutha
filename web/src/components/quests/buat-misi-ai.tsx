@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react";
 import { useMe } from "@/hooks/use-me";
 import { useRefreshQuests } from "@/hooks/use-quests";
 import { cn } from "@/lib/utils";
-import { Button } from "./ui/button";
+import { Button } from "../ui/button";
 
 /** Waktu jatah kembali, ditulis singkat untuk keterangan tombol. */
 function jatahKembali(iso?: string) {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AdminDashboardView } from "@/components/admin-dashboard";
+import { AdminDashboardView } from "@/components/admin/admin-dashboard";
 import { fetchAdminRingkasan, fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 

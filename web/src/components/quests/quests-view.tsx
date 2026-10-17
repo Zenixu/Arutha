@@ -7,7 +7,7 @@ import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BuatMisiAI } from "./buat-misi-ai";
 import { QuestBoard } from "./quest-board";
-import { Memuat } from "./ui/memuat";
+import { Memuat } from "../ui/memuat";
 
 type Filter = QuestType | "all";
 

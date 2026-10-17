@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { DashboardView } from "@/components/dashboard-view";
+import { DashboardView } from "@/components/dasbor/dashboard-view";
 import {
   fetchQuests,
   fetchStats,

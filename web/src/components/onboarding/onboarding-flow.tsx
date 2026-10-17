@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DIMENSION_HEX } from "@/components/dimension-radar";
+import { DIMENSION_HEX } from "@/components/profile/dimension-radar";
 import { api, ApiError } from "@/lib/api-client";
 import { gayaArketipe } from "@/lib/archetype-style";
 import {
@@ -17,11 +17,11 @@ import {
   type Zodiac,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { LogoArutha } from "./logo-arutha";
+import { LogoArutha } from "../logo-arutha";
 import { LayarMenungguAI } from "./onboarding-waiting";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Memuat } from "./ui/memuat";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Memuat } from "../ui/memuat";
 
 /**
  * Alur perkenalan: tentang dirimu → 10 pertanyaan → **tawaran lanjutan** →

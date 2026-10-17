@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { TalentView } from "@/components/talent-gacha";
+import { TalentView } from "@/components/profile/talent-gacha";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchTalents } from "@/lib/api-server";
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useMentalCheck } from "@/hooks/use-ai";
 import { MOODS } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Button } from "./ui/button";
+import { Button } from "../ui/button";
 
 /** Cek kondisi emosi: pilih suasana hati, AI memberi refleksi + satu langkah kecil. */
 export function MentalCheck() {

@@ -9,7 +9,7 @@ import {
   type StatHistoryEntry,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DIMENSION_HEX } from "../dimension-radar";
+import { DIMENSION_HEX } from "../profile/dimension-radar";
 
 /**
  * Rel kanan dashboard: lima dimensi.

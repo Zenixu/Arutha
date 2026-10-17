@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useInitialMe } from "./me-provider";
+import { useInitialMe } from "../me-provider";
 import { OnboardingFlow } from "./onboarding-flow";
 
 /**

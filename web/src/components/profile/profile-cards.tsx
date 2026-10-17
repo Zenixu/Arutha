@@ -17,9 +17,9 @@ import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } fr
 import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
 import { DIMENSION_HEX } from "./dimension-radar";
 import { TombolUbahProfil } from "./profil-ubah";
-import { AngkaNaik } from "./ui/angka-naik";
-import { Progress } from "./ui/progress";
-import { Term } from "./ui/term";
+import { AngkaNaik } from "../ui/angka-naik";
+import { Progress } from "../ui/progress";
+import { Term } from "../ui/term";
 
 /** Tanggal kelompok riwayat, mis. "15 Okt 2026". */
 const TANGGAL_KELOMPOK = new Intl.DateTimeFormat("id-ID", {

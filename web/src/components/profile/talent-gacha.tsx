@@ -7,8 +7,8 @@ import { useState } from "react";
 import { api } from "@/lib/api-client";
 import type { TalentCard, TalentState } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Button } from "./ui/button";
-import { Memuat } from "./ui/memuat";
+import { Button } from "../ui/button";
+import { Memuat } from "../ui/memuat";
 
 /** Nama tingkat kelangkaan dalam bahasa Indonesia. */
 export const NAMA_LANGKA: Record<string, string> = {

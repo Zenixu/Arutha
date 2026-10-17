@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { BuatMisiAI } from "@/components/buat-misi-ai";
-import { MisiSpesialPengguna } from "@/components/misi-spesial-pengguna";
-import { QuestsView } from "@/components/quests-view";
+import { BuatMisiAI } from "@/components/quests/buat-misi-ai";
+import { MisiSpesialPengguna } from "@/components/quests/misi-spesial-pengguna";
+import { QuestsView } from "@/components/quests/quests-view";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { Term } from "@/components/ui/term";
 import { fetchQuests } from "@/lib/api-server";

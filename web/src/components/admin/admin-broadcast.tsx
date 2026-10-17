@@ -6,9 +6,9 @@ import { useState, type FormEvent } from "react";
 import { mailKey } from "@/hooks/use-mail";
 import { meKey } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
-import { useToast } from "./toast";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { useToast } from "../toast";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 
 const JUDUL_MIN = 3;
 const JUDUL_MAKS = 120;

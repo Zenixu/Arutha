@@ -9,8 +9,8 @@ import { api, ApiError } from "@/lib/api-client";
 import { alamatGambar } from "@/lib/gambar";
 import type { Me } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useToast } from "./toast";
-import { Button } from "./ui/button";
+import { useToast } from "../toast";
+import { Button } from "../ui/button";
 
 /** Batas panjang bio, sejalan dengan pagar yang sama di server. */
 const BATAS_BIO = 200;

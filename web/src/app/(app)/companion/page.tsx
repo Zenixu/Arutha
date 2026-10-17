@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SusunanPendamping } from "@/components/companion-layout";
+import { SusunanPendamping } from "@/components/companion/companion-layout";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchAiHistory } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";

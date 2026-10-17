@@ -6,9 +6,9 @@ import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, QUEST_TYPES, type Quest } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DIMENSION_TONE } from "./ui/badge";
-import { Button } from "./ui/button";
-import { Progress } from "./ui/progress";
+import { DIMENSION_TONE } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Progress } from "../ui/progress";
 
 /** Panjang catatan bukti paling sedikit — sama dengan batas di server. */
 const MIN_BUKTI = 15;

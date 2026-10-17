@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ChevronRight, Flame, Sparkles } from "lucide-react";
-import { DIMENSION_HEX } from "@/components/dimension-radar";
+import { DIMENSION_HEX } from "@/components/profile/dimension-radar";
 import { FiturGulir } from "@/components/fitur-gulir";
 import { LogoArutha } from "@/components/logo-arutha";
 import { ArahkanKeDashboard } from "@/components/native-gate";

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, DIMENSIONS, type PenggunaAdmin } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
-import { NAMA_LANGKA } from "../talent-gacha";
+import { NAMA_LANGKA } from "../profile/talent-gacha";
 import { useToast } from "../toast";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
