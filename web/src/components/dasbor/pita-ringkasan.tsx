@@ -19,9 +19,13 @@ import { Term } from "../ui/term";
  */
 
 /** Satu zona: menumpuk di layar sempit, berjajar dengan garis pemisah di layar lebar. */
-const ZONA_DASAR = "px-5 py-4 lg:px-6 lg:py-[22px]";
-const ZONA_TENGAH = "border-t border-line lg:border-t-0 lg:border-l";
-const ZONA_AKHIR = "border-t border-line lg:border-t-0 lg:border-l";
+// Ambangnya 880 px, bukan 1024 px (lg): di antara keduanya — termasuk lebar
+// 957 px pada tangkapan layar pemilik produk — ketiga zona masih bisa berjajar
+// mendatar. Di bawah 880 px mereka menumpuk vertikal, dan ruang terbukanya
+// dipakai oleh penggaris XP.
+const ZONA_DASAR = "px-5 py-4 min-[880px]:px-6 min-[880px]:py-[22px]";
+const ZONA_TENGAH = "border-t border-line min-[880px]:border-t-0 min-[880px]:border-l";
+const ZONA_AKHIR = "border-t border-line min-[880px]:border-t-0 min-[880px]:border-l";
 
 /** Kunci hari menurut waktu setempat, bukan UTC — batas harinya tengah malam lokal. */
 function kunciHari(d: Date) {
@@ -93,7 +97,7 @@ export function PitaRingkasan({
 
   return (
     <section className="anim-rise overflow-hidden rounded-2xl border border-line bg-surface/45">
-      <div className="grid grid-cols-1 items-center lg:grid-cols-[auto_minmax(280px,1fr)_auto]">
+      <div className="grid grid-cols-1 items-center min-[880px]:grid-cols-[auto_minmax(280px,1fr)_auto]">
         {/* Zona 1 — cincin level. */}
         <div className={ZONA_DASAR}>
           <div className="flex items-center gap-[15px]">
@@ -245,16 +249,16 @@ export function PitaRingkasan({
       </div>
 
       {/* Ticker — keadaan hari ini, satu baris, dipisah garis rambut. */}
-      <div className="grid grid-cols-2 border-t border-line px-5 lg:flex lg:flex-wrap lg:items-center lg:px-6">
-        <span className="py-2.5 text-[11px] text-mist lg:border-r lg:border-line lg:pr-4">
+      <div className="grid grid-cols-2 border-t border-line px-5 min-[880px]:flex min-[880px]:flex-wrap min-[880px]:items-center min-[880px]:px-6">
+        <span className="py-2.5 text-[11px] text-mist min-[880px]:border-r min-[880px]:border-line min-[880px]:pr-4">
           <b className="font-medium text-white">{formatNumber(sisa)}</b> XP lagi menuju level{" "}
           {level + 1}
         </span>
-        <span className="border-l border-line py-2.5 pl-3.5 text-[11px] text-mist lg:border-l-0 lg:pl-4">
+        <span className="border-l border-line py-2.5 pl-3.5 text-[11px] text-mist min-[880px]:border-l-0 min-[880px]:pl-4">
           <b className="font-medium text-white">{hariAktif}</b> hari aktif dalam sepekan
         </span>
         {terakhir ? (
-          <span className="border-t border-line py-2.5 text-[11px] text-mist lg:border-t-0 lg:border-l lg:border-line lg:pl-4">
+          <span className="border-t border-line py-2.5 text-[11px] text-mist min-[880px]:border-t-0 min-[880px]:border-l min-[880px]:border-line min-[880px]:pl-4">
             dimensi terakhir naik <b className="font-medium text-white">{relativeTime(terakhir)}</b>
           </span>
         ) : null}

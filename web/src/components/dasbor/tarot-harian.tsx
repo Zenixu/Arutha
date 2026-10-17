@@ -283,7 +283,15 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
         </span>
       </div>
 
-      <p className="mt-3.5 text-[11.5px] leading-relaxed text-mist">
+      {/* Peringatan hiburan — ditaruh PALING ATAS supaya terbaca SEBELUM kartu
+          disentuh. Permintaan pemilik produk: warna MERAH dan sedikit lebih
+          besar, supaya jelas terlihat. */}
+      <p className="mt-3 text-[12px] leading-relaxed text-bahaya">
+        <b className="font-semibold">Ini hanya hiburan.</b> Jangan dibuat serius atau sampai
+        dipercaya — cuma permainan untuk bersenang-senang, bukan ramalan dan bukan nasihat hidup.
+      </p>
+
+      <p className="mt-3 text-[11.5px] leading-relaxed text-mist">
         {lengkap ? (
           <>
             Bacaannya tetap sama sampai besok. Tiga kartu ini mewakili{" "}
@@ -397,16 +405,6 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
           })}
         </ul>
       ) : null}
-
-      {/* Peringatan hiburan — selalu tampil, bukan hanya setelah kartu dibuka,
-          supaya terbaca SEBELUM orang menganggap bacaannya serius. Ditaruh
-          paling bawah dengan garis rambut: cukup terlihat, tidak menarik
-          perhatian lebih dari kartunya sendiri. */}
-      <p className="mt-5 max-w-[68ch] border-t border-line pt-4 text-[10.5px] leading-relaxed text-mist">
-        <b className="font-medium text-white/90">Ini hanya hiburan.</b> Jangan dibuat serius atau
-        sampai dipercaya — cuma permainan untuk bersenang-senang, bukan ramalan dan bukan nasihat
-        hidup.
-      </p>
     </div>
   );
 }

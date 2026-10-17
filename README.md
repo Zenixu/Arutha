@@ -196,6 +196,10 @@ Misi **weekly** dan **monthly** tidak bisa diselesaikan sekali klik: keduanya di
 - **Menekan "Kerjakan & kirim bukti" sebelum laporannya cukup** dijawab **422** dengan penjelasan sisa harinya; tombolnya juga dinonaktifkan di antarmuka.
 - Laporan harian **dinilai dengan penjaga bukti yang sama** seperti penyelesaian misi.
 - Kartu misi menampilkan **bilah kemajuan** ("Laporan harian 2 dari 3 hari") dan, bila hari ini sudah melapor, tulisan **"Laporan hari ini sudah terkirim"**.
+- Pita ringkasan (cincin level · penggaris XP · tiga angka misi) berjajar **mendatar sejak 880 px**
+  (`min-[880px]`), bukan baru di 1024 px. Di antara keduanya — lebar **957 px** pada tangkapan layar
+  pemilik produk — ketiga zona menumpuk vertikal dan pita itu terlalu tinggi; sekarang mereka sejajar
+  dan tingginya **152 px**. Di bawah 880 px mereka tetap menumpuk seperti di ponsel.
 - Daftar misi tetap hemat: ringkasan laporan semua misi diambil **sekali** (`RingkasanLaporanPengguna … GROUP BY quest_id`), bukan satu kueri per misi.
 
 ### Kotak surat
@@ -207,11 +211,12 @@ Halaman **Kotak Surat** (`/mail`) menampung surat dari sistem dan pengumuman adm
 - Surat sambutan (715 huruf) ditulis di `content/surat.go` **dan** di migrasi `000007`, lalu dijaga uji panjang yang sama supaya tidak pernah berbeda; pembuatannya memakai `WHERE NOT EXISTS` sehingga **tidak pernah dobel**.
 
 ### Tarot harian & Codex
-- **Kartu tarot hari ini** tampil di dasbor dan **tidak terbuka sendiri**: pengguna menekan **"Buka kartu hari ini"**, lalu server **mengundi** kartunya (`POST /tarot/buka`) dan **menyimpannya** di `arutha_tarot_draw` (`UNIQUE (user_id, tanggal)`). Sebelum dibuka, `GET /tarot/hari-ini` hanya mengirim `{tanggal, terbuka: false}` — **isi kartunya tidak dikirim**, jadi hasilnya tidak bisa diketahui lebih dulu. Setelah dibuka, kartunya **sama sepanjang hari** dan berganti esok hari; zona harinya tetap **WIB (UTC+7)**. **Selalu disertai peringatan di bawah kartunya**: *"Ini hanya hiburan. Jangan dibuat serius atau
+- **Kartu tarot hari ini** tampil di dasbor dan **tidak terbuka sendiri**: pengguna menekan **"Buka kartu hari ini"**, lalu server **mengundi** kartunya (`POST /tarot/buka`) dan **menyimpannya** di `arutha_tarot_draw` (`UNIQUE (user_id, tanggal)`). Sebelum dibuka, `GET /tarot/hari-ini` hanya mengirim `{tanggal, terbuka: false}` — **isi kartunya tidak dikirim**, jadi hasilnya tidak bisa diketahui lebih dulu. Setelah dibuka, kartunya **sama sepanjang hari** dan berganti esok hari; zona harinya tetap **WIB (UTC+7)**. **Selalu disertai peringatan di paling atas bagiannya**: *"Ini hanya hiburan. Jangan dibuat serius atau
   sampai dipercaya — cuma permainan untuk bersenang-senang, bukan ramalan dan bukan nasihat hidup."*
-  Peringatan itu tampil sejak kartu masih tertutup (`0 / 3`), bukan setelah dibuka, supaya terbaca
-  lebih dulu. Gayanya 10,5 px warna redup dengan garis rambut di atasnya — tanpa emoji dan tanpa
-  warna tombol aksi, jadi tidak menarik perhatian lebih dari kartunya sendiri.
+  Peringatan itu duduk tepat di bawah judul "Tarot harian" dan tampil sejak kartu masih tertutup (`0 / 3`),
+  bukan setelah dibuka, supaya terbaca lebih dulu. Gayanya **12 px** dan **merah `#fb7185`**
+  (token `--color-bahaya`) — tanpa emoji, tanpa garis rambut (pemisah kepala bagian sudah ada di
+  atasnya), dan tanpa warna tombol aksi.
 - **Codex** (`/codex`) adalah ensiklopedia dunia Arutha dalam **delapan tab**: rasi bintang (12), arketipe (16), bakat (43), tarot (22), lima dimensi (5), **istilah (18)**, aturan (14), pencapaian (4). Datanya dari `GET /codex` (endpoint **publik** — bisa dibaca tanpa token) dan dirender di server sehingga langsung terisi; halaman `/codex` sendiri dibuka dari dalam aplikasi, tamu diarahkan masuk lebih dulu.
 - **Kamus Istilah tinggal di Codex → Istilah** — satu daftar istilah untuk seluruh aplikasi (18 entri), jadi tidak ada dua daftar yang bisa saling menyimpang. Tautan **`/codex?bagian=glosarium`** membuka Codex langsung pada bagian itu; halaman **Pengaturan** hanya memuat satu pintasan ringkas ke sana (satu ketuk, juga nyaman di ponsel). Istilah yang muncul sebagai kata di antarmuka (XP, Level, Streak) tetap bisa dibuka artinya **di tempat** lewat tooltip `<Term/>`.
 - Setiap istilah berat diberi **penjelasan bahasa sehari-hari**: rasi bintang & arketipe punya baris **"Artinya untukmu"**, dan halaman diawali **"Cara pakai halaman ini"** (5 langkah) supaya orang awam tidak perlu paham istilah permainan lebih dulu.
