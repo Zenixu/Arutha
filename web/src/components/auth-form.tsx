@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api-client";
@@ -47,6 +48,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
+  const kurangiGerak = useKurangGerak();
 
   const [mode, setMode] = useState<Mode>(awal);
   const [nama, setNama] = useState("");
@@ -159,10 +161,10 @@ export function AuthForm({ awal }: { awal: Mode }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={kurangiGerak ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="panel w-full max-w-[420px] p-6 sm:p-8"
+      transition={{ duration: kurangiGerak ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="panel w-full max-w-[420px] overflow-hidden p-6 sm:p-8"
     >
       {/* Lambang dan nama sebaris di tengah — sama seperti di bilah atas, supaya
           halaman masuk tidak terasa seperti halaman yang berbeda. */}
@@ -175,11 +177,18 @@ export function AuthForm({ awal }: { awal: Mode }) {
           supaya React memasang ulang bagian ini dan animasi masuknya berjalan
           sekali; sisa kartunya tetap, jadi tidak ada kedipan. */}
       <motion.div
-        key={mode}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        layout={!kurangiGerak}
+        transition={kurangiGerak ? { duration: 0 } : { layout: { type: "spring", stiffness: 300, damping: 32, mass: 0.85 } }}
+        className="relative"
       >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={mode}
+          initial={kurangiGerak ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={kurangiGerak ? { opacity: 0 } : { opacity: 0, y: -5 }}
+          transition={kurangiGerak ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        >
         <h1 className="text-center text-xl font-bold text-white">
           {daftar ? "Buat Karakter Baru" : "Masuk ke Arutha"}
         </h1>
@@ -249,6 +258,8 @@ export function AuthForm({ awal }: { awal: Mode }) {
             {daftar ? "Daftar & mulai" : "Masuk"}
           </Button>
         </form>
+        </motion.div>
+      </AnimatePresence>
       </motion.div>
 
       <div className="my-5 flex items-center gap-3">
