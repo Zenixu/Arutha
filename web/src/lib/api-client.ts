@@ -277,6 +277,29 @@ export const api = {
     }),
 
   /**
+   * Baca gambar unggahan dengan token Android; elemen <img> tidak dapat
+   * menyisipkan header Authorization sendiri.
+   */
+  ambilGambar: async (path: string) => {
+    const kirim = async () => {
+      const headers: Record<string, string> = {};
+      if (NATIVE) {
+        const token = await ambilAccessToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+      return fetch(NATIVE ? `${NATIVE_API_URL}${path}` : `/api${path}`, {
+        headers,
+        credentials: NATIVE ? "omit" : "same-origin",
+      });
+    };
+
+    let res = await kirim();
+    if (NATIVE && res.status === 401 && (await segarkanTokenNative())) res = await kirim();
+    if (!res.ok) throw new ApiError(res.status, "Foto profil tidak dapat dimuat.");
+    return URL.createObjectURL(await res.blob());
+  },
+
+  /**
    * Unggah satu gambar bukti misi (opsional).
    *
    * Gambarnya diubah ke WebP lebih dulu supaya unggahannya ringan (lihat

@@ -237,11 +237,10 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
     // percakapan sama-sama punya bilah geser sendiri — itulah yang membuat
     // tampilannya membingungkan.
     //
-    // Angka 8.0625rem berasal dari tinggi tetap di atas panel: 57px kepala
-    // halaman + 20px jarak atas isi + 40px baris "Cek suasana hati" + 12px
-    // jaraknya ke panel. Dengan begitu tepi bawah panel pas di tepi bawah layar.
+    // Sisakan ruang untuk header (57px), jarak isi (20px), baris cek suasana
+    // (40px + 12px), dan navigasi bawah (56px) agar kotak pesan tidak tertutup.
     <div
-      className="panel flex h-[calc(100dvh-8.0625rem)] min-h-[24rem] flex-col overflow-hidden lg:h-[44rem]"
+      className="panel flex h-[calc(100dvh-11.5625rem)] min-h-0 flex-col overflow-hidden lg:h-[44rem]"
       data-tour="pendamping-chat"
     >
       {/* Pemilih mode: satu baris, label saja. Keterangannya hanya dicetak di

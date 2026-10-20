@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
-import { alamatGambar } from "@/lib/gambar";
 import type { Me } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "../toast";
@@ -14,6 +13,34 @@ import { Button } from "../ui/button";
 
 /** Batas panjang bio, sejalan dengan pagar yang sama di server. */
 const BATAS_BIO = 200;
+
+function FotoProfil({ src, nama }: { src: string | null; nama: string }) {
+  const [alamat, setAlamat] = useState<string | null>(null);
+  const [gagal, setGagal] = useState(false);
+
+  useEffect(() => {
+    if (!src?.startsWith("/uploads/")) return;
+    let hidup = true;
+    let blob: string | null = null;
+    void api.ambilGambar(src).then((url) => {
+      if (hidup) {
+        blob = url;
+        setAlamat(url);
+      } else URL.revokeObjectURL(url);
+    }).catch(() => setGagal(true));
+    return () => {
+      hidup = false;
+      if (blob) URL.revokeObjectURL(blob);
+    };
+  }, [src]);
+
+  const sumber = alamat ?? (src && !src.startsWith("/uploads/") ? src : null);
+  if (!sumber || gagal) return <span className="text-2xl font-black text-void">{nama.charAt(0).toUpperCase()}</span>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={sumber} alt="Pratinjau foto profil" className="h-full w-full object-cover" />
+  );
+}
 
 /**
  * Tombol "Ubah profil" beserta panelnya.
@@ -80,8 +107,7 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
   }, [onTutup]);
 
   const nama = me.data.name?.trim() || me.data.username;
-  const inisial = nama.charAt(0).toUpperCase();
-  const sumberFoto = pratinjau ?? (avatarUrl ? alamatGambar(avatarUrl) : null);
+  const sumberFoto = pratinjau ?? (avatarUrl || null);
   const bioBersih = bio.trim();
   const terlaluPanjang = bioBersih.length > BATAS_BIO;
   const sibuk = mengunggah || menyimpan;
@@ -168,12 +194,7 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
         {/* Foto — persegi, bukan bulat, mengikuti gaya halaman Karakter. */}
         <div className="mt-4 flex items-center gap-4">
           <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-aurum text-2xl font-black text-void">
-            {sumberFoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={sumberFoto} alt="Pratinjau foto profil" className="h-full w-full object-cover" />
-            ) : (
-              inisial
-            )}
+            <FotoProfil src={sumberFoto} nama={nama} />
           </span>
 
           <div className="min-w-0 space-y-2">

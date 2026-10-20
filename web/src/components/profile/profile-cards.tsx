@@ -9,10 +9,10 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { api } from "@/lib/api-client";
 import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
-import { alamatGambar } from "@/lib/gambar";
 import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
 import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
 import { DIMENSION_HEX } from "./dimension-radar";
@@ -65,6 +65,32 @@ function labelHari(iso: string) {
  * beserta rentetan hari. Nama rasi dan arketipe tidak ditempel di sini karena
  * sudah punya tempatnya sendiri di panel Identitas.
  */
+function FotoKarakter({ url, nama, inisial }: { url?: string; nama: string; inisial: string }) {
+  const [foto, setFoto] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!url?.startsWith("/uploads/")) return;
+    let aktif = true;
+    let blob: string | null = null;
+    void api.ambilGambar(url).then((hasil) => {
+      if (aktif) {
+        blob = hasil;
+        setFoto(hasil);
+      } else URL.revokeObjectURL(hasil);
+    }).catch(() => {});
+    return () => {
+      aktif = false;
+      if (blob) URL.revokeObjectURL(blob);
+    };
+  }, [url]);
+
+  const sumber = foto ?? (url && !url.startsWith("/uploads/") ? url : null);
+  return sumber ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={sumber} alt={`Foto profil ${nama}`} className="h-full w-full object-cover" onError={() => setFoto(null)} />
+  ) : <>{inisial}</>;
+}
+
 export function KartuKarakter() {
   const { data: me } = useMe();
   if (!me) return null;
@@ -78,16 +104,7 @@ export function KartuKarakter() {
     <section className="panel anim-rise overflow-hidden" data-tour="karakter-identitas">
       <div className="flex items-start gap-3.5 p-4 sm:gap-4 sm:p-6">
         <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void sm:h-20 sm:w-20 sm:text-2xl">
-          {me.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={alamatGambar(me.avatar_url)}
-              alt={`Foto profil ${nama}`}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            inisial
-          )}
+          <FotoKarakter url={me.avatar_url} nama={nama} inisial={inisial} />
         </span>
 
         <div className="min-w-0 flex-1">
