@@ -40,3 +40,5 @@ web/android/app/src/main/assets/capacitor.config.json
 # bagian dari aplikasi — di-ignore supaya tidak ikut terkirim ke repo/APK.
 # SENGAJA DISIMPAN (keputusan pemilik produk, 16 Okt 2026): jangan dihapus.
 web/src/app/pratinjau-*/
+.vercel
+.env*
