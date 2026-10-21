@@ -25,6 +25,13 @@ type Config struct {
 	// FirebaseServiceAccountFile adalah path key Admin SDK di luar repo.
 	// Jika tidak diisi, pengiriman push notification FCM dilewati.
 	FirebaseServiceAccountFile string
+	// Konfigurasi SMTP untuk pengiriman email transaksional
+	SMTPHost string
+	SMTPPort string
+	SMTPUser string
+	SMTPPass string
+	SMTPFrom string
+	AppURL   string
 	AI                         AIConfig
 }
 
@@ -83,6 +90,12 @@ func Load() Config {
 		GoogleClientID: getenv("GOOGLE_CLIENT_ID", ""),
 		UploadDir:                  getenv("UPLOAD_DIR", "./uploads"),
 		FirebaseServiceAccountFile: getenv("FIREBASE_SERVICE_ACCOUNT_FILE", ""),
+		SMTPHost:                   getenv("SMTP_HOST", ""),
+		SMTPPort:                   getenv("SMTP_PORT", "587"),
+		SMTPUser:                   getenv("SMTP_USER", ""),
+		SMTPPass:                   getenv("SMTP_PASS", ""),
+		SMTPFrom:                   getenv("SMTP_FROM", "Arutha <noreply@arutha.app>"),
+		AppURL:                     getenv("APP_URL", "http://localhost:3000"),
 		AI: AIConfig{
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),

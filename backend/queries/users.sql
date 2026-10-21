@@ -129,3 +129,10 @@ SELECT
 FROM arutha_user u
 LEFT JOIN character_profile p ON p.user_id = u.id
 WHERE u.id = $1;
+
+-- name: UpdatePassword :one
+-- Mengubah kata sandi pengguna terautentikasi.
+UPDATE arutha_user
+SET password_hash = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;

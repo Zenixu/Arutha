@@ -98,6 +98,8 @@ func main() {
 	app.Post("/auth/login", authLimiter, h.Login)
 	app.Post("/auth/google", authLimiter, h.GoogleLogin)
 	app.Post("/auth/refresh", authLimiter, h.Refresh)
+	app.Post("/auth/forgot-password", authLimiter, h.ForgotPassword)
+	app.Post("/auth/reset-password", authLimiter, h.ResetPassword)
 
 	// Rute perlu login
 	api := app.Group("/", middleware.RequireAuth(cfg.JWTSecret))
@@ -106,6 +108,7 @@ func main() {
 	api.Patch("/me/profil", h.UpdateProfil)
 	api.Get("/notifikasi/stream", h.AlirNotifikasi)
 	api.Post("/me/name", h.GantiNama)
+	api.Post("/me/password", h.GantiKataSandi)
 	api.Post("/me/tutorial", h.TutorialDone)
 	api.Post("/uploads", uploadLimiter, h.UnggahGambar)
 	api.Get("/uploads/:file", h.AmbilGambar)

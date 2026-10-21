@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/aruthtale/arutha/backend/internal/auth"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
+	"github.com/aruthtale/arutha/backend/internal/mailer"
 	"github.com/aruthtale/arutha/backend/internal/models"
 )
 
@@ -261,4 +263,90 @@ func userJSON(user dbgen.AruthaUser) fiber.Map {
 		"onboarded":     user.OnboardedAt.Valid,
 		"tutorial_done": user.TutorialAt.Valid,
 	}
+}
+
+// ForgotPassword — minta tautan reset kata sandi melalui email.
+func (h *Handler) ForgotPassword(c *fiber.Ctx) error {
+	var req models.ForgotPasswordRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "format data tidak valid")
+	}
+
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	pesanSukses := fiber.Map{
+		"message": "Jika email Anda terdaftar di Arutha, instruksi pemulihan kata sandi telah dikirim.",
+	}
+
+	if email == "" || !strings.Contains(email, "@") {
+		return c.JSON(pesanSukses)
+	}
+
+	user, err := h.Q.GetUserByEmail(c.Context(), email)
+	if err != nil {
+		// Perlindungan User Enumeration: respon tetap sama bila email tidak ditemukan
+		return c.JSON(pesanSukses)
+	}
+
+	rawToken, tokenHash := auth.GenerateRefreshToken()
+	_ = h.Q.DeleteUserPasswordResetTokens(c.Context(), user.ID)
+
+	expiresAt := time.Now().Add(30 * time.Minute)
+	if _, err := h.Q.CreatePasswordResetToken(c.Context(), dbgen.CreatePasswordResetTokenParams{
+		UserID:    user.ID,
+		TokenHash: tokenHash,
+		ExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
+	}); err != nil {
+		log.Printf("forgot-password: gagal membuat reset token: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memproses permintaan reset kata sandi")
+	}
+
+	resetURL := fmt.Sprintf("%s/reset-password?token=%s", strings.TrimRight(h.Cfg.AppURL, "/"), rawToken)
+	if err := mailer.KirimEmailReset(&h.Cfg, user.Email, resetURL); err != nil {
+		log.Printf("forgot-password: gagal kirim email ke %s: %v", user.Email, err)
+	}
+
+	return c.JSON(pesanSukses)
+}
+
+// ResetPassword — perbarui kata sandi dengan token pemulihan yang valid.
+func (h *Handler) ResetPassword(c *fiber.Ctx) error {
+	var req models.ResetPasswordRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "format data tidak valid")
+	}
+
+	token := strings.TrimSpace(req.Token)
+	if token == "" {
+		return fiber.NewError(fiber.StatusBadRequest, "token pemulihan wajib diisi")
+	}
+	if len(req.NewPassword) < 6 {
+		return fiber.NewError(fiber.StatusBadRequest, "kata sandi baru minimal 6 karakter")
+	}
+
+	tokenHash := auth.HashSHA256(token)
+	resetRow, err := h.Q.GetPasswordResetToken(c.Context(), tokenHash)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "tautan pemulihan kata sandi tidak valid atau sudah kedaluwarsa")
+	}
+
+	newHash, err := auth.HashPassword(req.NewPassword)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memproses kata sandi baru")
+	}
+
+	if _, err := h.Q.UpdatePassword(c.Context(), dbgen.UpdatePasswordParams{
+		ID:           resetRow.UserID,
+		PasswordHash: pgtype.Text{String: newHash, Valid: true},
+	}); err != nil {
+		log.Printf("reset-password: gagal update sandi %v: %v", resetRow.UserID, err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui kata sandi")
+	}
+
+	// Hapus token yang baru saja dipakai dan cabut sesi refresh aktif
+	_ = h.Q.DeletePasswordResetToken(c.Context(), tokenHash)
+	_ = h.Q.DeleteUserRefreshTokens(c.Context(), resetRow.UserID)
+
+	return c.JSON(fiber.Map{
+		"message": "kata sandi berhasil diperbarui, silakan masuk dengan kata sandi baru",
+	})
 }

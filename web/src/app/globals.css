@@ -15,7 +15,7 @@
   /* Garis jadi rambut putih, bukan garis ungu gelap: terbaca sebagai tepi
      cahaya, bukan sebagai kotak. */
   --color-line: rgba(255, 255, 255, 0.075);
-  --color-mist: #a8a3cc;
+  --color-mist: #c4bfeb;
   /* Aksen AKSI — violet. Dipakai untuk semua tombol utama, tautan, keadaan
      terpilih, dan cincin fokus. Sebelumnya peran ini dipegang emas; emas
      dipindah karena tombol emas di atas kanvas gelap terbaca kotor. */
@@ -36,7 +36,7 @@
   --color-beranda: #0b0a16; /* kanvas beranda: indigo sangat gelap */
   --color-indigo-tua: #14122a; /* permukaan besar: panel visual */
   --color-indigo-royal: #4f46e5; /* aksen kuat */
-  --color-indigo-lembut: #a9a4d4; /* teks sekunder beranda */
+  --color-indigo-lembut: #c8c4f2; /* teks sekunder beranda */
   --color-gading: #f4f1e9; /* judul tampil */
   --color-aurum-lembut: #c6a463; /* label kecil (eyebrow) */
 

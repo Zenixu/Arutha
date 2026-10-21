@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useKurangGerak } from "@/hooks/use-kurang-gerak";
@@ -271,6 +272,17 @@ export function AuthForm({ awal }: { awal: Mode }) {
             onChange={(e) => setPassword(e.target.value)}
             error={fieldErrors.password}
           />
+
+          {!daftar ? (
+            <div className="flex justify-end pt-0.5">
+              <Link
+                href="/forgot-password"
+                className="text-xs text-mist transition hover:text-white hover:underline decoration-line underline-offset-2"
+              >
+                Lupa kata sandi?
+              </Link>
+            </div>
+          ) : null}
 
           {formError ? (
             <p

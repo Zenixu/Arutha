@@ -498,6 +498,46 @@ func (q *Queries) TutorialSelesai(ctx context.Context, userID pgtype.UUID) ([]st
 	return items, nil
 }
 
+const updatePassword = `-- name: UpdatePassword :one
+UPDATE arutha_user
+SET password_hash = $2, updated_at = now()
+WHERE id = $1
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
+`
+
+type UpdatePasswordParams struct {
+	ID           pgtype.UUID `json:"id"`
+	PasswordHash pgtype.Text `json:"password_hash"`
+}
+
+// Mengubah kata sandi pengguna terautentikasi.
+func (q *Queries) UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (AruthaUser, error) {
+	row := q.db.QueryRow(ctx, updatePassword, arg.ID, arg.PasswordHash)
+	var i AruthaUser
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Level,
+		&i.Xp,
+		&i.Streak,
+		&i.LastActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.BirthDate,
+		&i.GoogleID,
+		&i.AvatarUrl,
+		&i.OnboardedAt,
+		&i.TutorialAt,
+		&i.Bio,
+		&i.RerollBakat,
+	)
+	return i, err
+}
+
 const updateProfilKarakter = `-- name: UpdateProfilKarakter :one
 UPDATE arutha_user
 SET bio        = COALESCE($2, bio),

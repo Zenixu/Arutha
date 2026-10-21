@@ -57,6 +57,23 @@ type UpdateProfilRequest struct {
 	AvatarUrl *string `json:"avatar_url"`
 }
 
+// GantiKataSandiRequest — payload ganti kata sandi di halaman pengaturan.
+type GantiKataSandiRequest struct {
+	OldPassword string `json:"old_password"`
+	NewPassword string `json:"new_password"`
+}
+
+// ForgotPasswordRequest — payload permintaan reset kata sandi lewat email.
+type ForgotPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+// ResetPasswordRequest — payload eksekusi reset kata sandi dengan token.
+type ResetPasswordRequest struct {
+	Token       string `json:"token"`
+	NewPassword string `json:"new_password"`
+}
+
 // SiarkanSuratRequest — payload surat dari admin untuk seluruh pengguna.
 type SiarkanSuratRequest struct {
 	Judul string `json:"judul"`

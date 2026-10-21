@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/aruthtale/arutha/backend/internal/auth"
 	"github.com/aruthtale/arutha/backend/internal/content"
 	dbgen "github.com/aruthtale/arutha/backend/internal/db"
 	"github.com/aruthtale/arutha/backend/internal/models"
@@ -388,5 +389,54 @@ func (h *Handler) TutorialDone(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"halaman":       halaman,
 		"tutorial_done": true,
+	})
+}
+
+// GantiKataSandi — ubah kata sandi akun pengguna terautentikasi.
+func (h *Handler) GantiKataSandi(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+
+	var req models.GantiKataSandiRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "format data tidak valid")
+	}
+
+	if len(req.NewPassword) < 6 {
+		return fiber.NewError(fiber.StatusBadRequest, "kata sandi baru minimal 6 karakter")
+	}
+
+	user, err := h.Q.GetUserByID(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+	}
+
+	// Jika akun sudah memiliki kata sandi, verifikasi kata sandi lama.
+	if user.PasswordHash.Valid && user.PasswordHash.String != "" {
+		if req.OldPassword == "" {
+			return fiber.NewError(fiber.StatusBadRequest, "kata sandi lama wajib diisi")
+		}
+		if !auth.CheckPassword(user.PasswordHash.String, req.OldPassword) {
+			return fiber.NewError(fiber.StatusBadRequest, "kata sandi lama salah")
+		}
+	}
+
+	hash, err := auth.HashPassword(req.NewPassword)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memproses kata sandi baru")
+	}
+
+	if _, err := h.Q.UpdatePassword(c.Context(), dbgen.UpdatePasswordParams{
+		ID:           id,
+		PasswordHash: pgtype.Text{String: hash, Valid: true},
+	}); err != nil {
+		log.Printf("ganti-sandi: gagal memperbarui sandi %s: %v", id, err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan kata sandi baru")
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "kata sandi berhasil diperbarui",
 	})
 }

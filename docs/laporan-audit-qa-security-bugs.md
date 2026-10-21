@@ -238,11 +238,27 @@ Proyek Arutha memiliki pondasi arsitektur yang sangat solid:
 ## 4. LAPORAN QA ANALYST & UX/UI
 
 ### UX-01: Kesenjangan Fitur Autentikasi
-- **Status:** 🔶 **BELUM DIPERBAIKI** — Membutuhkan endpoint baru, UI form, dan integrasi email
-- **Temuan:**
-  1. **Tidak Ada Fitur Ganti Kata Sandi:** Halaman `/settings` hanya menyediakan pengubahan *username* dan nama panggilan. Pengguna tidak memiliki cara untuk mengganti password yang bocor atau kadaluwarsa.
-  2. **Tidak Ada Fitur Lupa Kata Sandi:** Tidak ada alur reset kata sandi via email. Jika pengguna lupa kata sandi, akun tersebut terkunci selamanya.
-  3. **Tanpa Verifikasi Email:** Akun dapat didaftarkan menggunakan alamat email fiktif.
+- **Status:** ✅ **DIPERBAIKI SECARA MENYELURUH (UBAH SANDI & LUPA SANDI SELESAI)**
+- **Tingkat Keparahan:** 🔴 **Tinggi (P1)**
+- **Berkas Terkait:**
+  - `backend/migrations/000019_password_reset.up.sql` (tabel `password_reset_tokens`)
+  - `backend/queries/users.sql` & `backend/queries/tokens.sql`
+  - `backend/internal/mailer/mailer.go` (pengirim email SMTP & dev mode logging)
+  - `backend/internal/handlers/user.go` (handler `GantiKataSandi`)
+  - `backend/internal/handlers/auth.go` (handler `ForgotPassword` & `ResetPassword`)
+  - `backend/cmd/api/main.go` (rute `/me/password`, `/auth/forgot-password`, `/auth/reset-password`)
+  - `web/src/lib/api-client.ts` (`gantiKataSandi`, `forgotPassword`, `resetPassword`)
+  - `web/src/components/settings-form.tsx` (Formulir Ubah Kata Sandi di accordion Keamanan)
+  - `web/src/app/forgot-password/page.tsx` & `web/src/components/forgot-password-form.tsx`
+  - `web/src/app/reset-password/page.tsx` & `web/src/components/reset-password-form.tsx`
+  - `web/src/components/auth-form.tsx` (tautan "Lupa kata sandi?")
+- **Perbaikan yang Diterapkan:**
+  - **Tahap 1 (Ubah Kata Sandi):** Menambahkan endpoint `POST /me/password` dan formulir di halaman Pengaturan akun dengan verifikasi kata sandi lama dan hashing bcrypt kata sandi baru.
+  - **Tahap 2 (Lupa & Reset Kata Sandi):**
+    - Membuat tabel migrasi database `password_reset_tokens` dengan masa kedaluwarsa 30 menit dan token hash SHA-256 satu kali pakai (single-use).
+    - Menambahkan modul `mailer` dengan proteksi anti-user enumeration (OWASP) yang mendukung protokol SMTP STARTTLS dan mode fallback dev logging.
+    - Membuat antarmuka pengguna halaman `/forgot-password` untuk permintaan pemulihan kata sandi dan `/reset-password` untuk pengisian kata sandi baru.
+    - Mencabut (*revoke*) seluruh refresh token pengguna secara otomatis saat kata sandi berhasil diatur ulang guna mengamankan akun dari potensi pembajakan sesi.
 
 ---
 
@@ -276,11 +292,16 @@ Proyek Arutha memiliki pondasi arsitektur yang sangat solid:
 ---
 
 ### UX-05: Kontras Aksesibilitas Visual
-- **Status:** 🔶 **BELUM DIPERBAIKI** — Penyesuaian CSS
+- **Status:** ✅ **DIPERBAIKI**
+- **Tingkat Keparahan:** 🟢 **Rendah (P3)**
+- **Berkas Terkait:** `web/src/app/globals.css` (baris 18 & 39)
 - **Temuan:**
-  - Penggunaan warna `--color-mist` (`#a8a3cc`) atau `text-white/40` pada beberapa panel kartu memiliki rasio kontras di bawah 4.5:1 terhadap latar `--color-void` (`#0a0b0e`).
+  - Penggunaan warna `--color-mist` (`#a8a3cc`) pada beberapa panel kartu memiliki rasio kontras di bawah 4.5:1 terhadap latar `--color-void` (`#0a0b0e`).
   - Hal ini menyulitkan keterbacaan di layar perangkat seluler di bawah sinar matahari langsung (standar WCAG 2.2 AA).
-  - **Rekomendasi:** Tingkatkan sedikit *luminance* teks sekunder menjadi minimal `#c4bfeb`.
+- **Perbaikan yang Diterapkan:**
+  - Nilai variabel `--color-mist` ditingkatkan dari `#a8a3cc` menjadi `#c4bfeb`.
+  - Nilai variabel `--color-indigo-lembut` ditingkatkan dari `#a9a4d4` menjadi `#c8c4f2`.
+  - Kedua warna teks sekunder kini memiliki rasio kontras >5:1 di seluruh latar gelap antarmuka aplikasi.
 
 ---
 
@@ -292,7 +313,7 @@ Proyek Arutha memiliki pondasi arsitektur yang sangat solid:
 | **BUG-02** | ✅ | Jaringan / Web | Stream SSE `/notifikasi/stream` macet di Next.js App Router | **P0 (Kritis)** | Sedang (stream `res.body`) |
 | **SEC-01** | ✅ | Keamanan | Open Redirect via `//attacker.com` di alur login | **P1 (Tinggi)** | Sangat Rendah (validasi string) |
 | **SEC-02** | ✅ | Keamanan | Ketiadaan Rate Limiting di Go Fiber API | **P1 (Tinggi)** | Sedang (pasang middleware limiter) |
-| **UX-01** | 🔶 | Fitur / UX | Ketiadaan menu Ganti Kata Sandi & Lupa Sandi | **P1 (Tinggi)** | Sedang (buat endpoint & UI form) |
+| **UX-01** | ✅ | Fitur / UX | Alur Lengkap Ganti Sandi & Lupa Sandi via Email | **P1 (Tinggi)** | Sedang (migrasi, mailer, UI) |
 | **BUG-04** | ✅ | Logika Web | Rute `/bakat` hilang dari `PROTECTED_PATHS` | **P2 (Sedang)** | Sangat Rendah (tambah 1 baris array) |
 | **SEC-03** | 🔶 | Keamanan | IDOR file bukti unggahan antar pengguna | **P2 (Sedang)** | Sedang (tabel relasi upload) |
 | **SEC-05** | ✅ | Keamanan | Prompt Injection The Arbiter pada bukti misi | **P2 (Sedang)** | Rendah (tag isolasi pembatas) |
@@ -304,7 +325,7 @@ Proyek Arutha memiliki pondasi arsitektur yang sangat solid:
 | **UX-02** | 🔶 | Gamifikasi | Fitur Streak Freeze & Misi Penebusan Rentetan | **P3 (Peningkatan)** | Sedang |
 | **UX-03** | 🔶 | UX / Gameplay | Pengurangan friksi pada misi kebiasaan mikro | **P3 (Peningkatan)** | Sedang |
 | **UX-04** | 🔶 | UX / Gameplay | Penalti dimensi → sistem debuff status | **P3 (Peningkatan)** | Sedang |
-| **UX-05** | 🔶 | Aksesibilitas | Kontras warna teks sekunder (WCAG 2.2 AA) | **P3 (Peningkatan)** | Rendah (CSS) |
+| **UX-05** | ✅ | Aksesibilitas | Kontras warna teks sekunder (WCAG 2.2 AA) | **P3 (Peningkatan)** | Rendah (CSS) |
 
 **Legenda:** ✅ Diperbaiki | 🔶 Belum diperbaiki | ℹ️ Tidak berlaku / dibatalkan
 

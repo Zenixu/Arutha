@@ -18,6 +18,7 @@ sql:
       - "migrations/000015_misi_ai_kustom.up.sql"
       - "migrations/000016_reroll_bakat.up.sql"
       - "migrations/000018_fcm_tokens.up.sql"
+      - "migrations/000019_password_reset.up.sql"
     queries: "queries"
     gen:
       go:

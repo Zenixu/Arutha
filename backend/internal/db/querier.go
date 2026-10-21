@@ -157,6 +157,7 @@ type Querier interface {
 	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (AruthaUser, error)
 	CreateMoodEntry(ctx context.Context, arg CreateMoodEntryParams) (AruthaMoodJournal, error)
 	CreateNameChange(ctx context.Context, arg CreateNameChangeParams) (AruthaNameChange, error)
+	CreatePasswordResetToken(ctx context.Context, arg CreatePasswordResetTokenParams) (PasswordResetToken, error)
 	// `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
 	// 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
 	// `konsekuensi` dan `durasi_hari` hanya terisi untuk misi yang disusun lewat
@@ -181,7 +182,9 @@ type Querier interface {
 	// cukup satu perjalanan ke database.
 	DaftarSurat(ctx context.Context, arg DaftarSuratParams) ([]DaftarSuratRow, error)
 	DeleteExpiredAICache(ctx context.Context) error
+	DeletePasswordResetToken(ctx context.Context, tokenHash string) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
+	DeleteUserPasswordResetTokens(ctx context.Context, userID pgtype.UUID) error
 	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
 	// Satu akun lengkap: dipakai untuk membuka panel kelola dan untuk menampilkan
 	// keadaan "sebelum" pada catatan tindakan admin.
@@ -207,6 +210,7 @@ type Querier interface {
 	// bolak-balik memakan sekitar 290 ms — tiga perjalanan berarti pengguna
 	// menunggu hampir satu detik setiap kali halaman dibuka.
 	GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error)
+	GetPasswordResetToken(ctx context.Context, tokenHash string) (GetPasswordResetTokenRow, error)
 	GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (AruthaQuestLog, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (AruthaUser, error)
@@ -428,6 +432,8 @@ type Querier interface {
 	// Menyunting misi sekaligus tombol aktif/nonaktif. Misi yang dinonaktifkan
 	// hilang dari daftar pengguna tetapi pengajuan lamanya tetap ada.
 	UbahMisiSpesial(ctx context.Context, arg UbahMisiSpesialParams) (UbahMisiSpesialRow, error)
+	// Mengubah kata sandi pengguna terautentikasi.
+	UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (AruthaUser, error)
 	// Mengubah bio dan/atau foto profil karakter. Keduanya opsional: parameter NULL
 	// berarti "jangan diubah", sedangkan teks kosong berarti "kosongkan" (dipakai
 	// untuk menghapus foto). COALESCE menjaga kolom apa adanya saat parameternya

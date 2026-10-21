@@ -27,11 +27,57 @@ export function SettingsForm() {
   const [savingNama, setSavingNama] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
   const kuotaNama = me.data.name_change;
   const sisaGantiNama = kuotaNama?.sisa ?? 3;
   const jatahNamaHabis = sisaGantiNama <= 0;
   const namaBerubah = nama.trim() !== (me.data.name ?? "") && nama.trim().length >= 2;
   const usernameBerubah = username.trim() !== me.data.username;
+
+  /** Ubah kata sandi akun pengguna terautentikasi. */
+  async function handleGantiPassword(event: FormEvent) {
+    event.preventDefault();
+    if (newPassword.length < 6) {
+      push({ kind: "error", title: "Kata sandi terlalu pendek", desc: "Minimal 6 karakter." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      push({
+        kind: "error",
+        title: "Kata sandi tidak cocok",
+        desc: "Konfirmasi kata sandi harus sama persis dengan kata sandi baru.",
+      });
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      await api.gantiKataSandi({
+        old_password: oldPassword,
+        new_password: newPassword,
+      });
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      push({
+        kind: "success",
+        title: "Kata sandi diperbarui",
+        desc: "Kata sandi akunmu berhasil diubah.",
+      });
+    } catch (error) {
+      push({
+        kind: "error",
+        title: "Gagal mengubah kata sandi",
+        desc: error instanceof ApiError ? error.message : "Coba lagi sebentar lagi.",
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  }
 
   /** Ganti nama panggilan — dijatah 3 kali per minggu oleh server. */
   async function handleGantiNama(event: FormEvent) {
@@ -207,9 +253,46 @@ export function SettingsForm() {
             menggulir halaman ini. */}
         <Lipat
           judul="Keamanan"
-          ringkas="Kata sandi ter-hash · keluar dari akun ini"
+          ringkas="Ubah kata sandi · keluar dari akun ini"
           ikon={<ShieldCheck className="h-4 w-4" aria-hidden />}
         >
+          <form onSubmit={handleGantiPassword} className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">Ubah Kata Sandi</h3>
+            <Input
+              label="Kata sandi lama"
+              type="password"
+              value={oldPassword}
+              placeholder="••••••••"
+              onChange={(e) => setOldPassword(e.target.value)}
+              hint="Masukkan kata sandi yang saat ini digunakan."
+            />
+            <Input
+              label="Kata sandi baru"
+              type="password"
+              value={newPassword}
+              placeholder="••••••••"
+              onChange={(e) => setNewPassword(e.target.value)}
+              hint="Minimal 6 karakter."
+            />
+            <Input
+              label="Konfirmasi kata sandi baru"
+              type="password"
+              value={confirmPassword}
+              placeholder="••••••••"
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+            <Button
+              type="submit"
+              loading={savingPassword}
+              disabled={!newPassword || newPassword.length < 6 || newPassword !== confirmPassword}
+            >
+              <Check className="h-4 w-4" />
+              Simpan kata sandi baru
+            </Button>
+          </form>
+
+          <div className="my-5 border-t border-line" />
+
           <ul className="space-y-2 text-sm text-mist">
             <li>• Kata sandi disimpan dalam bentuk hash (bcrypt) — tidak pernah dalam bentuk asli.</li>
             <li>• Sesi memakai token yang tersimpan di cookie httpOnly, tidak bisa dibaca JavaScript.</li>

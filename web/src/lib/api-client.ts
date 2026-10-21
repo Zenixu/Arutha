@@ -181,6 +181,20 @@ export const api = {
       }),
     ),
 
+  /** Minta tautan pemulihan kata sandi lewat email. */
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  /** Buat kata sandi baru menggunakan token pemulihan dari email. */
+  resetPassword: (body: { token: string; new_password: string }) =>
+    request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
   /** Ambil 10 pertanyaan perkenalan + rasi bintang dari tanggal lahir. */
   onboardingQuestions: (birthDate: string) =>
     request<OnboardingQuestions>("/onboarding/questions", {
@@ -291,6 +305,13 @@ export const api = {
     request<{ name: string; name_change: NameChangeQuota; message: string }>("/me/name", {
       method: "POST",
       body: JSON.stringify({ name }),
+    }),
+
+  /** Ubah kata sandi akun pengguna terautentikasi. */
+  gantiKataSandi: (body: { old_password?: string; new_password: string }) =>
+    request<{ message: string }>("/me/password", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
 
   /**
