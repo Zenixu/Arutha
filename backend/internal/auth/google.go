@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -74,8 +75,14 @@ func VerifyGoogleIDToken(ctx context.Context, idToken, clientID string) (GoogleC
 	if claims.EmailVerified != "" && claims.EmailVerified != "true" {
 		return kosong, ErrGoogleTokenInvalid
 	}
-	if exp, err := time.Parse(time.RFC3339, claims.ExpiresAt); err == nil && exp.Before(time.Now()) {
-		return kosong, ErrGoogleTokenInvalid
+	if claims.ExpiresAt != "" {
+		if sec, err := strconv.ParseInt(claims.ExpiresAt, 10, 64); err == nil {
+			if time.Unix(sec, 0).Before(time.Now()) {
+				return kosong, ErrGoogleTokenInvalid
+			}
+		} else if exp, err := time.Parse(time.RFC3339, claims.ExpiresAt); err == nil && exp.Before(time.Now()) {
+			return kosong, ErrGoogleTokenInvalid
+		}
 	}
 
 	return claims, nil

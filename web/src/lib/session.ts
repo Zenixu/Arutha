@@ -42,6 +42,7 @@ export const PROTECTED_PATHS = [
   "/codex",
   "/mail",
   "/admin",
+  "/bakat",
 ];
 
 /** Halaman login/daftar — dialihkan ke dashboard bila sudah masuk. */

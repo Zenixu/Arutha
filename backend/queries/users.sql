@@ -32,7 +32,7 @@ RETURNING *;
 -- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
-WHERE id = $1
+WHERE id = $1 AND (last_active IS NULL OR last_active < now()::date)
 RETURNING *;
 
 -- name: CountUsers :one

@@ -281,8 +281,16 @@ const batasLanjutanOnboarding = 25 * time.Second
 // Urutannya: cache → AI → daftar cadangan. Apa pun yang terjadi, balasannya
 // selalu berisi 5 pertanyaan yang layak ditampilkan.
 func (h *Handler) OnboardingFollowUp(c *fiber.Ctx) error {
-	if _, err := currentUserID(c); err != nil {
+	id, err := currentUserID(c)
+	if err != nil {
 		return err
+	}
+	user, err := h.Q.GetUserByID(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal membaca data pengguna")
+	}
+	if user.OnboardedAt.Valid {
+		return fiber.NewError(fiber.StatusConflict, "kamu sudah menyelesaikan perkenalan")
 	}
 	var req models.OnboardingFollowUpRequest
 	_ = c.BodyParser(&req)
@@ -481,6 +489,13 @@ func (h *Handler) OnboardingAnalyze(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
 		return err
+	}
+	user, err := h.Q.GetUserByID(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal membaca data pengguna")
+	}
+	if user.OnboardedAt.Valid {
+		return fiber.NewError(fiber.StatusConflict, "kamu sudah menyelesaikan perkenalan")
 	}
 	var req models.OnboardingAnalyzeRequest
 	if err := c.BodyParser(&req); err != nil {

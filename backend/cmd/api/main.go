@@ -13,6 +13,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/joho/godotenv"
@@ -32,6 +33,9 @@ func main() {
 	_ = godotenv.Load("../.env")
 
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		log.Fatal(err)
+	}
 
 	ctx := context.Background()
 	pool, err := database.Connect(ctx, cfg.DatabaseURL)
@@ -62,13 +66,38 @@ func main() {
 		AllowCredentials: true,
 	}))
 
+	// ── Pembatas laju (rate limiter) ────────────────────────────
+	// Melindungi endpoint sensitif dari brute force, pemborosan kuota AI,
+	// dan penyerangan disk melalui unggahan berulang.
+	authLimiter := limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: 1 * time.Minute,
+		LimitReached: func(c *fiber.Ctx) error {
+			return fiber.NewError(fiber.StatusTooManyRequests, "terlalu banyak percobaan, coba lagi nanti")
+		},
+	})
+	aiLimiter := limiter.New(limiter.Config{
+		Max:        20,
+		Expiration: 1 * time.Minute,
+		LimitReached: func(c *fiber.Ctx) error {
+			return fiber.NewError(fiber.StatusTooManyRequests, "batas percakapan AI tercapai, tunggu sebentar")
+		},
+	})
+	uploadLimiter := limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: 1 * time.Minute,
+		LimitReached: func(c *fiber.Ctx) error {
+			return fiber.NewError(fiber.StatusTooManyRequests, "terlalu banyak unggahan, coba lagi nanti")
+		},
+	})
+
 	// Rute publik
 	app.Get("/healthz", h.Health)
 	app.Get("/codex", h.Codex)
-	app.Post("/auth/register", h.Register)
-	app.Post("/auth/login", h.Login)
-	app.Post("/auth/google", h.GoogleLogin)
-	app.Post("/auth/refresh", h.Refresh)
+	app.Post("/auth/register", authLimiter, h.Register)
+	app.Post("/auth/login", authLimiter, h.Login)
+	app.Post("/auth/google", authLimiter, h.GoogleLogin)
+	app.Post("/auth/refresh", authLimiter, h.Refresh)
 
 	// Rute perlu login
 	api := app.Group("/", middleware.RequireAuth(cfg.JWTSecret))
@@ -78,7 +107,7 @@ func main() {
 	api.Get("/notifikasi/stream", h.AlirNotifikasi)
 	api.Post("/me/name", h.GantiNama)
 	api.Post("/me/tutorial", h.TutorialDone)
-	api.Post("/uploads", h.UnggahGambar)
+	api.Post("/uploads", uploadLimiter, h.UnggahGambar)
 	api.Get("/uploads/:file", h.AmbilGambar)
 	api.Post("/auth/logout", h.Logout)
 	api.Post("/onboarding/questions", h.OnboardingQuestions)
@@ -132,10 +161,10 @@ func main() {
 	api.Get("/misi-spesial", h.MisiSpesialSaya)
 	api.Post("/misi-spesial/:id/ajukan", h.AjukanMisiSpesial)
 
-	api.Post("/quests/refresh", h.RefreshQuests)
-	api.Post("/ai/chat", h.Chat)
+	api.Post("/quests/refresh", aiLimiter, h.RefreshQuests)
+	api.Post("/ai/chat", aiLimiter, h.Chat)
 	api.Get("/ai/history", h.ChatHistory)
-	api.Post("/ai/mental-check", h.MentalCheck)
+	api.Post("/ai/mental-check", aiLimiter, h.MentalCheck)
 	api.Get("/ai/status", h.AIStatus)
 
 	// Bakat (gacha). `GET /talents` mengirim keadaan lengkapnya; sisanya

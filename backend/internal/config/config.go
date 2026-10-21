@@ -2,6 +2,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -96,6 +97,21 @@ func Load() Config {
 			RaceWidth:        2,
 		},
 	}
+}
+
+// Validate memeriksa pengaturan yang berbahaya di lingkungan produksi.
+//
+// Dipanggil di main() setelah Load(). Di mode "development" tidak ada
+// pengecekan supaya pengembang lokal tidak terganggu.
+func (c Config) Validate() error {
+	if c.Env != "production" {
+		return nil
+	}
+	if c.JWTSecret == "dev-secret-change-me" || c.JWTSecret == "" {
+		return fmt.Errorf("FATAL: JWT_SECRET masih memakai nilai default atau kosong di mode production — " +
+			"siapa pun bisa menandatangani token admin palsu. Setel variabel lingkungan JWT_SECRET")
+	}
+	return nil
 }
 
 func getenv(key, def string) string {

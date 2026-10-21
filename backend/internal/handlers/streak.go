@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"errors"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/content"
@@ -81,6 +83,11 @@ func (h *Handler) ClaimStreak(c *fiber.Ctx) error {
 
 	updated, err := h.Q.SetStreak(c.Context(), dbgen.SetStreakParams{ID: id, Streak: baru})
 	if err != nil {
+		// Pagar atomik di SQL: bila dua permintaan datang bersamaan, yang kedua
+		// tidak menemukan baris (last_active sudah diperbarui oleh yang pertama).
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fiber.NewError(fiber.StatusConflict, "streak hari ini sudah diklaim")
+		}
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui streak")
 	}
 	return c.JSON(fiber.Map{
@@ -88,3 +95,4 @@ func (h *Handler) ClaimStreak(c *fiber.Ctx) error {
 		"last_active": content.Hari(sekarang),
 	})
 }
+

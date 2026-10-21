@@ -227,6 +227,9 @@ type Querier interface {
 	// Membersihkan seluruh surat yang sudah dibaca. Ini yang dipakai tombol
 	// "Hapus yang sudah dibaca" — surat belum dibaca tidak ikut terhapus.
 	HapusSuratDibaca(ctx context.Context, userID pgtype.UUID) (int64, error)
+	// Dipanggil saat keluar: token yang sudah tidak dipakai ditutup dari luar,
+	// jadi perangkat lama berhenti menerima surat untuk akun yang sudah pindah.
+	HapusToken(ctx context.Context, token string) error
 	HitungLaporan(ctx context.Context, arg HitungLaporanParams) (int32, error)
 	// Jatah "Buat misi dengan AI" dipisah per jenis: harian satu kali SEHARI,
 	// mingguan satu kali SEMINGGU, bulanan satu kali SEBULAN. Menggunakan satu
@@ -365,6 +368,8 @@ type Querier interface {
 	// (content.KandidatMisiTambahan) memakai tanggal sebagai pengundi — jadi
 	// misinya berganti-ganti tanpa perlu tabel undian.
 	SapuMisiKedaluwarsa(ctx context.Context, arg SapuMisiKedaluwarsaParams) (SapuMisiKedaluwarsaRow, error)
+	// Dipakai pengumuman menyeluruh (misal surat ke seluruh pengguna).
+	SemuaToken(ctx context.Context) ([]string, error)
 	SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUser, error)
 	// ── Tindakan pada akun ────────────────────────────────────
 	// Menulis XP dan level sekaligus. Keduanya dihitung di Go lebih dulu: XP lama
@@ -391,6 +396,9 @@ type Querier interface {
 	SimpanJawabanOnboarding(ctx context.Context, arg SimpanJawabanOnboardingParams) error
 	// Satu laporan per hari untuk setiap misi (dijaga batasan unik di database).
 	SimpanLaporan(ctx context.Context, arg SimpanLaporanParams) (AruthaQuestReport, error)
+	// Menyimpan token FCM satu perangkat. `ON CONFLICT` menimpa user_id lama:
+	// token yang berpindah akun tidak pernah tertinggal sebagai milik akun sebelumnya.
+	SimpanToken(ctx context.Context, arg SimpanTokenParams) error
 	// Nama yang sedang dipakai, pemakaian jatah dalam 7 hari terakhir, dan kapan
 	// jatah paling awal kembali. Satu baris hasil, satu perjalanan ke database.
 	StatusGantiNama(ctx context.Context, id pgtype.UUID) (StatusGantiNamaRow, error)
@@ -413,6 +421,8 @@ type Querier interface {
 	// seperti jalur hadiah misi harian. Bila misinya tidak menunjuk dimensi, tidak
 	// ada yang berubah.
 	TerapkanHadiahSpesial(ctx context.Context, arg TerapkanHadiahSpesialParams) error
+	// Token satu akun — bisa lebih dari satu bila pengguna punya beberapa perangkat.
+	TokenPengguna(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	// Daftar halaman yang tutorialnya sudah dilihat pengguna ini.
 	TutorialSelesai(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	// Menyunting misi sekaligus tombol aktif/nonaktif. Misi yang dinonaktifkan
@@ -427,10 +437,6 @@ type Querier interface {
 	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
-	HapusToken(ctx context.Context, token string) error
-	SimpanToken(ctx context.Context, arg SimpanTokenParams) error
-	TokenPengguna(ctx context.Context, userID pgtype.UUID) ([]string, error)
-	SemuaToken(ctx context.Context) ([]string, error)
 }
 
 var _ Querier = (*Queries)(nil)

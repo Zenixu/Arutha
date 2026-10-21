@@ -89,7 +89,11 @@ export function AuthForm({ awal }: { awal: Mode }) {
     if (user.onboarded === false) {
       router.replace("/onboarding");
     } else {
-      router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard");
+      const target =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.startsWith("/\\")
+          ? nextPath
+          : "/dashboard";
+      router.replace(target);
     }
     router.refresh();
   }

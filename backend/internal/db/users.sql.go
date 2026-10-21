@@ -419,7 +419,7 @@ func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaU
 const setStreak = `-- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
-WHERE id = $1
+WHERE id = $1 AND (last_active IS NULL OR last_active < now()::date)
 RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 

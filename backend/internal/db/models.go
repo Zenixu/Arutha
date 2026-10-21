@@ -24,6 +24,13 @@ type AruthaAdminAction struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type AruthaDeviceToken struct {
+	Token     string             `json:"token"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Platform  string             `json:"platform"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
 type AruthaGlobalQuest struct {
 	ID          pgtype.UUID        `json:"id"`
 	Title       string             `json:"title"`

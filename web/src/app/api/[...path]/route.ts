@@ -109,6 +109,15 @@ async function handle(req: NextRequest, ctx: Ctx) {
   try {
     if (res.status === 204) {
       out = new NextResponse(null, { status: 204 });
+    } else if (tipeBalasan.includes("text/event-stream")) {
+      out = new NextResponse(res.body, {
+        status: res.status,
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
     } else if (tipeBalasan.includes("application/json")) {
       const payload = await res.json().catch(() => null);
       out = NextResponse.json(payload, { status: res.status });
