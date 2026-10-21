@@ -207,58 +207,56 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           aria-hidden
         />
 
-        {/* Top: Avatar + Details in unified responsive row */}
-        <div className="relative flex items-start gap-3.5 sm:gap-5">
-          {/* Avatar with Level Badge */}
-          <div className="relative shrink-0">
-            <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void shadow-lg ring-2 ring-aurum/40 sm:h-20 sm:w-20 sm:text-2xl">
-              <FotoKarakter url={me.avatar_url} nama={nama} inisial={inisial} />
-            </div>
-            <span className="absolute -right-1 -bottom-1 rounded-full bg-gradient-to-r from-aurum to-amber-500 px-1.5 py-0.2 text-[9.5px] font-black text-void shadow-md ring-2 ring-void sm:text-[10.5px]">
-              Lv.{me.level}
-            </span>
-          </div>
-
-          {/* Details & Action */}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">{nama}</h2>
-                <p className="truncate text-xs text-mist">@{me.username}</p>
+        {/* Row 1: Avatar + Name & Username + Edit Button */}
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            {/* Avatar with Level Badge */}
+            <div className="relative shrink-0">
+              <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void shadow-lg ring-2 ring-aurum/40 sm:h-18 sm:w-18 sm:text-2xl">
+                <FotoKarakter url={me.avatar_url} nama={nama} inisial={inisial} />
               </div>
-
-              <TombolUbahProfil ringkas className="shrink-0 text-xs px-2.5 py-1 h-8" />
+              <span className="absolute -right-1 -bottom-1 rounded-full bg-gradient-to-r from-aurum to-amber-500 px-1.5 py-0.2 text-[9px] font-black text-void shadow-md ring-2 ring-void sm:text-[10px]">
+                Lv.{me.level}
+              </span>
             </div>
 
-            {/* Badges: Archetype & Zodiac */}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {archetype && gaya ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow-xs",
-                    gaya.latar,
-                    gaya.teks,
-                    gaya.garis,
-                  )}
-                >
-                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                  <span className="truncate max-w-[130px] sm:max-w-none">{archetype.title}</span>
-                </span>
-              ) : null}
-
-              {zodiac ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs">
-                  <span aria-hidden>{zodiac.icon}</span>
-                  <span>
-                    {zodiac.name} · {zodiac.element}
-                  </span>
-                </span>
-              ) : null}
+            {/* Name & @handle */}
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-bold tracking-tight text-white sm:text-2xl">{nama}</h2>
+              <p className="truncate text-xs text-mist">@{me.username}</p>
             </div>
           </div>
+
+          <TombolUbahProfil ringkas className="shrink-0 text-xs px-2.5 py-1 h-8" />
         </div>
 
-        {/* Bio (only rendered if present to avoid wasting vertical mobile space) */}
+        {/* Row 2: Badges spanning full width (prevents cramped wrapping on mobile) */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {archetype && gaya ? (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-xs",
+                gaya.latar,
+                gaya.teks,
+                gaya.garis,
+              )}
+            >
+              <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+              <span>{archetype.title}</span>
+            </span>
+          ) : null}
+
+          {zodiac ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-2.5 py-1 text-xs font-semibold text-white shadow-xs">
+              <span aria-hidden>{zodiac.icon}</span>
+              <span>
+                {zodiac.name} · {zodiac.element}
+              </span>
+            </span>
+          ) : null}
+        </div>
+
+        {/* Bio (only rendered if present) */}
         {bio ? (
           <p className="mt-3 rounded-xl border border-line/40 bg-white/[0.02] px-3 py-2 text-xs leading-relaxed text-mist italic">
             &ldquo;{bio}&rdquo;
@@ -279,50 +277,58 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           <Progress value={percent} label="Kemajuan menuju level berikutnya" />
         </div>
 
-        {/* 4 Stat Summary Highlights (1 compact row on mobile, 4 columns) */}
+        {/* 4 Stat Highlights: 2x2 grid on mobile for generous breathing room, 4-col on desktop */}
         <div
-          className="mt-3 grid grid-cols-4 gap-1.5 border-t border-line/50 pt-2.5 sm:gap-2.5"
+          className="mt-3.5 grid grid-cols-2 gap-2 border-t border-line/50 pt-3 sm:grid-cols-4 sm:gap-3"
           data-tour="karakter-ringkasan"
           aria-label="Ringkasan Karakter"
         >
-          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
-            <div className="flex items-center gap-1 text-streak">
-              <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
-                <AngkaNaik ke={me.streak} />
-              </span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-streak/10 text-streak">
+              <Flame className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-white sm:text-sm">
+                <AngkaNaik ke={me.streak} /> hari
+              </p>
+              <p className="truncate text-[10px] text-mist">Rentetan hari</p>
             </div>
-            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Streak</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
-            <div className="flex items-center gap-1 text-arcana">
-              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
+          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-arcana/10 text-arcana">
+              <Sparkles className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-white sm:text-sm">
                 <AngkaNaik ke={me.xp} format={formatNumber} />
-              </span>
+              </p>
+              <p className="truncate text-[10px] text-mist">Total XP</p>
             </div>
-            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Total XP</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
-            <div className="flex items-center gap-1 text-cyan-400">
-              <Target className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
-                {rataRata === null ? "—" : <AngkaNaik ke={rataRata} />}
-              </span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-500/10 text-cyan-400">
+              <Target className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-white sm:text-sm">
+                {rataRata === null ? "—" : <AngkaNaik ke={rataRata} akhiran="/100" />}
+              </p>
+              <p className="truncate text-[10px] text-mist">Rata-rata stat</p>
             </div>
-            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Rata Stat</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
-            <div className="flex items-center gap-1 text-amber-400">
-              <History className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
-                <AngkaNaik ke={catatan.length} />
-              </span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-400">
+              <History className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-white sm:text-sm">
+                <AngkaNaik ke={catatan.length} akhiran=" titik" />
+              </p>
+              <p className="truncate text-[10px] text-mist">Perubahan stat</p>
             </div>
-            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Riwayat</span>
           </div>
         </div>
       </section>
@@ -522,101 +528,115 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
         </div>
       )}
 
-      {/* 4. TAB 2: RIWAYAT & TREN */}
+      {/* 4. TAB 2: RIWAYAT & TREN (RESPONSIVE 2-COLUMN ON DESKTOP, BALANCED & NO EMPTY VOID) */}
       {tabAktif === "riwayat" && (
-        <div className="space-y-5">
-          {/* Grafik Perkembangan */}
-          <section className="panel p-5 sm:p-6" data-tour="karakter-perkembangan">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <div>
-                <h2 className="text-base font-bold text-white">Tren Perkembangan</h2>
-                <p className="text-xs text-mist">Grafik perubahan dimensi dari waktu ke waktu</p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <StatTrendChart history={catatan} />
-            </div>
-          </section>
-
-          {/* Catatan Log Harian */}
-          <section className="panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 className="text-sm font-semibold text-white">Catatan Perubahan</h2>
-              {catatan.length > 0 ? (
-                <p className="text-xs text-mist">{catatan.length} perubahan tercatat</p>
-              ) : null}
-            </div>
-
-            {catatan.length === 0 ? (
-              <p className="mt-4 text-xs text-mist">Belum ada riwayat perubahan tercatat.</p>
-            ) : (
-              <>
-                <div
-                  className={cn(
-                    KOLOM_RIWAYAT,
-                    "mt-3.5 border-b border-line pb-2 text-[10px] font-semibold tracking-wide text-mist uppercase",
-                  )}
-                >
-                  <span>Dimensi</span>
-                  <span className="text-right">Selisih</span>
-                  <span className="text-right">Nilai</span>
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Kolom Kiri: Grafik Tren (7 Cols) */}
+          <div className="space-y-5 lg:col-span-7">
+            <section className="panel p-5 sm:p-6" data-tour="karakter-perkembangan">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div>
+                  <h2 className="text-base font-bold text-white">Tren Perkembangan</h2>
+                  <p className="text-xs text-mist">Arah perubahan lima dimensi dari waktu ke waktu</p>
                 </div>
-
-                {kelompokRiwayat.map((hari) => (
-                  <div key={hari.kunci} className="pt-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-[11px] font-semibold text-mist">{hari.label}</span>
-                      <span className="h-px flex-1 bg-line" aria-hidden />
-                    </div>
-
-                    <ul className="mt-1">
-                      {hari.baris.map((entri) => (
-                        <li key={entri.id} className={cn(KOLOM_RIWAYAT, "py-1.5")}>
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-[2px]"
-                              style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
-                              aria-hidden
-                            />
-                            <span className="truncate text-sm text-white">
-                              {DIMENSION_LABEL[entri.dimension]}
-                            </span>
-                          </span>
-                          <span
-                            className={cn(
-                              "text-right text-xs font-semibold tabular-nums",
-                              entri.selisih === null
-                                ? "text-mist"
-                                : entri.selisih > 0
-                                  ? "text-karma"
-                                  : "text-bahaya",
-                            )}
-                          >
-                            {entri.selisih === null
-                              ? "—"
-                              : `${entri.selisih > 0 ? "+" : "−"}${Math.abs(entri.selisih)}`}
-                          </span>
-                          <span className="text-right text-sm font-bold text-white tabular-nums">
-                            {entri.value}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-
-                {riwayatDihitung.length > riwayatTerlihat.length ? (
-                  <button
-                    type="button"
-                    onClick={() => setTampilSemuaRiwayat(true)}
-                    className="mt-4 rounded-lg text-xs font-semibold text-arcana transition hover:underline"
-                  >
-                    Tampilkan semua ({riwayatDihitung.length})
-                  </button>
+                {stats && terkuat ? (
+                  <span className="text-xs text-mist">
+                    Tertinggi:{" "}
+                    <strong className="font-semibold" style={{ color: DIMENSION_HEX[terkuat] }}>
+                      {DIMENSION_LABEL[terkuat]} ({stats[terkuat]})
+                    </strong>
+                  </span>
                 ) : null}
-              </>
-            )}
-          </section>
+              </div>
+              <div className="mt-4">
+                <StatTrendChart history={catatan} stats={stats ?? undefined} />
+              </div>
+            </section>
+          </div>
+
+          {/* Kolom Kanan: Catatan Log Harian (5 Cols) */}
+          <div className="space-y-5 lg:col-span-5">
+            <section className="panel p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 className="text-sm font-semibold text-white">Catatan Perubahan</h2>
+                {catatan.length > 0 ? (
+                  <p className="text-xs text-mist">{catatan.length} perubahan tercatat</p>
+                ) : null}
+              </div>
+
+              {catatan.length === 0 ? (
+                <p className="mt-4 text-xs text-mist">Belum ada riwayat perubahan tercatat.</p>
+              ) : (
+                <>
+                  <div
+                    className={cn(
+                      KOLOM_RIWAYAT,
+                      "mt-3.5 border-b border-line pb-2 text-[10px] font-semibold tracking-wide text-mist uppercase",
+                    )}
+                  >
+                    <span>Dimensi</span>
+                    <span className="text-right">Selisih</span>
+                    <span className="text-right">Nilai</span>
+                  </div>
+
+                  <div className="max-h-[460px] overflow-y-auto pr-1">
+                    {kelompokRiwayat.map((hari) => (
+                      <div key={hari.kunci} className="pt-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[11px] font-semibold text-mist">{hari.label}</span>
+                          <span className="h-px flex-1 bg-line" aria-hidden />
+                        </div>
+
+                        <ul className="mt-1">
+                          {hari.baris.map((entri) => (
+                            <li key={entri.id} className={cn(KOLOM_RIWAYAT, "py-1.5")}>
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-[2px]"
+                                  style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
+                                  aria-hidden
+                                />
+                                <span className="truncate text-xs sm:text-sm text-white">
+                                  {DIMENSION_LABEL[entri.dimension]}
+                                </span>
+                              </span>
+                              <span
+                                className={cn(
+                                  "text-right text-xs font-semibold tabular-nums",
+                                  entri.selisih === null
+                                    ? "text-mist"
+                                    : entri.selisih > 0
+                                      ? "text-karma"
+                                      : "text-bahaya",
+                                )}
+                              >
+                                {entri.selisih === null
+                                  ? "—"
+                                  : `${entri.selisih > 0 ? "+" : "−"}${Math.abs(entri.selisih)}`}
+                              </span>
+                              <span className="text-right text-xs sm:text-sm font-bold text-white tabular-nums">
+                                {entri.value}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+
+                  {riwayatDihitung.length > riwayatTerlihat.length ? (
+                    <button
+                      type="button"
+                      onClick={() => setTampilSemuaRiwayat(true)}
+                      className="mt-4 rounded-lg text-xs font-semibold text-arcana transition hover:underline"
+                    >
+                      Tampilkan semua ({riwayatDihitung.length})
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </section>
+          </div>
         </div>
       )}
     </div>

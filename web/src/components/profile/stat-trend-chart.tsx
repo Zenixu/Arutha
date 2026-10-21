@@ -3,7 +3,13 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
 import { useKurangGerak } from "@/hooks/use-kurang-gerak";
-import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
+import {
+  DIMENSION_LABEL,
+  DIMENSIONS,
+  type CharacterStats,
+  type Dimension,
+  type StatHistoryEntry,
+} from "@/lib/types";
 import { DIMENSION_HEX } from "./dimension-radar";
 
 /**
@@ -14,9 +20,9 @@ import { DIMENSION_HEX } from "./dimension-radar";
  * gambar, jadi label tetap terbaca alih-alih mengecil jadi 5 px. Di layar lebar
  * lebarnya dibatasi 440 px agar garis tidak ikut membengkak.
  */
-const W = 360;
-const H = 200;
-const PAD = { left: 34, right: 10, top: 12, bottom: 26 };
+const W = 500;
+const H = 220;
+const PAD = { left: 34, right: 14, top: 14, bottom: 26 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
@@ -50,17 +56,15 @@ function shortStamp(iso: string) {
 }
 
 /**
- * Grafik garis perkembangan lima dimensi — SVG murni.
- * Nilai yang belum tercatat pada suatu titik mengikuti nilai terakhir
- * (carry-forward), sehingga garis tetap utuh dan mudah dibaca.
- *
- * Saat masuk layar tiap garis **tergambar** dari kiri ke kanan (`pathLength`),
- * lalu titik ujungnya menyusul. Yang dianimasikan hanya `stroke-dashoffset` dan
- * `opacity` — bukan geometri SVG — jadi tidak ada perhitungan ulang tata letak
- * tiap frame. Pemicunya satu `useInView` untuk seluruh gambar supaya kelima
- * garis mulai bersamaan; jeda antargaris dibuat dari indeksnya.
+ * Grafik garis perkembangan lima dimensi — SVG murni dan responsif.
  */
-export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
+export function StatTrendChart({
+  history,
+  stats,
+}: {
+  history: StatHistoryEntry[];
+  stats?: CharacterStats;
+}) {
   const rows = buildRows(history);
   const kurangGerak = useKurangGerak();
   const wadah = useRef<SVGSVGElement>(null);
@@ -90,11 +94,11 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
   });
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <svg
         ref={wadah}
         viewBox={`0 0 ${W} ${H}`}
-        className="anim-rise h-auto w-full max-w-[440px]"
+        className="anim-rise h-auto w-full"
         role="img"
         aria-label="Grafik perkembangan lima dimensi"
       >
@@ -114,7 +118,7 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
               y={yFor(value)}
               textAnchor="end"
               dominantBaseline="middle"
-              fontSize={13}
+              fontSize={12}
               fill="var(--color-mist)"
             >
               {value}
@@ -178,28 +182,39 @@ export function StatTrendChart({ history }: { history: StatHistoryEntry[] }) {
           );
         })}
 
-        <text x={PAD.left} y={H - 8} fontSize={13} fill="var(--color-mist)">
+        <text x={PAD.left} y={H - 8} fontSize={12} fill="var(--color-mist)">
           {shortStamp(rows[0].at)}
         </text>
-        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={13} fill="var(--color-mist)">
+        <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize={12} fill="var(--color-mist)">
           {shortStamp(rows[rows.length - 1].at)}
         </text>
       </svg>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {DIMENSIONS.map((dimension) => (
-          <li key={dimension} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-mist">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: DIMENSION_HEX[dimension] }}
-            />
-            {DIMENSION_LABEL[dimension]}
-          </li>
-        ))}
+      <ul className="flex flex-wrap gap-2 pt-1">
+        {DIMENSIONS.map((dimension) => {
+          const val = stats ? stats[dimension] : null;
+          return (
+            <li
+              key={dimension}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line/60 bg-white/[0.02] px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              <span
+                className="inline-block h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: DIMENSION_HEX[dimension] }}
+              />
+              <span>{DIMENSION_LABEL[dimension]}</span>
+              {val !== null && (
+                <span className="text-[11px] font-bold" style={{ color: DIMENSION_HEX[dimension] }}>
+                  {val}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       <p className="text-[11px] text-mist">
-        Skala tetap 0–100, jadi perubahan beberapa poin saja terlihat landai.
+        Skala tetap 0–100, memperlihatkan arah pertumbuhan setiap dimensi secara proporsional.
       </p>
     </div>
   );

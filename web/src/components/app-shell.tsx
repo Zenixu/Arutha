@@ -123,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
       {/* ── Bilah atas: satu bilah membulat berisi pil-pil, seperti referensi ── */}
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
+      <header className="sticky top-0 z-40 bg-void/85 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 border-b border-line/20 transition-colors">
         {/* Semua isi bilah ini sengaja disetel **setinggi 40 px** (`h-10`):
             pil merek, butir menu, lencana rentetan, dan tombol ikon. Sebelumnya
             tingginya campur — pil merek 52 px, butir menu 32 px, tombol ikon
