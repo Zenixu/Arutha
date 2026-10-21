@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium transition",
+                    "inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium transition duration-150 active:scale-95",
                     active ? "bg-white/10 text-white" : "text-mist hover:bg-white/5 hover:text-white",
                   )}
                 >

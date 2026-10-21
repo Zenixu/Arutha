@@ -53,7 +53,7 @@ export function NavBawah() {
                 className={cn(
                   // `h-14` = 56 px: di atas ambang 44 px, jadi tetap nyaman
                   // disentuh dan labelnya tidak perlu disembunyikan.
-                  "flex h-14 flex-col items-center justify-center gap-1 transition-colors",
+                  "flex h-14 flex-col items-center justify-center gap-1 transition-all duration-150 active:scale-90",
                   active ? "text-arcana" : "text-mist hover:text-white",
                 )}
               >

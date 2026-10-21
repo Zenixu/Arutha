@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { NavProgress } from "./nav-progress";
 import { Toaster } from "./toast";
 
 /** Penyedia React Query untuk seluruh aplikasi. */
@@ -21,6 +22,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
+      <NavProgress />
       {children}
       <Toaster />
     </QueryClientProvider>

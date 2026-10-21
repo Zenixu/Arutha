@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import { Crown, Flame, Loader2, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLeaderboard } from "@/hooks/use-leaderboard";
+import { api } from "@/lib/api-client";
 import {
   LEADERBOARD_CATEGORIES,
   LEADERBOARD_CATEGORY_TONE,
@@ -31,14 +32,43 @@ const MEDAL: Record<number, string> = {
 };
 
 function Avatar({ entry }: { entry: LeaderboardEntry }) {
-  if (entry.avatar_url) {
+  const [foto, setFoto] = useState<string | null>(null);
+  const [gagal, setGagal] = useState(false);
+  const url = entry.avatar_url;
+
+  useEffect(() => {
+    if (!url?.startsWith("/uploads/")) return;
+    let aktif = true;
+    let blob: string | null = null;
+    void api
+      .ambilGambar(url)
+      .then((hasil) => {
+        if (aktif) {
+          blob = hasil;
+          setFoto(hasil);
+        } else URL.revokeObjectURL(hasil);
+      })
+      .catch(() => {
+        if (aktif) setGagal(true);
+      });
+
+    return () => {
+      aktif = false;
+      if (blob) URL.revokeObjectURL(blob);
+    };
+  }, [url]);
+
+  const sumber = foto ?? (url && !url.startsWith("/uploads/") ? url : null);
+
+  if (sumber && !gagal) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={entry.avatar_url}
+        src={sumber}
         alt=""
         className="h-10 w-10 shrink-0 rounded-full object-cover"
         referrerPolicy="no-referrer"
+        onError={() => setGagal(true)}
       />
     );
   }

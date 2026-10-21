@@ -51,7 +51,16 @@ const nextConfig: NextConfig = {
         trailingSlash: true,
         images: { unoptimized: true },
       }
-    : {}),
+    : {
+        async rewrites() {
+          return [
+            {
+              source: "/uploads/:path*",
+              destination: "/api/uploads/:path*",
+            },
+          ];
+        },
+      }),
 };
 
 export default nextConfig;
