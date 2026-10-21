@@ -15,6 +15,9 @@ sql:
       - "migrations/000012_admin.up.sql"
       - "migrations/000013_bakat_kartu.up.sql"
       - "migrations/000014_bio_profil.up.sql"
+      - "migrations/000015_misi_ai_kustom.up.sql"
+      - "migrations/000016_reroll_bakat.up.sql"
+      - "migrations/000018_fcm_tokens.up.sql"
     queries: "queries"
     gen:
       go:

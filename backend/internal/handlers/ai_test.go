@@ -110,3 +110,21 @@ func TestTruncateRunes(t *testing.T) {
 		t.Fatalf("pemotongan harus berbasis huruf, dapat %q", got)
 	}
 }
+
+func TestRapikanKonsekuensi(t *testing.T) {
+	kasus := []struct {
+		nama string
+		in   string
+		poin int
+		want string
+	}{
+		{"angka salah ditimpa", "Kalau lewat, RAGA turun 15 poin. Ayo konsisten.", 5, "Kalau lewat, RAGA turun 5 poin. Ayo konsisten."},
+		{"tanpa spasi tetap rapi", "ILMU turun 10poin kalau gagal.", 10, "ILMU turun 10 poin kalau gagal."},
+		{"tanpa angka dibiarkan", "Kalau tidak selesai, kamu harus mengulang dari awal.", 5, "Kalau tidak selesai, kamu harus mengulang dari awal."},
+	}
+	for _, k := range kasus {
+		if got := rapikanKonsekuensi(k.in, k.poin); got != k.want {
+			t.Errorf("%s: dapat %q, mau %q", k.nama, got, k.want)
+		}
+	}
+}

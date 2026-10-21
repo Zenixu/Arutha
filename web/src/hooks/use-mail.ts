@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api-client";
-import type { Mailbox, Me } from "@/lib/types";
+import type { Mail, Mailbox, Me } from "@/lib/types";
 import { meKey } from "./use-me";
 
 export const mailKey = ["mail"] as const;
@@ -18,11 +18,6 @@ export function useMail(initial?: Mailbox | null) {
     queryKey: mailKey,
     queryFn: api.mail,
     initialData: initial ?? undefined,
-    // Selagi pengguna membuka kotak suratnya, surat baru dari admin harus
-    // muncul sendiri. Tanpa ini ia harus menyegarkan halaman untuk tahu ada
-    // surat masuk — dan surat yang tidak pernah terlihat sama saja dengan
-    // surat yang tidak pernah dikirim.
-    refetchInterval: 60_000,
   });
 }
 
@@ -69,6 +64,68 @@ export function useBacaSurat() {
       push({
         kind: "error",
         title: "Gagal membuka surat",
+        desc: errorMessage(error, "Periksa koneksi lalu coba lagi."),
+      });
+    },
+  });
+}
+
+/**
+ * Buang surat dari cache tanpa menyentuh angka "belum dibaca".
+ *
+ * Hanya surat yang sudah dibaca yang bisa dihapus, jadi angka di kepala
+ * halaman tidak berubah — dan menghitungnya ulang dari daftar (yang dibatasi
+ * 100 baris) justru bisa membuat angkanya salah.
+ */
+function buangDariCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  saring: (surat: Mail) => boolean,
+) {
+  const sebelum = queryClient.getQueryData<Mailbox>(mailKey);
+  if (!sebelum) return undefined;
+  const surat = sebelum.surat.filter(saring);
+  queryClient.setQueryData<Mailbox>(mailKey, { ...sebelum, surat, jumlah: surat.length });
+  return sebelum;
+}
+
+/** Hapus satu surat milik sendiri. */
+export function useHapusSurat() {
+  const queryClient = useQueryClient();
+  const push = useToast((s) => s.push);
+
+  return useMutation({
+    mutationFn: (id: string) => api.hapusSurat(id),
+    onMutate: (id) => {
+      const sebelum = buangDariCache(queryClient, (surat) => surat.id !== id);
+      return { sebelum };
+    },
+    onError: (error, _id, konteks) => {
+      if (konteks?.sebelum) queryClient.setQueryData(mailKey, konteks.sebelum);
+      push({
+        kind: "error",
+        title: "Gagal menghapus surat",
+        desc: errorMessage(error, "Periksa koneksi lalu coba lagi."),
+      });
+    },
+  });
+}
+
+/** Bersihkan semua surat yang sudah dibaca sekaligus. */
+export function useHapusSuratDibaca() {
+  const queryClient = useQueryClient();
+  const push = useToast((s) => s.push);
+
+  return useMutation({
+    mutationFn: api.hapusSuratDibaca,
+    onMutate: () => {
+      const sebelum = buangDariCache(queryClient, (surat) => !surat.dibaca);
+      return { sebelum };
+    },
+    onError: (error, _args, konteks) => {
+      if (konteks?.sebelum) queryClient.setQueryData(mailKey, konteks.sebelum);
+      push({
+        kind: "error",
+        title: "Gagal menghapus surat",
         desc: errorMessage(error, "Periksa koneksi lalu coba lagi."),
       });
     },

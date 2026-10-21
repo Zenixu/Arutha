@@ -1,9 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCheck, ChevronDown, Mail as MailIcon, MailOpen } from "lucide-react";
+import { CheckCheck, ChevronDown, Mail as MailIcon, MailOpen, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useBacaSemuaSurat, useBacaSurat, useMail } from "@/hooks/use-mail";
+import {
+  useBacaSemuaSurat,
+  useBacaSurat,
+  useHapusSurat,
+  useHapusSuratDibaca,
+  useMail,
+} from "@/hooks/use-mail";
 import { MAIL_KIND_LABEL, type Mail, type Mailbox } from "@/lib/types";
 import { cn, formatDateTime, relativeTime } from "@/lib/utils";
 import { Memuat } from "./ui/memuat";
@@ -14,11 +20,15 @@ function BarisSurat({
   surat,
   terbuka,
   onToggle,
+  onHapus,
+  menghapus,
   index,
 }: {
   surat: Mail;
   terbuka: boolean;
   onToggle: () => void;
+  onHapus: () => void;
+  menghapus: boolean;
   index: number;
 }) {
   const belumDibaca = !surat.dibaca;
@@ -97,9 +107,25 @@ function BarisSurat({
             transition={{ duration: 0.22 }}
             className="overflow-hidden"
           >
-            <p className="border-t border-line/70 px-3 py-3 pl-15 text-sm leading-relaxed whitespace-pre-line text-mist">
-              {surat.isi}
-            </p>
+            <div className="border-t border-line/70 px-3 py-3 pl-15">
+              <p className="text-sm leading-relaxed whitespace-pre-line text-mist">
+                {surat.isi}
+              </p>
+              {/* Hapus baru muncul setelah suratnya dibaca — server juga
+                  menolak menghapus surat yang belum dibaca, jadi tombol ini
+                  tidak pernah menjanjikan sesuatu yang gagal. */}
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={onHapus}
+                  disabled={menghapus}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-mist transition hover:border-bahaya/40 hover:bg-bahaya/10 hover:text-bahaya disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus surat
+                </button>
+              </div>
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -139,6 +165,8 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
   const { data, isPending } = useMail(initial);
   const baca = useBacaSurat();
   const bacaSemua = useBacaSemuaSurat();
+  const hapus = useHapusSurat();
+  const hapusDibaca = useHapusSuratDibaca();
   const [terbuka, setTerbuka] = useState<string | null>(null);
 
   if (isPending || !data) {
@@ -146,6 +174,7 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
   }
 
   const belumDibaca = data.belum_dibaca;
+  const adaDibaca = data.surat.some((surat) => surat.dibaca);
 
   function buka(surat: Mail) {
     const berikutnya = terbuka === surat.id ? null : surat.id;
@@ -153,6 +182,22 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
     if (berikutnya && !surat.dibaca) {
       baca.mutate(surat.id);
     }
+  }
+
+  function hapusSatu(surat: Mail) {
+    if (terbuka === surat.id) setTerbuka(null);
+    hapus.mutate(surat.id);
+  }
+
+  // Surat yang sudah dibaca bisa menumpuk tanpa batas kalau hanya ditandai
+  // "dibaca". Tombol ini membersihkannya sekaligus; surat yang belum dibaca
+  // sengaja tidak ikut supaya pengumuman admin tidak hilang sebelum terbaca.
+  function hapusSemuaDibaca() {
+    if (!window.confirm("Hapus semua surat yang sudah dibaca? Surat yang belum dibaca tetap disimpan.")) {
+      return;
+    }
+    setTerbuka(null);
+    hapusDibaca.mutate();
   }
 
   return (
@@ -166,17 +211,30 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
             : `Semua ${data.jumlah} surat sudah dibaca.`
         }
         action={
-          belumDibaca > 0 ? (
-            <button
-              type="button"
-              onClick={() => bacaSemua.mutate()}
-              disabled={bacaSemua.isPending}
-              className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:bg-white/5 hover:text-white disabled:opacity-50"
-            >
-              <CheckCheck className="h-4 w-4" />
-              Tandai semua dibaca
-            </button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            {adaDibaca ? (
+              <button
+                type="button"
+                onClick={hapusSemuaDibaca}
+                disabled={hapusDibaca.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:border-bahaya/40 hover:bg-bahaya/10 hover:text-bahaya disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                Hapus yang dibaca
+              </button>
+            ) : null}
+            {belumDibaca > 0 ? (
+              <button
+                type="button"
+                onClick={() => bacaSemua.mutate()}
+                disabled={bacaSemua.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:bg-white/5 hover:text-white disabled:opacity-50"
+              >
+                <CheckCheck className="h-4 w-4" />
+                Tandai semua dibaca
+              </button>
+            ) : null}
+          </div>
         }
       />
 
@@ -214,6 +272,8 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
                       index={i}
                       terbuka={terbuka === surat.id}
                       onToggle={() => buka(surat)}
+                      onHapus={() => hapusSatu(surat)}
+                      menghapus={hapus.isPending && hapus.variables === surat.id}
                     />
                   ))}
                 </ul>

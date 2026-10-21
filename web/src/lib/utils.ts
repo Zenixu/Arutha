@@ -8,12 +8,12 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Aturan level Arutha (sama persis dengan backend):
- * level 1 mulai dari 0 XP, naik ke level 2 butuh 1.000 XP, dan setiap
- * kenaikan berikutnya bertambah 500 XP (1.000 → 1.500 → 2.000 → …).
- * Tujuannya supaya kemajuan tidak terlalu cepat.
+ * level 1 mulai dari 0 XP, naik ke level 2 butuh 750 XP, dan setiap
+ * kenaikan berikutnya bertambah 250 XP (750 → 1.000 → 1.250 → …).
+ * Tujuannya supaya kemajuan terasa berarti tapi tetap terlihat.
  */
-export const XP_LEVEL_PERTAMA = 1000;
-export const XP_TAMBAH_PER_LEVEL = 500;
+export const XP_LEVEL_PERTAMA = 750;
+export const XP_TAMBAH_PER_LEVEL = 250;
 
 /** XP yang harus dikumpulkan untuk naik DARI level ini ke level berikutnya. */
 export function xpNaikLevel(level: number) {

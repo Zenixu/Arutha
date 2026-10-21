@@ -42,6 +42,19 @@ type Querier interface {
 	// 'picked', `pilih` dan `tolak` hanya menyentuh baris 'pending' — sehingga
 	// urutan pelaksanaannya tidak memengaruhi hasil.
 	BakatPilih(ctx context.Context, arg BakatPilihParams) (BakatPilihRow, error)
+	// Mengganti satu kartu undian yang masih menunggu dengan hasil undian baru.
+	//
+	// Berbeda dari BakatTukar: syarat `tukar = 0` sengaja TIDAK ada (reroll
+	// mengganti seluruh tangan, termasuk kartu yang sudah pernah ditukar), dan
+	// hitungan tukarnya direset ke 0 supaya kartu barunya tetap boleh ditukar
+	// sekali seperti kartu biasa.
+	BakatRerollKartu(ctx context.Context, arg BakatRerollKartuParams) (int64, error)
+	// Memakai satu jatah reroll gratis (hadiah setelah mendaftar).
+	//
+	// Penjaga `reroll_bakat > 0` ada di WHERE, bukan di Go: dua tab yang menekan
+	// "reroll" bersamaan membuat hanya SATU yang mengubah baris, dan yang kalah
+	// membaca nol baris lalu dijawab 409 oleh pemanggil.
+	BakatRerollPakai(ctx context.Context, id pgtype.UUID) (int32, error)
 	// Query gacha bakat.
 	//
 	// Aturan jatah dihitung di Go dari hasil BakatRiwayat — lihat handlers/bakat.go.
@@ -85,6 +98,10 @@ type Querier interface {
 	// membangun, tapi error 500 setiap kali pengguna menekan "Undi sekarang".
 	// `sumber` sendiri tidak ikut ditulis karena nilai bawaannya sudah 'gacha'.
 	BakatUndi(ctx context.Context, arg BakatUndiParams) (BakatUndiRow, error)
+	// Apakah pengguna sudah membuat misi AI mingguan/bulanan pada periode berjalan.
+	// Minggu dan bulan mengikuti zona Arutha, sama seperti jatah harian: batasnya
+	// berganti pada Senin 00.00 dan tanggal 1 00.00 WIB, bukan tengah malam UTC.
+	BatasMisiBerkala(ctx context.Context, userID pgtype.UUID) (BatasMisiBerkalaRow, error)
 	// Memberi satu bakat tanpa memakai jatah undian. `sumber = 'admin'` membuat
 	// baris ini berada di luar indeks unik (level, urutan) milik gacha, jadi hadiah
 	// ini tidak memakan roll pengguna. Bila bakat itu sudah dimiliki, indeks unik
@@ -142,6 +159,8 @@ type Querier interface {
 	CreateNameChange(ctx context.Context, arg CreateNameChangeParams) (AruthaNameChange, error)
 	// `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
 	// 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
+	// `konsekuensi` dan `durasi_hari` hanya terisi untuk misi yang disusun lewat
+	// panel AI (pengguna memilih jenis dan tenggatnya); misi lain memakai NULL.
 	CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error)
 	// Membuat banyak misi sekaligus dalam SATU perjalanan ke database.
 	// Sepuluh misi bawaan untuk pengguna baru sebelumnya berarti sepuluh perjalanan
@@ -201,7 +220,22 @@ type Querier interface {
 	// Menghapus akun. Seluruh baris miliknya ikut terhapus lewat ON DELETE CASCADE
 	// pada tabel-tabel terkait, jadi tidak perlu menghapus satu per satu.
 	HapusPenggunaAdmin(ctx context.Context, penggunaID pgtype.UUID) error
+	// Menghapus satu surat milik pengguna. `is_read = true` ikut di WHERE supaya
+	// surat yang belum sempat dibaca tidak bisa hilang tanpa jejak — tombol hapus
+	// memang baru muncul setelah suratnya dibuka.
+	HapusSurat(ctx context.Context, arg HapusSuratParams) (int64, error)
+	// Membersihkan seluruh surat yang sudah dibaca. Ini yang dipakai tombol
+	// "Hapus yang sudah dibaca" — surat belum dibaca tidak ikut terhapus.
+	HapusSuratDibaca(ctx context.Context, userID pgtype.UUID) (int64, error)
 	HitungLaporan(ctx context.Context, arg HitungLaporanParams) (int32, error)
+	// Jatah "Buat misi dengan AI" dipisah per jenis: harian satu kali SEHARI,
+	// mingguan satu kali SEMINGGU, bulanan satu kali SEBULAN. Menggunakan satu
+	// jatah untuk semua jenis membuat satu misi mingguan langsung memakan jatah
+	// harian — padahal ketiganya seharusnya saling berdiri sendiri.
+	//
+	// Hitungannya mengikuti zona Arutha (WIB), sama seperti tarot, laporan harian,
+	// dan kedaluwarsa misi — jadi pergantiannya terjadi bersamaan.
+	JatahMisiAi(ctx context.Context, userID pgtype.UUID) (JatahMisiAiRow, error)
 	// ── Pengajuan misi spesial (ACC manual oleh admin) ────────
 	JumlahMenungguTinjauan(ctx context.Context) (int32, error)
 	// Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
@@ -241,10 +275,6 @@ type Querier interface {
 	// Penanda per halaman ada di `arutha_tutorial` (keputusan #74); kolom ini
 	// disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
-	// Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
-	// Hitungannya per hari menurut zona Arutha (WIB), sama seperti tarot, laporan
-	// harian, dan kedaluwarsa misi — jadi pergantian harinya terjadi bersamaan.
-	MisiAiHariIni(ctx context.Context, userID pgtype.UUID) (bool, error)
 	// ── Sisi pengguna: misi spesial & mengajukan bukti ────────
 	// Misi yang sedang dibuka, beserta keadaan pengajuan pengguna ini (bila ada).
 	// Misi yang sudah diajukan atau sudah disetujui tetap tampil supaya pengguna
@@ -304,6 +334,15 @@ type Querier interface {
 	RingkasanLaporanPengguna(ctx context.Context, userID pgtype.UUID) ([]RingkasanLaporanPenggunaRow, error)
 	// Jejak terakhir, untuk bagian "Riwayat" di dasbor admin.
 	RiwayatTindakanAdmin(ctx context.Context, batas int32) ([]RiwayatTindakanAdminRow, error)
+	// Menandai misi mingguan/bulanan yang lewat tenggat, lalu menurunkan dimensi
+	// misinya dengan sanksi yang lebih besar daripada misi harian — misi berkala
+	// dijanjikan dengan peringatan eksplisit saat dibuat, jadi bobot hukumannya
+	// juga berbeda. Tenggatnya `durasi_hari` pilihan pengguna; kalau kosong,
+	// mingguan 7 hari dan bulanan 30 hari.
+	//
+	// Tidak ada misi tambahan di sini: hukumannya murni poin. Misi tambahan
+	// ringan tetap hanya untuk misi harian yang terlewat.
+	SapuMisiBerkala(ctx context.Context, arg SapuMisiBerkalaParams) (SapuMisiBerkalaRow, error)
 	// Menandai SEMUA misi harian yang terlewat milik satu pengguna, menurunkan
 	// dimensi yang sesuai, mencatat riwayat statistiknya, dan memberi SATU misi
 	// tambahan ringan — semuanya dalam SATU perjalanan ke database (keputusan #50
@@ -388,6 +427,10 @@ type Querier interface {
 	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
+	HapusToken(ctx context.Context, token string) error
+	SimpanToken(ctx context.Context, arg SimpanTokenParams) error
+	TokenPengguna(ctx context.Context, userID pgtype.UUID) ([]string, error)
+	SemuaToken(ctx context.Context) ([]string, error)
 }
 
 var _ Querier = (*Queries)(nil)

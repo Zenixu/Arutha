@@ -105,15 +105,27 @@ SELECT
        FROM arutha_tutorial t
       WHERE t.user_id = u.id)
       AS tutorial_selesai,
-    -- Jatah "Buat misi dengan AI" berlaku sehari sekali (keputusan #70), jadi
-    -- tombolnya bisa tahu keadaannya tanpa permintaan tambahan.
+    -- Jatah "Buat misi dengan AI" dipisah per jenis (harian/mingguan/
+    -- bulanan), jadi tombolnya bisa tahu keadaannya tanpa permintaan tambahan
+    -- dan memakai jatah mingguan tidak memakan jatah harian.
     EXISTS (
         SELECT 1 FROM arutha_quest_log q
-        WHERE q.user_id = u.id
-          AND q.sumber = 'ai'
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'daily'
           AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
               = (now() AT TIME ZONE 'Asia/Jakarta')::date
-    ) AS misi_ai_terpakai
+    ) AS misi_ai_harian_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS misi_ai_mingguan_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS misi_ai_bulanan_terpakai
 FROM arutha_user u
 LEFT JOIN character_profile p ON p.user_id = u.id
 WHERE u.id = $1;

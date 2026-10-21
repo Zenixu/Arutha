@@ -152,7 +152,7 @@ export default async function LandingPage() {
                   Pengembangan diri, dikemas sebagai game
                 </span>
 
-                <h1 className="font-tagline mt-6 text-[28px] leading-[1.18] text-balance text-gading sm:text-[36px] xl:text-[44px]">
+                <h1 className="font-sans mt-6 text-[28px] leading-[1.18] text-balance text-gading sm:text-[36px] xl:text-[44px]">
                   Ubah hidup nyata menjadi sebuah permainan.
                 </h1>
 

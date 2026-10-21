@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Sparkles,
   Swords,
-  Trophy,
   UserRound,
   X,
 } from "lucide-react";
@@ -19,16 +18,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
+import { usePantauAdmin } from "@/hooks/use-pantau-admin";
+import { useLayarKecil } from "@/lib/use-layar-kecil";
+import { NATIVE } from "@/lib/platform";
 import { namaTampil } from "@/lib/identity";
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
 import { LogoArutha } from "./logo-arutha";
+import { NavBawah } from "./nav-bawah";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/quests", label: "Misi", icon: Swords },
-  { href: "/leaderboard", label: "Peringkat", icon: Trophy },
   { href: "/codex", label: "Codex", icon: BookOpen },
   { href: "/companion", label: "Pendamping", icon: Sparkles },
   { href: "/profile", label: "Karakter", icon: UserRound },
@@ -61,9 +63,15 @@ function LevelRing({ level }: { level: number }) {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
+  // Kabar saat admin mengubah XP atau mengirim surat — tanpa penyegaran.
+  usePantauAdmin();
   const pathname = usePathname();
   const [laciUntuk, setLaciUntuk] = useState<string | null>(null);
   const tombolTutup = useRef<HTMLButtonElement | null>(null);
+  // Di ponsel (web) menu turun ke bilah bawah, sama seperti di aplikasi
+  // Android — laci di bilah atas dilepas supaya satu halaman tidak punya
+  // dua jalan menuju tempat yang sama.
+  const layarKecil = useLayarKecil();
 
   // Laci dianggap terbuka hanya untuk halaman saat ia dibuka. Begitu halaman
   // berpindah, nilainya tidak lagi cocok sehingga laci menutup sendiri — tanpa
@@ -122,6 +130,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             36 px — sehingga garis tengahnya tidak sejajar dan bilahnya terlihat
             berantakan walau isinya benar. */}
         <div className="relative mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 sm:px-2.5">
+          {/* Di Android menu ada di bilah bawah, jadi tombol laci tidak
+              dipasang — satu halaman cukup satu jalan menuju halaman lain.
+              Di ponsel (web) bilahnya juga dilepas, dan lima halaman turun ke
+              bilah bawah (lihat `NavBawah`), jadi di sana pun tidak ada dua
+              jalan menuju halaman yang sama. */}
+          {NATIVE || layarKecil ? null : (
           <button
             type="button"
             onClick={() => bukaLaci()}
@@ -133,6 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
+          )}
 
           {/* Merek duduk di dalam pilnya sendiri, sama seperti butir menu lain. */}
           <div className="flex h-10 min-w-0 shrink-0 items-center rounded-full border border-line px-2.5 sm:px-3">
@@ -152,6 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               tombol aksi mulai di ±840 px — masih ada sisa di kiri dan kanan.
 
               Di layar sempit menu ini disembunyikan dan semuanya lewat laci. */}
+          {NATIVE ? null : (
           <nav
             className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
             aria-label="Navigasi utama"
@@ -173,6 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Kotak surat — penanda angka hanya muncul bila ada surat baru. */}
@@ -218,9 +235,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-5 sm:px-6">{children}</main>
+      {/* Di Android isinya diberi ruang lebih di bawah supaya baris terakhir
+          tidak tertutup bilah menu. */}
+      <main className={cn("mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6", NATIVE || layarKecil ? "pb-28" : "pb-16")}>
+        {children}
+      </main>
 
-      {/* ── Laci menu dari kiri ── */}
+      <NavBawah />
+
+      {/* ── Laci menu dari kiri (web saja) ──
+          Di ponsel laci dilepas: lima halaman sudah ada di bilah bawah. */}
+      {NATIVE || layarKecil ? null : (
       <AnimatePresence>
         {terbuka ? (
           <div key="laci-lapisan">
@@ -308,6 +333,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
       </AnimatePresence>
+      )}
     </div>
   );
 }

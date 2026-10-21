@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -222,6 +225,7 @@ func (h *Handler) AIStatus(c *fiber.Ctx) error {
 
 // generatedQuest adalah satu misi hasil AI sebelum divalidasi.
 type generatedQuest struct {
+	Konsekuensi string `json:"konsekuensi"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Type        string `json:"type"`
@@ -254,29 +258,56 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 		return err
 	}
 
-	// Jatah "Buat misi dengan AI" berlaku SEKALI SEHARI (keputusan #70).
-	// Diperiksa di server, bukan hanya di tampilan, supaya tidak bisa dilewati
-	// dengan memanggil API berkali-kali. Hitungan harinya memakai zona Arutha
-	// (WIB), sama seperti tarot, laporan harian, dan kedaluwarsa misi.
-	terpakai, err := h.Q.MisiAiHariIni(c.Context(), uid)
+	var in struct {
+		Count  int      `json:"count"`
+		Types  []string `json:"types"`
+		Jenis  string   `json:"jenis"`       // pilihan panel: harian/mingguan/bulanan
+		Tujuan string   `json:"tujuan"`      // apa yang ingin dikerjakan
+		Durasi int      `json:"durasi_hari"` // tenggat misi bulanan
+	}
+	_ = c.BodyParser(&in)
+
+	// Panel "Buat misi dengan AI": pengguna yang memilih jenis, tenggat, dan
+	// apa yang ingin dikerjakan; AI mengisi rinciannya. Beda dengan jalur lama
+	// (tombol sekali tekan): misi yang dibuat SATU, jenisnya dipaksa sesuai
+	// pilihan, dan balasannya membawa kalimat konsekuensi.
+	jenis := strings.ToLower(strings.TrimSpace(in.Jenis))
+	durasi := 0
+
+	// Jatah "Buat misi dengan AI" dipisah per jenis (keputusan #88): harian
+	// sekali sehari, mingguan sekali seminggu, bulanan sekali sebulan — dan
+	// menggunakannya untuk satu jenis tidak memakan jatah jenis lain. Diperiksa
+	// di server, bukan hanya di tampilan, supaya tidak bisa dilewati dengan
+	// memanggil API berkali-kali. Hitungannya memakai zona Arutha (WIB), sama
+	// seperti tarot, laporan harian, dan kedaluwarsa misi.
+	//
+	// Jalur lama (tombol sekali tekan, tanpa `jenis`) membuat misi harian, jadi
+	// ia memakai jatah harian.
+	jenisJatah := jenis
+	if jenisJatah == "" {
+		jenisJatah = "daily"
+	}
+	if !allowedQuestTypes[jenisJatah] || jenisJatah == "special" {
+		return fiber.NewError(fiber.StatusBadRequest, "jenis misi harus daily, weekly, atau monthly")
+	}
+
+	jatah, err := h.Q.JatahMisiAi(c.Context(), uid)
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa jatah misi AI")
 	}
+	terpakai, berikutnya := jatahTerpakai(jenisJatah, jatah)
 	if terpakai {
 		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-			"error": "Jatah buat misi dengan AI hari ini sudah dipakai. Jatahnya kembali besok.",
+			"error": jatahPesan(jenisJatah, berikutnya),
 			"misi_ai": fiber.Map{
-				"boleh":      false,
-				"berikutnya": content.TengahMalamBerikutnya(time.Now()).Format(time.RFC3339),
+				"harian":     !jatah.HarianTerpakai,
+				"mingguan":   !jatah.MingguanTerpakai,
+				"bulanan":    !jatah.BulananTerpakai,
+				"berikutnya": berikutnya,
 			},
 		})
 	}
 
-	var in struct {
-		Count int      `json:"count"`
-		Types []string `json:"types"`
-	}
-	_ = c.BodyParser(&in)
 	count := in.Count
 	if count <= 0 {
 		count = 3
@@ -285,6 +316,42 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 		count = maxMisiSekali
 	}
 	types := sanitizeTypes(in.Types)
+
+	if jenis != "" {
+		// Keabsahan jenis sudah diperiksa di atas (saat memilih jatah), jadi di
+		// sini cukup memaksa jumlah dan daftar jenisnya.
+		count, types = 1, []string{jenis}
+
+		if jenis == "monthly" {
+			durasi = in.Durasi
+			if durasi == 0 {
+				durasi = 30
+			}
+			if durasi < 7 || durasi > 30 {
+				return fiber.NewError(fiber.StatusBadRequest, "durasi misi bulanan 7 sampai 30 hari")
+			}
+		}
+
+		// Satu misi mingguan per minggu, satu misi bulanan per bulan. Batasnya
+		// diperiksa di server, bukan hanya di tampilan, supaya tidak bisa
+		// dilewati dengan memanggil API langsung.
+		if jenis != "daily" {
+			batas, err := h.Q.BatasMisiBerkala(c.Context(), uid)
+			if err != nil {
+				return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa batas misi berkala")
+			}
+			if jenis == "weekly" && batas.MingguanAda {
+				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+					"error": "Kamu sudah membuat misi mingguan minggu ini. Selesaikan dulu, atau tunggu tenggatnya lewat.",
+				})
+			}
+			if jenis == "monthly" && batas.BulananAda {
+				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+					"error": "Satu misi bulanan per bulan. Kamu sudah membuatnya bulan ini.",
+				})
+			}
+		}
+	}
 
 	user, err := h.Q.GetUserByID(c.Context(), uid)
 	if err != nil {
@@ -300,13 +367,20 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 		"ilmu": profile.Ilmu, "karma": profile.Karma,
 	}
 
+	pesan := ai.QuestGenPrompt(user.Username, dimensi, count, types)
+	if jenis != "" {
+		pesan = ai.MisiKustomPrompt(user.Username, dimensi, jenis, durasi, sanksiUntuk(jenis), strings.TrimSpace(in.Tujuan))
+	}
 	resp, _ := h.AI.Generate(c.Context(), ai.Request{
 		System:      ai.PromptQuestGen,
-		Messages:    []ai.Message{{Role: ai.RoleUser, Content: ai.QuestGenPrompt(user.Username, dimensi, count, types)}},
+		Messages:    []ai.Message{{Role: ai.RoleUser, Content: pesan}},
 		MaxTokens:   1200,
 		Temperature: 0.9,
 		JSON:        true,
-		Fallback:    misiCadangan,
+		// Misi kustom tidak punya cadangan: kalau AI gagal, lebih baik pengguna
+		// diminta mencoba lagi daripada mendapat misi yang tidak ada hubungannya
+		// dengan apa yang ia tulis. Jatah harian juga belum terpakai saat itu.
+		Fallback: misiCadangan,
 	})
 
 	// Judul misi yang sudah ada, supaya tidak ada duplikat.
@@ -322,7 +396,7 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 		if len(created) >= count {
 			break
 		}
-		q, ok := h.simpanMisi(c, uid, g, existing)
+		q, ok := h.simpanMisi(c, uid, g, existing, jenis, durasi)
 		if !ok {
 			continue
 		}
@@ -330,6 +404,11 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 	}
 
 	if len(created) == 0 {
+		if jenis != "" {
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"error": "AI belum bisa menyusun misi kali ini. Jatahmu belum terpakai, coba lagi sebentar lagi.",
+			})
+		}
 		return c.JSON(fiber.Map{
 			"quests":   []any{},
 			"provider": resp.Provider,
@@ -346,8 +425,25 @@ func (h *Handler) RefreshQuests(c *fiber.Ctx) error {
 	})
 }
 
+// angkaPoin mencari angka sebelum kata "poin" di kalimat konsekuensi.
+var angkaPoin = regexp.MustCompile(`[0-9]+ ?poin`)
+
+// rapikanKonsekuensi memaksa besar sanksi di kalimat AI sama dengan yang benar-
+// benar dipotong server. Kalimatnya tetap tulisan AI; hanya angkanya yang
+// ditimpa, karena janji yang berbeda dari kenyataan lebih buruk daripada
+// kalimat yang sedikit kaku.
+func rapikanKonsekuensi(teks string, poin int) string {
+	benar := strconv.Itoa(poin) + " poin"
+	if angkaPoin.MatchString(teks) {
+		return angkaPoin.ReplaceAllString(teks, benar)
+	}
+	return teks
+}
+
 // simpanMisi memvalidasi hasil AI lalu menyimpannya sebagai misi pengguna.
-func (h *Handler) simpanMisi(c *fiber.Ctx, uid pgtype.UUID, g generatedQuest, existing map[string]bool) (dbgen.AruthaQuestLog, bool) {
+// paksa adalah jenis yang dipilih pengguna di panel AI; bila kosong, jenisnya
+// mengikuti jawaban AI seperti jalur lama. durasi hanya dipakai misi bulanan.
+func (h *Handler) simpanMisi(c *fiber.Ctx, uid pgtype.UUID, g generatedQuest, existing map[string]bool, paksa string, durasi int) (dbgen.AruthaQuestLog, bool) {
 	title := truncateRunes(strings.TrimSpace(g.Title), 60)
 	if title == "" || existing[strings.ToLower(title)] {
 		return dbgen.AruthaQuestLog{}, false
@@ -357,9 +453,23 @@ func (h *Handler) simpanMisi(c *fiber.Ctx, uid pgtype.UUID, g generatedQuest, ex
 	if !allowedQuestTypes[qt] {
 		qt = "daily"
 	}
+	if paksa != "" {
+		qt = paksa
+	}
 	dim := strings.ToLower(strings.TrimSpace(g.Dimension))
 	if !allowedDimensions[dim] {
 		dim = "jiwa"
+	}
+
+	konsekuensi := pgtype.Text{}
+	durasiHari := pgtype.Int4{}
+	if paksa != "" {
+		if k := truncateRunes(strings.TrimSpace(g.Konsekuensi), 160); k != "" {
+			konsekuensi = pgtype.Text{String: rapikanKonsekuensi(k, sanksiUntuk(paksa)), Valid: true}
+		}
+	}
+	if durasi > 0 {
+		durasiHari = pgtype.Int4{Int32: int32(durasi), Valid: true}
 	}
 
 	xp := g.XPReward
@@ -380,6 +490,10 @@ func (h *Handler) simpanMisi(c *fiber.Ctx, uid pgtype.UUID, g generatedQuest, ex
 		// Misi dari tombol "Buat misi dengan AI" — penandanya dipakai untuk
 		// menegakkan jatah sehari sekali (keputusan #70).
 		Sumber: "ai",
+		// Kalimat sanksi hanya ditulis AI saat pengguna memilih sendiri jenis
+		// dan tenggatnya; misi jalur lama tidak punya janji yang perlu ditagih.
+		Konsekuensi: konsekuensi,
+		DurasiHari:  durasiHari,
 	})
 	if err != nil {
 		return dbgen.AruthaQuestLog{}, false
@@ -523,6 +637,44 @@ func cariJSONTerakhir(raw string) string {
 		}
 	}
 	return ""
+}
+
+// jatahTerpakai memilih jatah yang relevan untuk sebuah jenis misi dan
+// mengembalikan kapan jatahnya kembali. Jenisnya sudah pasti sah di pemanggil,
+// jadi di sini hanya memetakan nama jenis ke kolom yang sesuai.
+func jatahTerpakai(jenis string, j dbgen.JatahMisiAiRow) (bool, string) {
+	sekarang := time.Now()
+	switch jenis {
+	case "weekly":
+		return j.MingguanTerpakai, content.AwalMingguBerikutnya(sekarang).Format(time.RFC3339)
+	case "monthly":
+		return j.BulananTerpakai, content.AwalBulanBerikutnya(sekarang).Format(time.RFC3339)
+	default:
+		return j.HarianTerpakai, content.TengahMalamBerikutnya(sekarang).Format(time.RFC3339)
+	}
+}
+
+// jatahPesan menerangkan jatah mana yang habis dan kapan kembali, sesuai jenis
+// misinya — supaya pengguna tidak menunggu tengah malam padahal yang habis
+// adalah jatah mingguannya.
+func jatahPesan(jenis, berikutnya string) string {
+	switch jenis {
+	case "weekly":
+		return fmt.Sprintf("Jatah misi mingguan minggu ini sudah dipakai. Jatahnya kembali %s.", waktuKembali(berikutnya))
+	case "monthly":
+		return fmt.Sprintf("Jatah misi bulanan bulan ini sudah dipakai. Jatahnya kembali %s.", waktuKembali(berikutnya))
+	default:
+		return fmt.Sprintf("Jatah misi harian hari ini sudah dipakai. Jatahnya kembali %s.", waktuKembali(berikutnya))
+	}
+}
+
+// waktuKembali mengubah waktu ISO menjadi keterangan singkat ("Senin 00.00").
+func waktuKembali(iso string) string {
+	t, err := time.Parse(time.RFC3339, iso)
+	if err != nil {
+		return "besok"
+	}
+	return t.In(content.ZonaArutha()).Format("Senin 15:04")
 }
 
 // truncateRunes memotong teks berdasarkan jumlah huruf (aman untuk UTF-8).

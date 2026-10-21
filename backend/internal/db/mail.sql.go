@@ -108,6 +108,42 @@ func (q *Queries) DaftarSurat(ctx context.Context, arg DaftarSuratParams) ([]Daf
 	return items, nil
 }
 
+const hapusSurat = `-- name: HapusSurat :execrows
+DELETE FROM arutha_mail
+WHERE id = $1 AND user_id = $2 AND is_read = true
+`
+
+type HapusSuratParams struct {
+	ID     pgtype.UUID `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+}
+
+// Menghapus satu surat milik pengguna. `is_read = true` ikut di WHERE supaya
+// surat yang belum sempat dibaca tidak bisa hilang tanpa jejak — tombol hapus
+// memang baru muncul setelah suratnya dibuka.
+func (q *Queries) HapusSurat(ctx context.Context, arg HapusSuratParams) (int64, error) {
+	result, err := q.db.Exec(ctx, hapusSurat, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const hapusSuratDibaca = `-- name: HapusSuratDibaca :execrows
+DELETE FROM arutha_mail
+WHERE user_id = $1 AND is_read = true
+`
+
+// Membersihkan seluruh surat yang sudah dibaca. Ini yang dipakai tombol
+// "Hapus yang sudah dibaca" — surat belum dibaca tidak ikut terhapus.
+func (q *Queries) HapusSuratDibaca(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, hapusSuratDibaca, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const kirimSuratKeSemua = `-- name: KirimSuratKeSemua :one
 WITH penerima AS (
     INSERT INTO arutha_mail (user_id, title, body, kind)

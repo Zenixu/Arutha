@@ -40,7 +40,6 @@ export const PROTECTED_PATHS = [
   "/profile",
   "/settings",
   "/codex",
-  "/leaderboard",
   "/mail",
   "/admin",
 ];

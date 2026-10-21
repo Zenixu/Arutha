@@ -247,6 +247,46 @@ SEBELUM MENGIRIM, periksa setiap judul dan deskripsi sekali lagi:
 - Apakah judulnya bisa dipakai untuk dua misi berbeda? Kalau bisa, berarti
   terlalu umum, buat lebih spesifik.`
 
+// MisiKustomPrompt menyusun SATU misi sesuai isian pengguna di panel "Buat
+// misi dengan AI": jenis, tenggat, dan apa yang ingin dikerjakan.
+//
+// Aturan penulisan judul/deskripsi tetap memakai PromptQuestGen — yang
+// ditambahkan hanya permintaan pengguna, tenggatnya, dan field `konsekuensi`
+// berisi kalimat sanksi yang ditampilkan lagi di kartu misi.
+func MisiKustomPrompt(username string, dimensions map[string]int32, jenis string, durasi int, sanksi int, tujuan string) string {
+	var sb strings.Builder
+	sb.WriteString(QuestGenPrompt(username, dimensions, 1, []string{jenis}))
+
+	label := map[string]string{"daily": "HARIAN", "weekly": "MINGGUAN", "monthly": "BULANAN"}
+	sb.WriteString("\n\nIsian pengguna (WAJIB diikuti, jangan diganti topiknya):\n")
+	fmt.Fprintf(&sb, "- Jenis: %s. Tulis tepat satu misi jenis ini, jangan menambah misi lain.\n", label[jenis])
+	switch jenis {
+	case "weekly":
+		sb.WriteString("- Tenggat: 7 hari sejak misi dibuat.\n")
+	case "monthly":
+		fmt.Fprintf(&sb, "- Tenggat: %d hari sejak misi dibuat.\n", durasi)
+	}
+	if t := strings.TrimSpace(tujuan); t != "" {
+		fmt.Fprintf(&sb, "- Yang ingin dikerjakan: %q. Misi harus benar-benar tentang ini.\n", t)
+	}
+	// Angkanya diberikan, bukan diserahkan ke AI: kalimat ini adalah janji yang
+	// ditagih server, jadi besar poinnya harus sama dengan yang benar-benar
+	// dipotong (2 harian, 5 mingguan, 10 bulanan).
+	fmt.Fprintf(&sb, "- Sanksi bila lewat tenggat: %d poin. Tulis angka itu, jangan angka lain.\n", sanksi)
+
+	sb.WriteString(`
+Tambahkan satu field lagi: "konsekuensi" — satu kalimat, maksimal 120 huruf,
+berisi apa yang terjadi kalau misi ini tidak selesai sampai tenggat. Sebut
+dimensi misinya dan besar poin yang turun, lalu tutup dengan dorongan singkat
+untuk konsisten. Contoh: "Kalau tidak selesai dalam 30 hari, ILMU turun 10 poin
+dan kamu harus memulainya lagi dari awal."
+Jangan menakut-nakuti, jangan pakai emoji, jangan pakai tanda pisah panjang.
+
+Bentuk jawaban:
+{"quests":[{"title":"...","description":"...","type":"` + jenis + `","dimension":"jiwa|raga|harta|ilmu|karma","xp_reward":25,"konsekuensi":"..."}]}`)
+	return sb.String()
+}
+
 // PromptVerify adalah prompt untuk memeriksa bukti penyelesaian misi.
 //
 // Catatan bukti bersifat WAJIB, dan hasil pemeriksaan ini menentukan apakah

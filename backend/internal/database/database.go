@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -22,6 +23,20 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg.MaxConns = 10
 	cfg.MaxConnLifetime = time.Hour
 	cfg.ConnConfig.ConnectTimeout = 20 * time.Second
+
+	// Supabase kita dihubungi lewat pooler mode transaksi (port 6543). Di mode
+	// itu satu koneksi klien tidak selalu mendarat di sambungan server yang
+	// sama, sehingga prepared statement bernama milik pgx bisa bertabrakan:
+	// "prepared statement stmtcache_… already exists (SQLSTATE 42P05)".
+	// Akibatnya permintaan gagal acak-acakan setelah server berjalan beberapa
+	// saat — persis yang membuat pendaftaran dan dasbor kadang menolak.
+	// Mode `cache_describe`: pgx tetap tahu tipe parameter (jsonb, uuid, dst.)
+	// lewat deskripsi yang di-cache, tetapi tidak pernah membuat prepared
+	// statement bernama di server — jadi aman untuk pooler mode transaksi.
+	// (Mode `exec` juga aman untuk pooler, tapi ia tidak tahu tipe parameter:
+	// nilai `[]byte` dari json.Marshal lalu terkirim sebagai bytea dan ditolak
+	// jsonb dengan "invalid input syntax for type json".)
+	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheDescribe
 
 	// Ping pemeriksaan koneksi hanya dilakukan setelah menganggur lama.
 	//

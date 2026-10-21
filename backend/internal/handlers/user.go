@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -31,6 +32,7 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
 		}
+		log.Printf("me: gagal mengambil data pengguna %s: %v", id, err)
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil data pengguna")
 	}
 
@@ -82,12 +84,19 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		// sendiri, dan halaman yang belum ada di daftar ini berarti belum
 		// pernah memperkenalkan diri — itulah saat tutorialnya ditampilkan.
 		"tutorial": petaTutorial(row.TutorialSelesai),
-		// Jatah "Buat misi dengan AI" (keputusan #70). Dikirim bersama profil
-		// supaya tombolnya tahu harus aktif atau tidak tanpa permintaan
-		// tambahan ke server.
+		// Jatah "Buat misi dengan AI" dipisah per jenis: harian, mingguan,
+		// dan bulanan masing-masing punya jatahnya sendiri (keputusan #88).
+		// Dikirim bersama profil supaya tombol dan panelnya tahu harus aktif
+		// atau tidak tanpa permintaan tambahan ke server.
 		"misi_ai": fiber.Map{
-			"boleh":      !row.MisiAiTerpakai,
-			"berikutnya": content.TengahMalamBerikutnya(time.Now()).Format(time.RFC3339),
+			"harian":   !row.MisiAiHarianTerpakai,
+			"mingguan": !row.MisiAiMingguanTerpakai,
+			"bulanan":  !row.MisiAiBulananTerpakai,
+			"berikutnya": fiber.Map{
+				"harian":   content.TengahMalamBerikutnya(time.Now()).Format(time.RFC3339),
+				"mingguan": content.AwalMingguBerikutnya(time.Now()).Format(time.RFC3339),
+				"bulanan":  content.AwalBulanBerikutnya(time.Now()).Format(time.RFC3339),
+			},
 		},
 		"name_change":       kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
 		"mail_belum_dibaca": row.MailBelumDibaca,

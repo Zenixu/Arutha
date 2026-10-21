@@ -3,13 +3,15 @@ import type { Metadata } from "next";
 import { TalentView } from "@/components/profile/talent-gacha";
 import { TutorialGate } from "@/components/tutorial-tour";
 import { fetchTalents } from "@/lib/api-server";
+import { NATIVE } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "Bakat" };
 
 export default async function BakatPage() {
   // Keadaan undian diambil di server supaya halaman langsung terisi saat
-  // dikirim — tidak ada layar tunggu di peramban.
-  const talents = await fetchTalents();
+  // dikirim — tidak ada layar tunggu di peramban. Di Android tidak ada render
+  // server, jadi undiannya diambil di perangkat.
+  const talents = NATIVE ? undefined : await fetchTalents();
 
   return (
     <>

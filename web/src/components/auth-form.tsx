@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { api, ApiError } from "@/lib/api-client";
+import { NATIVE } from "@/lib/platform";
+import { masukGoogleNative } from "@/lib/google-native";
 import { GoogleButton } from "./google-button";
 import { LogoArutha } from "./logo-arutha";
 import { Button } from "./ui/button";
@@ -157,6 +159,21 @@ export function AuthForm({ awal }: { awal: Mode }) {
     }
   }
 
+  // Di Android tombol Google digambar sendiri (bukan iframe Google) dan
+  // memakai Credential Manager lewat plugin native.
+  async function handleGoogleNative() {
+    setFormError(null);
+    setGoogleLoading(true);
+    try {
+      await handleGoogle(await masukGoogleNative());
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Gagal masuk dengan Google. Coba lagi.",
+      );
+      setGoogleLoading(false);
+    }
+  }
+
   const daftar = mode === "register";
 
   return (
@@ -174,8 +191,14 @@ export function AuthForm({ awal }: { awal: Mode }) {
       </div>
 
       {/* Bagian yang berganti saat berpindah masuk ↔ daftar. Kuncinya `mode`
-          supaya React memasang ulang bagian ini dan animasi masuknya berjalan
-          sekali; sisa kartunya tetap, jadi tidak ada kedipan. */}
+          supaya React memasang ulang bagian ini dan animasi berjalan sekali;
+          sisa kartunya tetap, jadi tidak ada kedipan.
+
+          `AnimatePresence mode="wait"` menahan isi lama sampai animasinya selesai
+          — tanpa itu isi lama hilang seketika dan yang terasa hanya konten baru
+          muncul, bukan berpindah. Isi lama turun sambil memudar, lalu isi baru
+          naik; arahnya lawan dengan arah geser, jadi terasa seperti satu halaman
+          digeser, bukan dua halaman bergantian. */}
       <motion.div
         layout={!kurangiGerak}
         transition={kurangiGerak ? { duration: 0 } : { layout: { type: "spring", stiffness: 300, damping: 32, mass: 0.85 } }}
@@ -262,22 +285,42 @@ export function AuthForm({ awal }: { awal: Mode }) {
       </AnimatePresence>
       </motion.div>
 
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" aria-hidden />
-        <span className="text-xs text-mist">atau</span>
-        <span className="h-px flex-1 bg-line" aria-hidden />
-      </div>
-
-      <GoogleButton onCredential={handleGoogle} teks={daftar ? "signup_with" : "continue_with"} />
-      {googleLoading ? (
-        <p className="mt-2 text-center text-xs text-mist">Menghubungkan ke Google…</p>
+      {/* Google hanya ada di web: Google menolak alur masuk di dalam WebView,
+          jadi di Android seluruh blok ini disembunyikan — bukan hanya tombolnya.
+          Membiarkan garis "atau" dan keterangan Google tanpa tombolnya membuat
+          halaman terlihat rusak. */}
+      {NATIVE ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          loading={googleLoading}
+          onClick={handleGoogleNative}
+          className="mt-6 w-full"
+        >
+          Lanjutkan dengan Google
+        </Button>
       ) : (
-        <p className="mt-3 text-center text-xs text-mist">
-          Arutha hanya menerima nama dan emailmu dari Google — bukan kata sandimu.
-        </p>
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" aria-hidden />
+            <span className="text-xs text-mist">atau</span>
+            <span className="h-px flex-1 bg-line" aria-hidden />
+          </div>
+
+          <GoogleButton onCredential={handleGoogle} teks={daftar ? "signup_with" : "continue_with"} />
+          {googleLoading ? (
+            <p className="mt-2 text-center text-xs text-mist">Menghubungkan ke Google…</p>
+          ) : (
+            <p className="mt-3 text-center text-xs text-mist">
+              Arutha hanya menerima nama dan emailmu dari Google — bukan kata sandimu.
+            </p>
+          )}
+        </>
       )}
 
-      {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain. */}
+      {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain.
+          Tetap di luar blok animasi: yang berpindah isi formnya, bukan pintunya. */}
       <div className="mt-6 border-t border-line pt-5 text-center text-sm text-mist">
         {daftar ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
         <button

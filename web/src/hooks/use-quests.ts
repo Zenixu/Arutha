@@ -122,7 +122,13 @@ export function useRefreshQuests() {
   const push = useToast((s) => s.push);
 
   return useMutation({
-    mutationFn: (body: { count?: number; types?: QuestType[] }) => api.refreshQuests(body),
+    mutationFn: (body: {
+      count?: number;
+      types?: QuestType[];
+      jenis?: "daily" | "weekly" | "monthly";
+      tujuan?: string;
+      durasi_hari?: number;
+    }) => api.refreshQuests(body),
     onSuccess: (data) => {
       const jumlah = data.quests?.length ?? 0;
       push({

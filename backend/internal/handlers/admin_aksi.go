@@ -122,7 +122,9 @@ func (h *Handler) beriTahuPengguna(c *fiber.Ctx, sasaran pgtype.UUID, judul, isi
 	})
 	if err != nil {
 		log.Printf("pemberitahuan admin ke %s gagal dikirim: %v", uuidString(sasaran), err)
+		return
 	}
+	h.kabari(sasaran, notifikasi{Jenis: "mail"})
 }
 
 // pesanXP menyusun judul dan isi pemberitahuan untuk perubahan XP.
@@ -280,6 +282,7 @@ func (h *Handler) BeriXP(c *fiber.Ctx) error {
 	// berubah sendiri tanpa penjelasan. Pemberitahuan ini yang menjelaskannya.
 	judul, isi := pesanXP(req.Tambah, alasan, sesudah.Xp, sesudah.Level)
 	h.beriTahuPengguna(c, sasaran, judul, isi)
+	h.kabari(sasaran, notifikasi{Jenis: "xp", XP: sesudah.Xp, Level: sesudah.Level})
 
 	return c.JSON(fiber.Map{
 		"xp":         sesudah.Xp,
@@ -382,6 +385,7 @@ func (h *Handler) KirimSuratPengguna(c *fiber.Ctx) error {
 	}
 
 	h.catatTindakan(c, aktor, sasaran, "kirim_surat", map[string]any{"judul": req.Judul})
+	h.kabari(sasaran, notifikasi{Jenis: "mail"})
 	return c.JSON(fiber.Map{"terkirim": true})
 }
 

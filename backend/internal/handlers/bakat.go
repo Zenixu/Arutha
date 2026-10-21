@@ -70,6 +70,11 @@ type SisaBakat struct {
 	Terbuka  bool // undian level itu sudah dibuka dan kartunya menunggu
 	Kartu    []KartuBakat
 	Dimiliki []string
+	// Reroll: sisa jatah "ganti seluruh kartu" gratis (hadiah setelah
+	// mendaftar). Tidak dihitung dari riwayat seperti jatah undian — angkanya
+	// ada di kolom arutha_user.reroll_bakat supaya bisa ditambah tanpa
+	// mengubah aturan.
+	Reroll int
 }
 
 // ringkasBakat menghitung keadaan undian dari level pengguna dan riwayatnya.
@@ -243,6 +248,78 @@ func (h *Handler) TukarKartu(c *fiber.Ctx) error {
 			return fiber.NewError(fiber.StatusConflict, "kartu ini sudah pernah ditukar")
 		}
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menukar kartu")
+	}
+
+	if s, err = h.ringkasBakatUser(c, id); err != nil {
+		return err
+	}
+	return c.JSON(balasanBakat(s))
+}
+
+// bakatPengganti mengundi satu tangan BARU untuk reroll: sebanyak kartu yang
+// sedang terbuka, semuanya berbeda, dan tidak ada yang sudah dimiliki maupun
+// yang baru saja dibuang. `terpakaiDiUndian` sudah memuat ketiga kartu lama,
+// jadi hasil reroll tidak pernah mengembalikan kartu yang sama.
+func bakatPengganti(s SisaBakat) ([]content.Talent, bool) {
+	terpakai := terpakaiDiUndian(s)
+	baru := make([]content.Talent, 0, len(s.Kartu))
+	for range s.Kartu {
+		t, ok := undiSatuBakat(content.All().Talents, terpakai)
+		if !ok {
+			return nil, false
+		}
+		terpakai[t.ID] = true
+		baru = append(baru, t)
+	}
+	return baru, true
+}
+
+// RerollSemuaBakat — mengganti SELURUH kartu undian yang sedang berjalan.
+//
+// Ini hadiah setelah mendaftar: satu kali per akun, dan TIDAK hangus — jatahnya
+// disimpan sampai pengguna memakainya di undian mana pun (undian pertama baru
+// terbuka di level 2, sedangkan akun baru masih level 1). Beda dengan
+// TukarKartu yang mengganti satu kartu dan berlaku sekali per kartu, per level.
+func (h *Handler) RerollSemuaBakat(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	s, err := h.ringkasBakatUser(c, id)
+	if err != nil {
+		return err
+	}
+	if !s.Terbuka {
+		return fiber.NewError(fiber.StatusConflict, "tidak ada undian yang sedang berjalan")
+	}
+	if s.Reroll <= 0 {
+		return fiber.NewError(fiber.StatusConflict, "jatah reroll gratis sudah habis")
+	}
+
+	baru, ok := bakatPengganti(s)
+	if !ok {
+		return fiber.NewError(fiber.StatusConflict, "semua bakat sudah kamu miliki")
+	}
+
+	// Jatah dipotong lebih dulu: kalau dua permintaan datang bersamaan, hanya
+	// satu yang berhasil memotong, jadi satu hadiah tidak bisa dipakai dua kali.
+	if _, err := h.Q.BakatRerollPakai(c.Context(), id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fiber.NewError(fiber.StatusConflict, "jatah reroll gratis sudah habis")
+		}
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memakai reroll")
+	}
+
+	for i, k := range s.Kartu {
+		if _, err := h.Q.BakatRerollKartu(c.Context(), dbgen.BakatRerollKartuParams{
+			UserID:   id,
+			Level:    s.Level,
+			Urutan:   k.Urutan,
+			TalentID: baru[i].ID,
+			Rarity:   baru[i].Rarity,
+		}); err != nil {
+			return fiber.NewError(fiber.StatusInternalServerError, "gagal mengganti kartu")
+		}
 	}
 
 	if s, err = h.ringkasBakatUser(c, id); err != nil {
@@ -499,7 +576,9 @@ func (h *Handler) ringkasBakatUser(c *fiber.Ctx, id pgtype.UUID) (SisaBakat, err
 			Sebelum:  r.Sebelum,
 		})
 	}
-	return ringkasBakat(user.Level, riwayat), nil
+	s := ringkasBakat(user.Level, riwayat)
+	s.Reroll = int(user.RerollBakat)
+	return s, nil
 }
 
 // balasanBakat menyusun balasan untuk klien.
@@ -573,6 +652,7 @@ func balasanBakat(s SisaBakat) fiber.Map {
 			"sisa":      s.Sisa,
 		},
 		"sesi":     sesi,
+		"reroll":   s.Reroll,
 		"kartu":    kartu,
 		"dimiliki": dimiliki,
 		"bobot":    bobot,

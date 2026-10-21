@@ -11,6 +11,86 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const sapuMisiBerkala = `-- name: SapuMisiBerkala :one
+WITH lewat AS (
+    UPDATE arutha_quest_log q
+    SET status = 'expired', penalty_applied = true
+    WHERE q.user_id = $1
+      AND q.type IN ('weekly', 'monthly')
+      AND q.status = 'active'
+      AND q.penalty_applied = false
+      AND now() > q.created_at + make_interval(days => COALESCE(
+              q.durasi_hari,
+              CASE q.type WHEN 'weekly' THEN 7 ELSE 30 END))
+    RETURNING q.dimension, q.type
+),
+hitung AS (
+    SELECT dimension,
+           SUM(CASE WHEN type = 'weekly'
+                    THEN $2::int
+                    ELSE $3::int END) AS turun
+    FROM lewat
+    WHERE dimension IS NOT NULL
+    GROUP BY dimension
+),
+turun AS (
+    UPDATE character_profile cp
+    SET jiwa  = GREATEST(0, cp.jiwa  - COALESCE((SELECT turun FROM hitung WHERE dimension = 'jiwa'),  0)),
+        raga  = GREATEST(0, cp.raga  - COALESCE((SELECT turun FROM hitung WHERE dimension = 'raga'),  0)),
+        harta = GREATEST(0, cp.harta - COALESCE((SELECT turun FROM hitung WHERE dimension = 'harta'), 0)),
+        ilmu  = GREATEST(0, cp.ilmu  - COALESCE((SELECT turun FROM hitung WHERE dimension = 'ilmu'),  0)),
+        karma = GREATEST(0, cp.karma - COALESCE((SELECT turun FROM hitung WHERE dimension = 'karma'), 0)),
+        updated_at = now()
+    WHERE cp.user_id = $1
+      AND EXISTS (SELECT 1 FROM hitung)
+    RETURNING cp.jiwa, cp.raga, cp.harta, cp.ilmu, cp.karma
+),
+riwayat AS (
+    INSERT INTO stat_history (user_id, dimension, value)
+    SELECT $1, h.dimension,
+           CASE h.dimension
+               WHEN 'jiwa'  THEN t.jiwa
+               WHEN 'raga'  THEN t.raga
+               WHEN 'harta' THEN t.harta
+               WHEN 'ilmu'  THEN t.ilmu
+               WHEN 'karma' THEN t.karma
+           END
+    FROM hitung h
+    CROSS JOIN turun t
+    RETURNING id
+)
+SELECT (SELECT count(*)::int FROM lewat)    AS misi_kedaluwarsa,
+       (SELECT count(*)::int FROM hitung)   AS dimensi_terdampak,
+       (SELECT count(*)::int FROM riwayat)  AS riwayat_tercatat
+`
+
+type SapuMisiBerkalaParams struct {
+	UserID          pgtype.UUID `json:"user_id"`
+	PenaltiMingguan int32       `json:"penalti_mingguan"`
+	PenaltiBulanan  int32       `json:"penalti_bulanan"`
+}
+
+type SapuMisiBerkalaRow struct {
+	MisiKedaluwarsa  int32 `json:"misi_kedaluwarsa"`
+	DimensiTerdampak int32 `json:"dimensi_terdampak"`
+	RiwayatTercatat  int32 `json:"riwayat_tercatat"`
+}
+
+// Menandai misi mingguan/bulanan yang lewat tenggat, lalu menurunkan dimensi
+// misinya dengan sanksi yang lebih besar daripada misi harian — misi berkala
+// dijanjikan dengan peringatan eksplisit saat dibuat, jadi bobot hukumannya
+// juga berbeda. Tenggatnya `durasi_hari` pilihan pengguna; kalau kosong,
+// mingguan 7 hari dan bulanan 30 hari.
+//
+// Tidak ada misi tambahan di sini: hukumannya murni poin. Misi tambahan
+// ringan tetap hanya untuk misi harian yang terlewat.
+func (q *Queries) SapuMisiBerkala(ctx context.Context, arg SapuMisiBerkalaParams) (SapuMisiBerkalaRow, error) {
+	row := q.db.QueryRow(ctx, sapuMisiBerkala, arg.UserID, arg.PenaltiMingguan, arg.PenaltiBulanan)
+	var i SapuMisiBerkalaRow
+	err := row.Scan(&i.MisiKedaluwarsa, &i.DimensiTerdampak, &i.RiwayatTercatat)
+	return i, err
+}
+
 const sapuMisiKedaluwarsa = `-- name: SapuMisiKedaluwarsa :one
 WITH lewat AS (
     UPDATE arutha_quest_log q

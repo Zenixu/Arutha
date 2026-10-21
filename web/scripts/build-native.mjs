@@ -15,16 +15,27 @@
  * Keduanya dikembalikan lagi setelah build selesai, apa pun hasilnya.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, readdirSync, renameSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const akar = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Halaman pratinjau: alat pemeriksaan tampilan saat pengembangan saja —
+ *  tidak ada gunanya di dalam APK, dan sebagian membaca `searchParams` yang
+ *  tidak didukung ekspor statis. */
+const pratinjau = readdirSync(join(akar, "src/app"))
+  .filter((nama) => nama.startsWith("pratinjau-"))
+  .map((nama) => [
+    join(akar, "src/app", nama),
+    join(akar, "src/app", `_${nama}`),
+  ]);
+
 /** @type {Array<[string, string]>} */
 const dipindah = [
   [join(akar, "src/app/api"), join(akar, "src/app/_api")],
   [join(akar, "src/proxy.ts"), join(akar, "src/_proxy.ts")],
+  ...pratinjau,
 ];
 
 function pindahkan(arah) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { DashboardView } from "@/components/dasbor/dashboard-view";
 import {
+  fetchLeaderboard,
   fetchQuests,
   fetchStats,
   fetchStatsHistory,
@@ -19,14 +20,15 @@ export default async function DashboardPage() {
   // Keadaan bakat ikut diambil supaya ajakan memilih bakat muncul bersama
   // halaman, bukan menyusul sesaat setelahnya (yang membuat isi beranda
   // bergeser ke bawah).
-  const [quests, stats, history, tarot, bakat] = NATIVE
-    ? [undefined, undefined, undefined, undefined, undefined]
+  const [quests, stats, history, tarot, bakat, peringkat] = NATIVE
+    ? [undefined, undefined, undefined, undefined, undefined, undefined]
     : await Promise.all([
         fetchQuests(),
         fetchStats(),
         fetchStatsHistory(60),
         fetchTarotHariIni(),
         fetchTalents(),
+        fetchLeaderboard("level"),
       ]);
 
   return (
@@ -36,6 +38,7 @@ export default async function DashboardPage() {
       history={history}
       tarot={tarot}
       bakat={bakat}
+      peringkat={peringkat}
     />
   );
 }

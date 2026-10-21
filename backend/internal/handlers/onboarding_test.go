@@ -100,24 +100,24 @@ func TestSkorOnboardingSelaluDalamBatas(t *testing.T) {
 	}
 }
 
-// TestLevelNaikBertambah500 memastikan aturan level: 1.000 XP untuk level
-// pertama, lalu bertambah 500 setiap kenaikan berikutnya.
-func TestLevelNaikBertambah500(t *testing.T) {
-	if got := kebutuhanLevel(1); got != 1000 {
-		t.Errorf("level 1→2 butuh 1000 XP, dapat %d", got)
+// TestLevelNaikBertambah250 memastikan aturan level: 750 XP untuk level
+// pertama, lalu bertambah 250 setiap kenaikan berikutnya.
+func TestLevelNaikBertambah250(t *testing.T) {
+	if got := kebutuhanLevel(1); got != 750 {
+		t.Errorf("level 1→2 butuh 750 XP, dapat %d", got)
 	}
-	if got := kebutuhanLevel(2); got != 1500 {
-		t.Errorf("level 2→3 butuh 1500 XP, dapat %d", got)
+	if got := kebutuhanLevel(2); got != 1000 {
+		t.Errorf("level 2→3 butuh 1000 XP, dapat %d", got)
 	}
-	if got := kebutuhanLevel(3); got != 2000 {
-		t.Errorf("level 3→4 butuh 2000 XP, dapat %d", got)
+	if got := kebutuhanLevel(3); got != 1250 {
+		t.Errorf("level 3→4 butuh 1250 XP, dapat %d", got)
 	}
 
 	kasus := []struct {
 		xp    int32
 		level int32
 	}{
-		{0, 1}, {999, 1}, {1000, 2}, {2499, 2}, {2500, 3}, {4499, 3}, {4500, 4},
+		{0, 1}, {749, 1}, {750, 2}, {1749, 2}, {1750, 3}, {2999, 3}, {3000, 4},
 	}
 	for _, k := range kasus {
 		if got := levelForXP(k.xp); got != k.level {
@@ -127,8 +127,8 @@ func TestLevelNaikBertambah500(t *testing.T) {
 
 	// Kemajuan di dalam level harus konsisten dengan kebutuhan level itu.
 	level, masuk, butuh := progresLevel(1200)
-	if level != 2 || masuk != 200 || butuh != 1500 {
-		t.Errorf("progresLevel(1200) = (%d, %d, %d), ingin (2, 200, 1500)", level, masuk, butuh)
+	if level != 2 || masuk != 450 || butuh != 1000 {
+		t.Errorf("progresLevel(1200) = (%d, %d, %d), ingin (2, 450, 1000)", level, masuk, butuh)
 	}
 }
 

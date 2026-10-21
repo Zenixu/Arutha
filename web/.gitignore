@@ -20,6 +20,9 @@
 # production
 /build
 
+# Firebase client configuration contains project API settings; keep it out of Git.
+/android/app/google-services.json
+
 # misc
 .DS_Store
 *.pem

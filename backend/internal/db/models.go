@@ -94,6 +94,8 @@ type AruthaQuestLog struct {
 	MinLaporan     int32              `json:"min_laporan"`
 	PenaltyApplied bool               `json:"penalty_applied"`
 	Sumber         string             `json:"sumber"`
+	Konsekuensi    pgtype.Text        `json:"konsekuensi"`
+	DurasiHari     pgtype.Int4        `json:"durasi_hari"`
 }
 
 type AruthaQuestReport struct {
@@ -157,6 +159,7 @@ type AruthaUser struct {
 	OnboardedAt  pgtype.Timestamptz `json:"onboarded_at"`
 	TutorialAt   pgtype.Timestamptz `json:"tutorial_at"`
 	Bio          pgtype.Text        `json:"bio"`
+	RerollBakat  int32              `json:"reroll_bakat"`
 }
 
 type CharacterProfile struct {

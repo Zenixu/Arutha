@@ -20,7 +20,6 @@ export type Role = "user" | "admin";
 export type HalamanTutorial =
   | "dashboard"
   | "misi"
-  | "peringkat"
   | "codex"
   | "pendamping"
   | "karakter"
@@ -44,19 +43,22 @@ export type TutorialPerHalaman = Record<HalamanTutorial, boolean>;
 export const HALAMAN_TUTORIAL: HalamanTutorial[] = [
   "dashboard",
   "misi",
-  "peringkat",
   "codex",
   "pendamping",
   "karakter",
   "bakat",
 ];
 
-/** Jatah "Buat misi dengan AI" — satu kali sehari. */
+/** Jatah "Buat misi dengan AI" — dipisah per jenis, masing-masing sendiri. */
 export interface JatahMisiAi {
   /** `true` = jatah hari ini masih ada. */
-  boleh: boolean;
-  /** Waktu (ISO) jatah kembali, yaitu tengah malam menurut zona waktu Arutha. */
-  berikutnya: string;
+  harian: boolean;
+  /** `true` = jatah minggu ini masih ada. */
+  mingguan: boolean;
+  /** `true` = jatah bulan ini masih ada. */
+  bulanan: boolean;
+  /** Waktu (ISO) tiap jatah kembali, menurut zona waktu Arutha. */
+  berikutnya: { harian: string; mingguan: string; bulanan: string };
 }
 
 export interface User {
@@ -237,6 +239,13 @@ export interface Quest {
   min_laporan: number;
   /** Jumlah laporan harian yang sudah dikirim. */
   jumlah_laporan: number;
+  /**
+   * Kalimat sanksi yang ditulis AI saat misi dibuat lewat panel — hanya ada
+   * pada misi yang pengguna tentukan sendiri jenis dan tenggatnya.
+   */
+  konsekuensi: string | null;
+  /** Tenggat misi mingguan/bulanan dari panel (hari). `null` = bawaan. */
+  durasi_hari: number | null;
   /** `true` bila laporan hari ini sudah dikirim (satu laporan per hari). */
   lapor_hari_ini: boolean;
   /** Tanggal laporan terakhir (YYYY-MM-DD), bila sudah pernah melapor. */
@@ -601,6 +610,11 @@ export interface TalentState {
     /** Berapa kartu pada undian ini yang masih boleh ditukar. */
     sisa_tukar: number;
   } | null;
+  /**
+   * Sisa reroll gratis: mengganti KETIGA kartu sekaligus, sekali seumur akun.
+   * Hadiah setelah mendaftar — tidak hangus, dan tidak memakai jatah undian.
+   */
+  reroll: number;
   /** Kartu yang menunggu keputusan; null bila undiannya belum dibuka. */
   kartu: TalentCard[] | null;
   /** Bakat yang sudah dimiliki, terurut dari yang paling langka. */

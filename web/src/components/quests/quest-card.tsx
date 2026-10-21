@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ClipboardCheck, ImagePlus, Send, Sparkles, X } from "lucide-react";
+import { Check, ClipboardCheck, ImagePlus, Send, ShieldAlert, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/api-client";
@@ -65,6 +65,17 @@ export function QuestCard({
   const laporanCukup = quest.jumlah_laporan >= quest.min_laporan;
 
   const jenis = QUEST_TYPES.find((t) => t.value === quest.type)?.label ?? quest.type;
+
+  // Tenggat misi berkala yang ditentukan sendiri pengguna di panel AI. Dihitung
+  // dari saat misi dibuat — tanggalnya yang berguna bagi pengguna, bukan
+  // angka harinya.
+  const tenggat = useMemo(() => {
+    if (quest.type === "daily" || !quest.durasi_hari) return null;
+    const mulai = new Date(quest.created_at);
+    if (Number.isNaN(mulai.getTime())) return null;
+    mulai.setDate(mulai.getDate() + quest.durasi_hari);
+    return mulai.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  }, [quest.created_at, quest.durasi_hari, quest.type]);
 
   // Alamat pratinjau diturunkan dari berkasnya, bukan disimpan sebagai state.
   const pratinjau = useMemo(() => (gambar ? URL.createObjectURL(gambar) : null), [gambar]);
@@ -219,10 +230,26 @@ export function QuestCard({
           </p>
         ) : null}
 
+        {/* Sanksi yang dijanjikan saat misi dibuat lewat panel AI. Ditulis AI
+            sekali dan disimpan apa adanya, jadi yang dibaca di sini sama persis
+            dengan yang disetujui pengguna. */}
+        {quest.konsekuensi ? (
+          <p className="mt-2 flex gap-1.5 rounded-lg border border-bahaya/25 bg-bahaya/5 px-2 py-1.5 text-[11px] leading-relaxed text-mist">
+            <ShieldAlert className="mt-px h-3.5 w-3.5 shrink-0 text-bahaya" aria-hidden />
+            <span>{quest.konsekuensi}</span>
+          </p>
+        ) : null}
+
         {/* Satu baris keterangan saja: jenis misi, lalu kemajuan laporan untuk
             misi berkala. Nama dimensinya sudah pindah ke baris kepala. */}
         <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-mist">
           <span>{jenis}</span>
+          {tenggat ? (
+            <>
+              <span aria-hidden>·</span>
+              <span>tenggat {tenggat}</span>
+            </>
+          ) : null}
           {punyaLaporan ? (
             <>
               <span aria-hidden>·</span>

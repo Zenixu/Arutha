@@ -22,7 +22,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   level: {
     term: "Level",
     label: "Tingkat",
-    desc: "Naik ke level 2 butuh 1.000 XP, lalu setiap level berikutnya bertambah 500 XP.",
+    desc: "Naik ke level 2 butuh 750 XP, lalu setiap level berikutnya bertambah 250 XP.",
   },
   streak: {
     term: "Streak",

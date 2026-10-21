@@ -22,6 +22,18 @@ allprojects {
         google()
         mavenCentral()
     }
+
+    // Plugin social-login minta androidx.browser 1.9.0, tetapi
+    // com.google.androidbrowserhelper 2.5.0 (ikut terbawa plugin itu) mengunci
+    // 1.4.0 secara "strictly", sehingga Gradle menolak kompilasi. Kita hanya
+    // memakai jalur Google (Credential Manager) yang tidak menyentuh
+    // Custom Tabs, jadi menaikkan ke 1.9.0 di semua modul aman — API-nya
+    // kompatibel ke belakang.
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.browser:browser:1.8.0'
+        }
+    }
 }
 
 task clean(type: Delete) {

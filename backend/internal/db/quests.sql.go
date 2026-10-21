@@ -11,6 +11,37 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const batasMisiBerkala = `-- name: BatasMisiBerkala :one
+SELECT
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = $1 AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS mingguan_ada,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = $1 AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS bulanan_ada
+`
+
+type BatasMisiBerkalaRow struct {
+	MingguanAda bool `json:"mingguan_ada"`
+	BulananAda  bool `json:"bulanan_ada"`
+}
+
+// Apakah pengguna sudah membuat misi AI mingguan/bulanan pada periode berjalan.
+// Minggu dan bulan mengikuti zona Arutha, sama seperti jatah harian: batasnya
+// berganti pada Senin 00.00 dan tanggal 1 00.00 WIB, bukan tengah malam UTC.
+func (q *Queries) BatasMisiBerkala(ctx context.Context, userID pgtype.UUID) (BatasMisiBerkalaRow, error) {
+	row := q.db.QueryRow(ctx, batasMisiBerkala, userID)
+	var i BatasMisiBerkalaRow
+	err := row.Scan(&i.MingguanAda, &i.BulananAda)
+	return i, err
+}
+
 const cekBuktiSerupa = `-- name: CekBuktiSerupa :one
 SELECT EXISTS (
     SELECT 1 FROM arutha_quest_log q
@@ -46,7 +77,7 @@ SET status          = 'completed',
     proof_verdict   = $5,
     proof_feedback  = $6
 WHERE id = $1 AND user_id = $2 AND status = 'active'
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber, konsekuensi, durasi_hari
 `
 
 type CompleteQuestParams struct {
@@ -89,14 +120,16 @@ func (q *Queries) CompleteQuest(ctx context.Context, arg CompleteQuestParams) (A
 		&i.MinLaporan,
 		&i.PenaltyApplied,
 		&i.Sumber,
+		&i.Konsekuensi,
+		&i.DurasiHari,
 	)
 	return i, err
 }
 
 const createQuest = `-- name: CreateQuest :one
-INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber
+INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber, konsekuensi, durasi_hari)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber, konsekuensi, durasi_hari
 `
 
 type CreateQuestParams struct {
@@ -107,10 +140,14 @@ type CreateQuestParams struct {
 	Dimension   pgtype.Text `json:"dimension"`
 	XpReward    int32       `json:"xp_reward"`
 	Sumber      string      `json:"sumber"`
+	Konsekuensi pgtype.Text `json:"konsekuensi"`
+	DurasiHari  pgtype.Int4 `json:"durasi_hari"`
 }
 
 // `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
 // 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
+// `konsekuensi` dan `durasi_hari` hanya terisi untuk misi yang disusun lewat
+// panel AI (pengguna memilih jenis dan tenggatnya); misi lain memakai NULL.
 func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (AruthaQuestLog, error) {
 	row := q.db.QueryRow(ctx, createQuest,
 		arg.UserID,
@@ -120,6 +157,8 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 		arg.Dimension,
 		arg.XpReward,
 		arg.Sumber,
+		arg.Konsekuensi,
+		arg.DurasiHari,
 	)
 	var i AruthaQuestLog
 	err := row.Scan(
@@ -140,6 +179,8 @@ func (q *Queries) CreateQuest(ctx context.Context, arg CreateQuestParams) (Aruth
 		&i.MinLaporan,
 		&i.PenaltyApplied,
 		&i.Sumber,
+		&i.Konsekuensi,
+		&i.DurasiHari,
 	)
 	return i, err
 }
@@ -164,7 +205,7 @@ func (q *Queries) CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkPara
 }
 
 const getQuestByID = `-- name: GetQuestByID :one
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber FROM arutha_quest_log WHERE id = $1 AND user_id = $2
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber, konsekuensi, durasi_hari FROM arutha_quest_log WHERE id = $1 AND user_id = $2
 `
 
 type GetQuestByIDParams struct {
@@ -193,7 +234,51 @@ func (q *Queries) GetQuestByID(ctx context.Context, arg GetQuestByIDParams) (Aru
 		&i.MinLaporan,
 		&i.PenaltyApplied,
 		&i.Sumber,
+		&i.Konsekuensi,
+		&i.DurasiHari,
 	)
+	return i, err
+}
+
+const jatahMisiAi = `-- name: JatahMisiAi :one
+SELECT
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = $1 AND q.sumber = 'ai' AND q.type = 'daily'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              = (now() AT TIME ZONE 'Asia/Jakarta')::date
+    ) AS harian_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = $1 AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS mingguan_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = $1 AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS bulanan_terpakai
+`
+
+type JatahMisiAiRow struct {
+	HarianTerpakai   bool `json:"harian_terpakai"`
+	MingguanTerpakai bool `json:"mingguan_terpakai"`
+	BulananTerpakai  bool `json:"bulanan_terpakai"`
+}
+
+// Jatah "Buat misi dengan AI" dipisah per jenis: harian satu kali SEHARI,
+// mingguan satu kali SEMINGGU, bulanan satu kali SEBULAN. Menggunakan satu
+// jatah untuk semua jenis membuat satu misi mingguan langsung memakan jatah
+// harian — padahal ketiganya seharusnya saling berdiri sendiri.
+//
+// Hitungannya mengikuti zona Arutha (WIB), sama seperti tarot, laporan harian,
+// dan kedaluwarsa misi — jadi pergantiannya terjadi bersamaan.
+func (q *Queries) JatahMisiAi(ctx context.Context, userID pgtype.UUID) (JatahMisiAiRow, error) {
+	row := q.db.QueryRow(ctx, jatahMisiAi, userID)
+	var i JatahMisiAiRow
+	err := row.Scan(&i.HarianTerpakai, &i.MingguanTerpakai, &i.BulananTerpakai)
 	return i, err
 }
 
@@ -202,9 +287,9 @@ WITH klaim AS (
     UPDATE arutha_quest_log q
     SET status = 'claimed'
     WHERE q.id = $2 AND q.user_id = $1 AND q.status = 'completed'
-    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback, q.min_laporan, q.penalty_applied, q.sumber
+    RETURNING q.id, q.user_id, q.title, q.description, q.type, q.dimension, q.xp_reward, q.status, q.completed_at, q.created_at, q.proof, q.proof_image_url, q.proof_verdict, q.proof_feedback, q.min_laporan, q.penalty_applied, q.sumber, q.konsekuensi, q.durasi_hari
 )
-SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback, k.min_laporan, k.penalty_applied, k.sumber,
+SELECT k.id, k.user_id, k.title, k.description, k.type, k.dimension, k.xp_reward, k.status, k.completed_at, k.created_at, k.proof, k.proof_image_url, k.proof_verdict, k.proof_feedback, k.min_laporan, k.penalty_applied, k.sumber, k.konsekuensi, k.durasi_hari,
        u.xp    AS user_xp,
        u.level AS user_level,
        p.zodiac, p.jiwa, p.raga, p.harta, p.ilmu, p.karma
@@ -236,6 +321,8 @@ type KlaimMisiLengkapRow struct {
 	MinLaporan     int32              `json:"min_laporan"`
 	PenaltyApplied bool               `json:"penalty_applied"`
 	Sumber         string             `json:"sumber"`
+	Konsekuensi    pgtype.Text        `json:"konsekuensi"`
+	DurasiHari     pgtype.Int4        `json:"durasi_hari"`
 	UserXp         pgtype.Int4        `json:"user_xp"`
 	UserLevel      pgtype.Int4        `json:"user_level"`
 	Zodiac         pgtype.Text        `json:"zodiac"`
@@ -270,6 +357,8 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 		&i.MinLaporan,
 		&i.PenaltyApplied,
 		&i.Sumber,
+		&i.Konsekuensi,
+		&i.DurasiHari,
 		&i.UserXp,
 		&i.UserLevel,
 		&i.Zodiac,
@@ -283,7 +372,7 @@ func (q *Queries) KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapPara
 }
 
 const listQuestsByUser = `-- name: ListQuestsByUser :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber, konsekuensi, durasi_hari FROM arutha_quest_log
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
@@ -315,6 +404,8 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 			&i.MinLaporan,
 			&i.PenaltyApplied,
 			&i.Sumber,
+			&i.Konsekuensi,
+			&i.DurasiHari,
 		); err != nil {
 			return nil, err
 		}
@@ -327,7 +418,7 @@ func (q *Queries) ListQuestsByUser(ctx context.Context, userID pgtype.UUID) ([]A
 }
 
 const listQuestsByUserAndType = `-- name: ListQuestsByUserAndType :many
-SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber FROM arutha_quest_log
+SELECT id, user_id, title, description, type, dimension, xp_reward, status, completed_at, created_at, proof, proof_image_url, proof_verdict, proof_feedback, min_laporan, penalty_applied, sumber, konsekuensi, durasi_hari FROM arutha_quest_log
 WHERE user_id = $1 AND type = $2
 ORDER BY created_at DESC
 `
@@ -364,6 +455,8 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 			&i.MinLaporan,
 			&i.PenaltyApplied,
 			&i.Sumber,
+			&i.Konsekuensi,
+			&i.DurasiHari,
 		); err != nil {
 			return nil, err
 		}
@@ -373,26 +466,6 @@ func (q *Queries) ListQuestsByUserAndType(ctx context.Context, arg ListQuestsByU
 		return nil, err
 	}
 	return items, nil
-}
-
-const misiAiHariIni = `-- name: MisiAiHariIni :one
-SELECT EXISTS (
-    SELECT 1 FROM arutha_quest_log q
-    WHERE q.user_id = $1
-      AND q.sumber = 'ai'
-      AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
-          = (now() AT TIME ZONE 'Asia/Jakarta')::date
-) AS terpakai
-`
-
-// Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
-// Hitungannya per hari menurut zona Arutha (WIB), sama seperti tarot, laporan
-// harian, dan kedaluwarsa misi — jadi pergantian harinya terjadi bersamaan.
-func (q *Queries) MisiAiHariIni(ctx context.Context, userID pgtype.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, misiAiHariIni, userID)
-	var terpakai bool
-	err := row.Scan(&terpakai)
-	return terpakai, err
 }
 
 const terapkanHadiahMisi = `-- name: TerapkanHadiahMisi :one

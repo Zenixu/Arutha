@@ -26,21 +26,57 @@ SELECT EXISTS (
 -- name: CreateQuest :one
 -- `sumber` menandai asal misi: 'ai' untuk tombol "Buat misi dengan AI",
 -- 'penalti' untuk misi tambahan, 'starter' untuk misi bawaan.
-INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+-- `konsekuensi` dan `durasi_hari` hanya terisi untuk misi yang disusun lewat
+-- panel AI (pengguna memilih jenis dan tenggatnya); misi lain memakai NULL.
+INSERT INTO arutha_quest_log (user_id, title, description, type, dimension, xp_reward, sumber, konsekuensi, durasi_hari)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
--- name: MisiAiHariIni :one
--- Apakah pengguna sudah memakai jatah "Buat misi dengan AI" hari ini.
--- Hitungannya per hari menurut zona Arutha (WIB), sama seperti tarot, laporan
--- harian, dan kedaluwarsa misi — jadi pergantian harinya terjadi bersamaan.
-SELECT EXISTS (
-    SELECT 1 FROM arutha_quest_log q
-    WHERE q.user_id = sqlc.arg(user_id)
-      AND q.sumber = 'ai'
-      AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
-          = (now() AT TIME ZONE 'Asia/Jakarta')::date
-) AS terpakai;
+-- name: JatahMisiAi :one
+-- Jatah "Buat misi dengan AI" dipisah per jenis: harian satu kali SEHARI,
+-- mingguan satu kali SEMINGGU, bulanan satu kali SEBULAN. Menggunakan satu
+-- jatah untuk semua jenis membuat satu misi mingguan langsung memakan jatah
+-- harian — padahal ketiganya seharusnya saling berdiri sendiri.
+--
+-- Hitungannya mengikuti zona Arutha (WIB), sama seperti tarot, laporan harian,
+-- dan kedaluwarsa misi — jadi pergantiannya terjadi bersamaan.
+SELECT
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = sqlc.arg(user_id) AND q.sumber = 'ai' AND q.type = 'daily'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              = (now() AT TIME ZONE 'Asia/Jakarta')::date
+    ) AS harian_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = sqlc.arg(user_id) AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS mingguan_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = sqlc.arg(user_id) AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS bulanan_terpakai;
+
+-- name: BatasMisiBerkala :one
+-- Apakah pengguna sudah membuat misi AI mingguan/bulanan pada periode berjalan.
+-- Minggu dan bulan mengikuti zona Arutha, sama seperti jatah harian: batasnya
+-- berganti pada Senin 00.00 dan tanggal 1 00.00 WIB, bukan tengah malam UTC.
+SELECT
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = sqlc.arg(user_id) AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS mingguan_ada,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = sqlc.arg(user_id) AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS bulanan_ada;
 
 -- name: CompleteQuest :one
 -- Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter

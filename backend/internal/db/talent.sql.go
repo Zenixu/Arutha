@@ -135,6 +135,67 @@ func (q *Queries) BakatPilih(ctx context.Context, arg BakatPilihParams) (BakatPi
 	return i, err
 }
 
+const bakatRerollKartu = `-- name: BakatRerollKartu :execrows
+UPDATE arutha_talent_roll
+SET talent_id = $1,
+    rarity    = $2,
+    sebelum   = talent_id,
+    tukar     = 0
+WHERE user_id = $3
+  AND level   = $4
+  AND urutan  = $5
+  AND sumber  = 'gacha'
+  AND aksi    = 'pending'
+`
+
+type BakatRerollKartuParams struct {
+	TalentID string      `json:"talent_id"`
+	Rarity   string      `json:"rarity"`
+	UserID   pgtype.UUID `json:"user_id"`
+	Level    int32       `json:"level"`
+	Urutan   int32       `json:"urutan"`
+}
+
+// Mengganti satu kartu undian yang masih menunggu dengan hasil undian baru.
+//
+// Berbeda dari BakatTukar: syarat `tukar = 0` sengaja TIDAK ada (reroll
+// mengganti seluruh tangan, termasuk kartu yang sudah pernah ditukar), dan
+// hitungan tukarnya direset ke 0 supaya kartu barunya tetap boleh ditukar
+// sekali seperti kartu biasa.
+func (q *Queries) BakatRerollKartu(ctx context.Context, arg BakatRerollKartuParams) (int64, error) {
+	result, err := q.db.Exec(ctx, bakatRerollKartu,
+		arg.TalentID,
+		arg.Rarity,
+		arg.UserID,
+		arg.Level,
+		arg.Urutan,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const bakatRerollPakai = `-- name: BakatRerollPakai :one
+UPDATE arutha_user
+SET reroll_bakat = reroll_bakat - 1
+WHERE id = $1
+  AND reroll_bakat > 0
+RETURNING reroll_bakat
+`
+
+// Memakai satu jatah reroll gratis (hadiah setelah mendaftar).
+//
+// Penjaga `reroll_bakat > 0` ada di WHERE, bukan di Go: dua tab yang menekan
+// "reroll" bersamaan membuat hanya SATU yang mengubah baris, dan yang kalah
+// membaca nol baris lalu dijawab 409 oleh pemanggil.
+func (q *Queries) BakatRerollPakai(ctx context.Context, id pgtype.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, bakatRerollPakai, id)
+	var reroll_bakat int32
+	err := row.Scan(&reroll_bakat)
+	return reroll_bakat, err
+}
+
 const bakatRiwayat = `-- name: BakatRiwayat :many
 
 SELECT id, level, urutan, talent_id, rarity, aksi, sumber, tukar,

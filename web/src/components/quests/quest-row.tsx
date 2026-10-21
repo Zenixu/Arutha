@@ -119,11 +119,12 @@ export function QuestRow({
 
           {quest.status === "expired" ? (
             <p className="text-[11px] leading-relaxed text-mist">
-              Misi harian ini terlewat, jadi misi ini sudah ditutup dan nilai dimensi{" "}
+              Misi ini terlewat, jadi sudah ditutup dan nilai dimensi{" "}
               <span className="font-semibold text-white">
                 {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "terkait"}
               </span>{" "}
-              turun sedikit. Tidak apa-apa — mulai lagi dari misi hari ini.
+              turun{quest.type === "daily" ? " sedikit." : "."}{" "}
+              {quest.konsekuensi ?? "Tidak apa-apa — mulai lagi dari misi hari ini."}
             </p>
           ) : null}
         </div>

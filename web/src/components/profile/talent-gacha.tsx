@@ -83,6 +83,7 @@ function Label({ children }: { children: React.ReactNode }) {
 type Aksi =
   | { jenis: "roll" }
   | { jenis: "tukar"; slot: number }
+  | { jenis: "reroll" }
   | { jenis: "pilih"; slot: number; lepas: string[] }
   | { jenis: "lewati" }
   | { jenis: "lepas"; talentId: string };
@@ -190,6 +191,8 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
           return api.rollTalent();
         case "tukar":
           return api.swapTalent(m.slot);
+        case "reroll":
+          return api.rerollTalents();
         case "pilih":
           return api.selectTalent(m.slot, m.lepas);
         case "lewati":
@@ -211,7 +214,7 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
 
   if (isLoading || !data) return <Memuat label="Menyiapkan bakat…" />;
 
-  const { batas, jatah, sesi, kartu, dimiliki, bobot } = data;
+  const { batas, jatah, sesi, kartu, dimiliki, bobot, reroll } = data;
   const sibuk = aksi.isPending;
   const kartuTerbuka = kartu ?? [];
   const adaKartu = kartuTerbuka.length > 0;
@@ -380,7 +383,11 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-arcana" />
                 <span>
                   {jatah.total === 0
-                    ? "Bakat pertama terbuka saat kamu naik ke level 2."
+                    ? `Bakat pertama terbuka saat kamu naik ke level 2.${
+                        reroll > 0
+                          ? " Reroll gratis dari pendaftaranmu tersimpan sampai undian itu terbuka."
+                          : ""
+                      }`
                     : `Jatah undianmu sudah habis. Naik satu level lagi untuk membuka ${jatah.per_level} undian baru.`}
                 </span>
               </p>
@@ -403,13 +410,26 @@ export function TalentView({ initial }: { initial?: TalentState | null }) {
                 ? `${sesi.sisa_tukar} kartu masih boleh ditukar. Kartu yang ditukar keluar tidak muncul lagi di undian ini.`
                 : "Semua kartu sudah pernah ditukar. Ambil salah satu, atau lewati undian ini."}
             </p>
-            <Button
-              variant="outline"
-              onClick={() => aksi.mutate({ jenis: "lewati" })}
-              disabled={sibuk}
-            >
-              Lewati undian ini
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {reroll > 0 ? (
+                <Button
+                  variant="outline"
+                  onClick={() => aksi.mutate({ jenis: "reroll" })}
+                  disabled={sibuk}
+                  title="Ganti ketiga kartu sekaligus — hadiah setelah mendaftar, sekali seumur akun"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Reroll gratis
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                onClick={() => aksi.mutate({ jenis: "lewati" })}
+                disabled={sibuk}
+              >
+                Lewati undian ini
+              </Button>
+            </div>
           </div>
         ) : null}
       </section>

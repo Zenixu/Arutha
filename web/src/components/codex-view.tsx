@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -269,6 +269,17 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
   );
   const [cari, setCari] = useState("");
   const [panduan, setPanduan] = useState(false);
+
+  // Di Android tidak ada render server, jadi `?bagian=` belum terbaca saat
+  // halaman dicetak — dibaca dari alamat halaman begitu komponen hidup.
+  useEffect(() => {
+    if (bagian) return;
+    const q = new URLSearchParams(window.location.search).get("bagian");
+    // Membaca alamat halaman memang harus sesudah komponen hidup: saat halaman
+    // dicetak (di server maupun saat ekspor statis) alamatnya belum ada.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q && TAB.some((t) => t.id === q)) setTab(q as TabId);
+  }, [bagian]);
 
   if (!data) {
     return (

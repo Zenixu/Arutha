@@ -21,7 +21,10 @@ type Config struct {
 	GoogleClientID string
 	// UploadDir adalah folder penyimpanan gambar bukti misi.
 	UploadDir string
-	AI        AIConfig
+	// FirebaseServiceAccountFile adalah path key Admin SDK di luar repo.
+	// Jika tidak diisi, pengiriman push notification FCM dilewati.
+	FirebaseServiceAccountFile string
+	AI                         AIConfig
 }
 
 // AIConfig mengatur mesin AI multi-penyedia (PRD §4).
@@ -77,7 +80,8 @@ func Load() Config {
 		RefreshTTL:     getdur("JWT_REFRESH_TTL", 720*time.Hour),
 		CORSOrigins:    splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
 		GoogleClientID: getenv("GOOGLE_CLIENT_ID", ""),
-		UploadDir:      getenv("UPLOAD_DIR", "./uploads"),
+		UploadDir:                  getenv("UPLOAD_DIR", "./uploads"),
+		FirebaseServiceAccountFile: getenv("FIREBASE_SERVICE_ACCOUNT_FILE", ""),
 		AI: AIConfig{
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),

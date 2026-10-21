@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hanya untuk build debug (assembleDebug).
+
+  Selama pengembangan, API Go berjalan di jaringan lokal dengan http polos.
+  Android 9+ memblokir lalu lintas http secara bawaan, jadi aplikasi debug
+  akan tampak hidup tetapi setiap permintaan ke API gagal tanpa pesan yang
+  jelas. Build rilis tetap memakai https dan tidak mewarisi izin ini.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

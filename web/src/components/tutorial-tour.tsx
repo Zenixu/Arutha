@@ -7,6 +7,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { meKey, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { NATIVE } from "@/lib/platform";
+import { useLayarKecil } from "@/lib/use-layar-kecil";
 import type { HalamanTutorial, Me, TutorialPerHalaman } from "@/lib/types";
 import { HALAMAN_TUTORIAL } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -54,7 +56,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "level",
       judul: "Naik level butuh XP",
-      teks: "Setiap misi yang selesai memberi XP. Level 2 butuh 1.000 XP, lalu setiap level berikutnya bertambah 500 XP — supaya kemajuanmu terasa berarti.",
+      teks: "Setiap misi yang selesai memberi XP. Level 2 butuh 750 XP, lalu setiap level berikutnya bertambah 250 XP — supaya kemajuanmu terasa berarti.",
     },
     {
       target: "streak",
@@ -77,9 +79,19 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
       teks: "Setiap naik level kamu mendapat satu undian bakat. Ajakan ini muncul di sini begitu undiannya siap — di dalamnya kamu memilih satu dari tiga kartu.",
     },
     {
+      target: "peringkat-kategori",
+      judul: "Peringkat ada di halaman ini",
+      teks: "Level (total XP) atau lima dimensi: Jiwa, Raga, Harta, Ilmu, dan Karma. Papan ini dulu halaman sendiri; sekarang menempel di Dasbor supaya tidak perlu dibuka terpisah hanya untuk melihat posisimu.",
+    },
+    {
+      target: "peringkat-saya",
+      judul: "Posisimu selalu terlihat",
+      teks: "Kotak ini menunjukkan peringkat dan angkamu tanpa perlu menggulir, dan barismu disematkan lagi di bawah daftar supaya bisa dibandingkan dengan yang di atasmu.",
+    },
+    {
       target: "nav",
       judul: "Semua menu ada di sini",
-      teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Peringkat, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
+      teks: "Tombol ini membuka daftar halaman: Dasbor, Misi, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.",
     },
     {
       target: null,
@@ -97,7 +109,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "misi-ai",
       judul: "Buat misi dengan AI",
-      teks: "Bingung mau berbuat apa? Tekan tombol ini dan AI menyusun tiga misi harian baru untukmu. Jatahnya satu kali sehari, jadi pakai saat memang perlu.",
+      teks: "Bingung mau berbuat apa? Tekan tombol ini, pilih sendiri jenis misinya (harian, mingguan, atau bulanan) dan tulis apa yang ingin kamu kerjakan — AI yang menyusun rinciannya, termasuk sanksi kalau tidak selesai. Jatahnya satu kali sehari.",
     },
     {
       target: "misi-daftar",
@@ -108,29 +120,6 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
       target: null,
       judul: "Kalau ada misi yang terlewat",
       teks: "Tidak ada hukuman berat di Arutha. Kalau misi harian terlewat, kamu hanya mendapat satu misi tambahan yang ringan — bisa selesai dalam beberapa menit, tanpa alat apa pun. Santai saja.",
-    },
-  ],
-
-  peringkat: [
-    {
-      target: "peringkat-kategori",
-      judul: "Enam cara melihat peringkat",
-      teks: "Level (total XP) atau lima dimensi: Jiwa, Raga, Harta, Ilmu, dan Karma. Setiap pilihan punya warnanya sendiri, jadi tidak perlu dibaca satu per satu.",
-    },
-    {
-      target: "peringkat-mode",
-      judul: "Mau lihat sampai berapa?",
-      teks: "Bawaannya 10 Besar. Kalau ingin melihat papan yang lebih luas, pilih 1–100. Posisimu sendiri selalu ikut ditampilkan, di mana pun kamu berada.",
-    },
-    {
-      target: "peringkat-saya",
-      judul: "Posisimu selalu terlihat",
-      teks: "Kotak ini menunjukkan peringkat dan angkamu tanpa perlu menggulir. Di bawah daftar, barismu disematkan lagi supaya bisa langsung dibandingkan dengan yang di atasmu.",
-    },
-    {
-      target: null,
-      judul: "Naik peringkat itu bonus, bukan beban",
-      teks: "Papan ini hanya untuk melihat arah. Yang penting adalah dimensi hidupmu naik sedikit demi sedikit — bukan posisinya.",
     },
   ],
 
@@ -227,7 +216,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "bakat-tukar",
       judul: "Kartu jelek boleh ditukar",
-      teks: "Tiap kartu boleh ditukar sekali sebelum kamu memutuskan, jadi kartu yang tidak cocok tidak memaksamu memilih. Kartu yang ditukar keluar tidak akan muncul lagi di undian ini.",
+      teks: "Tiap kartu boleh ditukar sekali sebelum kamu memutuskan, jadi kartu yang tidak cocok tidak memaksamu memilih. Sekali seumur akun kamu juga dapat satu reroll gratis — mengganti ketiga kartu sekaligus — sebagai hadiah setelah mendaftar.",
     },
     {
       target: "bakat-dimiliki",
@@ -246,7 +235,6 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
 const NAMA_HALAMAN: Record<HalamanTutorial, string> = {
   dashboard: "Dasbor",
   misi: "Misi",
-  peringkat: "Peringkat",
   codex: "Kodex",
   pendamping: "Pendamping",
   karakter: "Karakter",
@@ -275,6 +263,7 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
   const [layar, setLayar] = useState({ w: 1280, h: 800 });
   const [tinggiBalon, setTinggiBalon] = useState(TINGGI_BALON_AWAL);
   const [sibuk, setSibuk] = useState(false);
+  const layarKecil = useLayarKecil();
   const sudahDitanya = useRef(false);
   const balonRef = useRef<HTMLDivElement | null>(null);
 
@@ -304,6 +293,15 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
   }, []);
 
   const langkah = mode === "jalan" ? langkahHalaman[tahap] : null;
+
+  // Teks langkah menu menyesuaikan tempat menu sebenarnya: di aplikasi Android
+  // dan di ponsel (web) lima halaman ada di bilah bawah; di layar lebar menu
+  // di buka lewat tombol laci. Isi langkah sendiri statis (lihat LANGKAH),
+  // jadi yang menyesuaikan hanya baris ini.
+  const teksMenu =
+    NATIVE || layarKecil
+      ? "Lima halaman utama ada di bilah bawah: Dasbor, Misi, Pendamping, Codex, dan Karakter. Kotak surat dan Pengaturan tetap di kanan atas."
+      : "Tombol ini membuka daftar halaman: Dasbor, Misi, Kodex, Pendamping, Karakter, dan Pengaturan. Menunya sengaja ditaruh di atas supaya layar bawah tetap lapang.";
 
   // Ikuti posisi elemen yang sedang disorot (ikut bergerak saat halaman digeser).
   useEffect(() => {
@@ -401,6 +399,18 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
     setSibuk(true);
     void tandaiSelesai().finally(() => setSibuk(false));
   }, [sibuk, tandaiSelesai]);
+
+  // Beberapa langkah meminta pengguna menekan tombol yang membuka panel besar
+  // ("Buat misi dengan AI"). Balon tutorial berada di atas panel itu, jadi ia
+  // terus menutupi isi panel dan langkahnya berjalan tanpa guna — tutorial
+  // dihentikan begitu panelnya terbuka.
+  useEffect(() => {
+    const tutup = () => {
+      if (mode === "jalan") lewati();
+    };
+    window.addEventListener("arutha:tutup-tutorial", tutup);
+    return () => window.removeEventListener("arutha:tutup-tutorial", tutup);
+  }, [mode, lewati]);
 
   const lanjut = useCallback(() => {
     if (tahap >= langkahHalaman.length - 1) {
@@ -652,7 +662,9 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
               </div>
 
               <h3 className="mt-1.5 text-sm font-bold text-white">{langkah.judul}</h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-mist">{langkah.teks}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-mist">
+                {langkah.target === "nav" ? teksMenu : langkah.teks}
+              </p>
 
               <div className="mt-3.5 flex items-center justify-between gap-2">
                 <button

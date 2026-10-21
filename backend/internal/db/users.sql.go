@@ -25,7 +25,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO arutha_user (username, email, google_id, avatar_url, name)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type CreateGoogleUserParams struct {
@@ -65,6 +65,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -72,7 +73,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 const createUser = `-- name: CreateUser :one
 INSERT INTO arutha_user (username, email, password_hash, name, birth_date)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type CreateUserParams struct {
@@ -111,6 +112,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AruthaU
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -132,46 +134,60 @@ SELECT
        FROM arutha_tutorial t
       WHERE t.user_id = u.id)
       AS tutorial_selesai,
-    -- Jatah "Buat misi dengan AI" berlaku sehari sekali (keputusan #70), jadi
-    -- tombolnya bisa tahu keadaannya tanpa permintaan tambahan.
+    -- Jatah "Buat misi dengan AI" dipisah per jenis (harian/mingguan/
+    -- bulanan), jadi tombolnya bisa tahu keadaannya tanpa permintaan tambahan
+    -- dan memakai jatah mingguan tidak memakan jatah harian.
     EXISTS (
         SELECT 1 FROM arutha_quest_log q
-        WHERE q.user_id = u.id
-          AND q.sumber = 'ai'
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'daily'
           AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
               = (now() AT TIME ZONE 'Asia/Jakarta')::date
-    ) AS misi_ai_terpakai
+    ) AS misi_ai_harian_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'weekly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS misi_ai_mingguan_terpakai,
+    EXISTS (
+        SELECT 1 FROM arutha_quest_log q
+        WHERE q.user_id = u.id AND q.sumber = 'ai' AND q.type = 'monthly'
+          AND (q.created_at AT TIME ZONE 'Asia/Jakarta')::date
+              >= (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'))::date
+    ) AS misi_ai_bulanan_terpakai
 FROM arutha_user u
 LEFT JOIN character_profile p ON p.user_id = u.id
 WHERE u.id = $1
 `
 
 type GetMeRow struct {
-	ID                 pgtype.UUID        `json:"id"`
-	Username           string             `json:"username"`
-	Email              string             `json:"email"`
-	Name               pgtype.Text        `json:"name"`
-	Bio                pgtype.Text        `json:"bio"`
-	AvatarUrl          pgtype.Text        `json:"avatar_url"`
-	BirthDate          pgtype.Date        `json:"birth_date"`
-	Role               string             `json:"role"`
-	Level              int32              `json:"level"`
-	Xp                 int32              `json:"xp"`
-	Streak             int32              `json:"streak"`
-	LastActive         pgtype.Date        `json:"last_active"`
-	OnboardedAt        pgtype.Timestamptz `json:"onboarded_at"`
-	TutorialAt         pgtype.Timestamptz `json:"tutorial_at"`
-	Jiwa               pgtype.Int4        `json:"jiwa"`
-	Raga               pgtype.Int4        `json:"raga"`
-	Harta              pgtype.Int4        `json:"harta"`
-	Ilmu               pgtype.Int4        `json:"ilmu"`
-	Karma              pgtype.Int4        `json:"karma"`
-	Zodiac             pgtype.Text        `json:"zodiac"`
-	Archetype          pgtype.Text        `json:"archetype"`
-	NameChangeTerpakai int32              `json:"name_change_terpakai"`
-	MailBelumDibaca    int32              `json:"mail_belum_dibaca"`
-	TutorialSelesai    []string           `json:"tutorial_selesai"`
-	MisiAiTerpakai     bool               `json:"misi_ai_terpakai"`
+	ID                     pgtype.UUID        `json:"id"`
+	Username               string             `json:"username"`
+	Email                  string             `json:"email"`
+	Name                   pgtype.Text        `json:"name"`
+	Bio                    pgtype.Text        `json:"bio"`
+	AvatarUrl              pgtype.Text        `json:"avatar_url"`
+	BirthDate              pgtype.Date        `json:"birth_date"`
+	Role                   string             `json:"role"`
+	Level                  int32              `json:"level"`
+	Xp                     int32              `json:"xp"`
+	Streak                 int32              `json:"streak"`
+	LastActive             pgtype.Date        `json:"last_active"`
+	OnboardedAt            pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt             pgtype.Timestamptz `json:"tutorial_at"`
+	Jiwa                   pgtype.Int4        `json:"jiwa"`
+	Raga                   pgtype.Int4        `json:"raga"`
+	Harta                  pgtype.Int4        `json:"harta"`
+	Ilmu                   pgtype.Int4        `json:"ilmu"`
+	Karma                  pgtype.Int4        `json:"karma"`
+	Zodiac                 pgtype.Text        `json:"zodiac"`
+	Archetype              pgtype.Text        `json:"archetype"`
+	NameChangeTerpakai     int32              `json:"name_change_terpakai"`
+	MailBelumDibaca        int32              `json:"mail_belum_dibaca"`
+	TutorialSelesai        []string           `json:"tutorial_selesai"`
+	MisiAiHarianTerpakai   bool               `json:"misi_ai_harian_terpakai"`
+	MisiAiMingguanTerpakai bool               `json:"misi_ai_mingguan_terpakai"`
+	MisiAiBulananTerpakai  bool               `json:"misi_ai_bulanan_terpakai"`
 }
 
 // Seluruh isi halaman profil & dasbor dalam SATU perjalanan ke database:
@@ -211,13 +227,15 @@ func (q *Queries) GetMe(ctx context.Context, id pgtype.UUID) (GetMeRow, error) {
 		&i.NameChangeTerpakai,
 		&i.MailBelumDibaca,
 		&i.TutorialSelesai,
-		&i.MisiAiTerpakai,
+		&i.MisiAiHarianTerpakai,
+		&i.MisiAiMingguanTerpakai,
+		&i.MisiAiBulananTerpakai,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE email = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat FROM arutha_user WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser, error) {
@@ -242,12 +260,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AruthaUser,
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
 
 const getUserByGoogleID = `-- name: GetUserByGoogleID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE google_id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat FROM arutha_user WHERE google_id = $1
 `
 
 func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (AruthaUser, error) {
@@ -272,12 +291,13 @@ func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID pgtype.Text) (
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio FROM arutha_user WHERE id = $1
+SELECT id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat FROM arutha_user WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, error) {
@@ -302,6 +322,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, 
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -313,7 +334,7 @@ SET google_id  = $2,
     name       = COALESCE(name, $4),
     updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type LinkGoogleAccountParams struct {
@@ -351,6 +372,7 @@ func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountPa
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -359,7 +381,7 @@ const markTutorialDone = `-- name: MarkTutorialDone :one
 UPDATE arutha_user
 SET tutorial_at = now(), updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 // Menandai tutorial dasar sudah dilihat. Dipanggil saat pengguna menekan
@@ -389,6 +411,7 @@ func (q *Queries) MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaU
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -397,7 +420,7 @@ const setStreak = `-- name: SetStreak :one
 UPDATE arutha_user
 SET streak = $2, last_active = now()::date, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type SetStreakParams struct {
@@ -427,6 +450,7 @@ func (q *Queries) SetStreak(ctx context.Context, arg SetStreakParams) (AruthaUse
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -480,7 +504,7 @@ SET bio        = COALESCE($2, bio),
     avatar_url = COALESCE($3, avatar_url),
     updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type UpdateProfilKarakterParams struct {
@@ -515,6 +539,7 @@ func (q *Queries) UpdateProfilKarakter(ctx context.Context, arg UpdateProfilKara
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }
@@ -523,7 +548,7 @@ const updateProfile = `-- name: UpdateProfile :one
 UPDATE arutha_user
 SET username = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio
+RETURNING id, username, email, password_hash, role, level, xp, streak, last_active, created_at, updated_at, name, birth_date, google_id, avatar_url, onboarded_at, tutorial_at, bio, reroll_bakat
 `
 
 type UpdateProfileParams struct {
@@ -555,6 +580,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (A
 		&i.OnboardedAt,
 		&i.TutorialAt,
 		&i.Bio,
+		&i.RerollBakat,
 	)
 	return i, err
 }

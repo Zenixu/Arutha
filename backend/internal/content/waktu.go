@@ -24,6 +24,27 @@ func TengahMalamBerikutnya(t time.Time) time.Time {
 	return time.Date(lokal.Year(), lokal.Month(), lokal.Day(), 0, 0, 0, 0, zonaArutha).AddDate(0, 0, 1)
 }
 
+// AwalMingguBerikutnya mengembalikan Senin 00.00 minggu berikutnya menurut zona
+// Arutha. Dipakai untuk memberi tahu pengguna kapan jatah misi mingguan
+// kembali — batas minggu mengikuti Senin, sama seperti BatasMisiBerkala.
+func AwalMingguBerikutnya(t time.Time) time.Time {
+	lokal := t.In(zonaArutha)
+	selisih := (8 - int(lokal.Weekday())) % 7
+	if selisih == 0 {
+		selisih = 7
+	}
+	awal := time.Date(lokal.Year(), lokal.Month(), lokal.Day(), 0, 0, 0, 0, zonaArutha)
+	return awal.AddDate(0, 0, selisih)
+}
+
+// AwalBulanBerikutnya mengembalikan tanggal 1 pukul 00.00 bulan berikutnya
+// menurut zona Arutha. Dipakai untuk memberi tahu pengguna kapan jatah misi
+// bulanan kembali.
+func AwalBulanBerikutnya(t time.Time) time.Time {
+	lokal := t.In(zonaArutha)
+	return time.Date(lokal.Year(), lokal.Month(), 1, 0, 0, 0, 0, zonaArutha).AddDate(0, 1, 0)
+}
+
 // NomorHari mengubah sebuah waktu menjadi jumlah hari sejak 1970 menurut zona
 // Arutha. Selisih dua NomorHari menyatakan selisih hari kalender — dipakai
 // untuk aturan masa tenggang streak dan kedaluwarsa misi harian, tanpa perlu

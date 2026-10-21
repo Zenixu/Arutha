@@ -34,3 +34,16 @@ WITH penerima AS (
     RETURNING id
 )
 SELECT count(*)::int AS terkirim FROM penerima;
+
+-- name: HapusSurat :execrows
+-- Menghapus satu surat milik pengguna. `is_read = true` ikut di WHERE supaya
+-- surat yang belum sempat dibaca tidak bisa hilang tanpa jejak — tombol hapus
+-- memang baru muncul setelah suratnya dibuka.
+DELETE FROM arutha_mail
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND is_read = true;
+
+-- name: HapusSuratDibaca :execrows
+-- Membersihkan seluruh surat yang sudah dibaca. Ini yang dipakai tombol
+-- "Hapus yang sudah dibaca" — surat belum dibaca tidak ikut terhapus.
+DELETE FROM arutha_mail
+WHERE user_id = sqlc.arg(user_id) AND is_read = true;

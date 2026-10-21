@@ -38,6 +38,68 @@ func misiTerlewat(q dbgen.AruthaQuestLog, sekarang time.Time) bool {
 	return content.NomorHari(sekarang) > content.NomorHari(q.CreatedAt.Time)
 }
 
+// penaltiMingguan dan penaltiBulanan adalah besar penurunan dimensi untuk misi
+// berkala yang lewat tenggat. Lebih besar dari misi harian (2) karena misi ini
+// disetujui dengan peringatan yang menyebut poinnya, jadi hukumannya harus
+// sepadan dengan yang dijanjikan.
+const (
+	penaltiMingguan = 5
+	penaltiBulanan  = 10
+)
+
+// sanksiUntuk — besar penurunan dimensi per jenis misi. Dipakai saat menyapu
+// misi kedaluwarsa dan saat menulis kalimat konsekuensi misi baru, supaya
+// janji di kartu dan potongan yang benar-benar terjadi selalu sama.
+func sanksiUntuk(jenis string) int {
+	switch jenis {
+	case "weekly":
+		return penaltiMingguan
+	case "monthly":
+		return penaltiBulanan
+	default:
+		return penaltiDimensi
+	}
+}
+
+// tenggatMisiBerkala — batas waktu misi mingguan/bulanan. durasi_hari dipilih
+// pengguna saat membuat misi bulanan; kalau kosong (misi lama atau mingguan),
+// dipakai bawaan 7 dan 30 hari.
+func tenggatMisiBerkala(q dbgen.AruthaQuestLog) (time.Time, bool) {
+	if q.Type != "weekly" && q.Type != "monthly" {
+		return time.Time{}, false
+	}
+	if !q.CreatedAt.Valid {
+		return time.Time{}, false
+	}
+	hari := 30
+	if q.Type == "weekly" {
+		hari = 7
+	}
+	if q.DurasiHari.Valid {
+		hari = int(q.DurasiHari.Int32)
+	}
+	return q.CreatedAt.Time.AddDate(0, 0, hari), true
+}
+
+// misiBerkalaTerlewat menandai misi mingguan/bulanan yang masih berjalan
+// padahal tenggatnya sudah lewat.
+func misiBerkalaTerlewat(q dbgen.AruthaQuestLog, sekarang time.Time) bool {
+	if q.Status != "active" || q.PenaltyApplied {
+		return false
+	}
+	tenggat, ok := tenggatMisiBerkala(q)
+	return ok && sekarang.After(tenggat)
+}
+
+func adaMisiBerkalaTerlewat(quests []dbgen.AruthaQuestLog, sekarang time.Time) bool {
+	for _, q := range quests {
+		if misiBerkalaTerlewat(q, sekarang) {
+			return true
+		}
+	}
+	return false
+}
+
 // jumlahMisiHarianHariIni menghitung misi harian yang dibuat HARI INI menurut
 // zona waktu Arutha.
 //
@@ -173,6 +235,29 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 					}
 				} else if lagi, e := h.Q.ListQuestsByUserAndType(c.Context(), dbgen.ListQuestsByUserAndTypeParams{UserID: id, Type: qt}); e == nil {
 					quests = lagi
+				}
+			}
+		}
+	}
+
+	// Misi mingguan/bulanan yang lewat tenggat ditandai gagal dan dimensinya
+	// turun — sanksi yang dijanjikan di panel pembuat misi. Sama seperti sapuan
+	// harian, pemeriksaannya memakai data yang sudah diambil, jadi jalur biasa
+	// tidak menambah perjalanan ke database.
+	if adaMisiBerkalaTerlewat(quests, sekarang) {
+		hasil, err := h.Q.SapuMisiBerkala(c.Context(), dbgen.SapuMisiBerkalaParams{
+			UserID:          id,
+			PenaltiMingguan: penaltiMingguan,
+			PenaltiBulanan:  penaltiBulanan,
+		})
+		if err != nil {
+			log.Printf("sapu misi berkala gagal: %v", err)
+		} else {
+			log.Printf("%d misi berkala lewat tenggat, %d dimensi turun untuk %s",
+				hasil.MisiKedaluwarsa, hasil.DimensiTerdampak, id)
+			for i := range quests {
+				if misiBerkalaTerlewat(quests[i], sekarang) {
+					quests[i].Status = statusKedaluwarsa
 				}
 			}
 		}

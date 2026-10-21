@@ -75,6 +75,7 @@ func main() {
 	api.Get("/me", h.Me)
 	api.Patch("/me", h.UpdateMe)
 	api.Patch("/me/profil", h.UpdateProfil)
+	api.Get("/notifikasi/stream", h.AlirNotifikasi)
 	api.Post("/me/name", h.GantiNama)
 	api.Post("/me/tutorial", h.TutorialDone)
 	api.Post("/uploads", h.UnggahGambar)
@@ -98,6 +99,10 @@ func main() {
 	api.Get("/mail", h.DaftarSurat)
 	api.Post("/mail/read-all", h.BacaSemuaSurat)
 	api.Post("/mail/:id/read", h.BacaSurat)
+	// Rute "dibaca" didaftarkan SEBELUM "/mail/:id": Fiber mencocokkan berurutan,
+	// jadi tanpa urutan ini "dibaca" akan dianggap id surat.
+	api.Delete("/mail/dibaca", h.HapusSuratDibaca)
+	api.Delete("/mail/:id", h.HapusSurat)
 	// ── Konsol admin ───────────────────────────────────────────
 	// Seluruh kelompok ini dijaga RequireAdmin di satu tempat, bukan diperiksa
 	// ulang di dalam tiap handler — satu middleware yang tidak bisa terlupa.
@@ -135,12 +140,14 @@ func main() {
 
 	// Bakat (gacha). `GET /talents` mengirim keadaan lengkapnya; sisanya
 	// mengubahnya. `roll` membuka undian level yang sedang berjalan (tiga kartu
-	// sekaligus), `swap` menukar satu kartu, `select` mengambil satu kartu
+	// sekaligus), `swap` menukar satu kartu, `reroll` mengganti ketiga kartu
+	// sekaligus sekali seumur akun (hadiah setelah mendaftar), `select` mengambil satu kartu
 	// sekaligus melepas bakat lama bila sudah penuh, `skip` menutup undian tanpa
 	// mengambil apa pun, dan `release` melepas bakat yang dimiliki tanpa undian.
 	api.Get("/talents", h.DaftarBakat)
 	api.Post("/talents/roll", h.UndiBakat)
 	api.Post("/talents/swap", h.TukarKartu)
+	api.Post("/talents/reroll", h.RerollSemuaBakat)
 	api.Post("/talents/select", h.PilihBakat)
 	api.Post("/talents/skip", h.LewatiBakat)
 	api.Post("/talents/release", h.LepasBakat)

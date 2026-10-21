@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"testing"
+
+	"github.com/aruthtale/arutha/backend/internal/content"
 )
 
 func kartu(level, urutan int32, id, aksi string) RollBakat {
@@ -210,5 +212,55 @@ func TestHitungWajibLepas(t *testing.T) {
 		if dapat := hitungWajibLepas(k.dimiliki); dapat != k.harus {
 			t.Errorf("dimiliki %d: wajib lepas %d, seharusnya %d", k.dimiliki, dapat, k.harus)
 		}
+	}
+}
+
+// TestBakatPenggantiTidakMengembalikanKartuLama memastikan reroll benar-benar
+// mengganti seluruh tangan: jumlahnya sama, tidak ada yang kembar, dan tidak
+// ada kartu lama (apalagi bakat yang sudah dimiliki) yang ikut terundi lagi.
+func TestBakatPenggantiTidakMengembalikanKartuLama(t *testing.T) {
+	semua := content.All().Talents
+	if len(semua) < 6 {
+		t.Skip("butuh minimal 6 bakat untuk menguji reroll")
+	}
+
+	lama := []KartuBakat{
+		{Urutan: 1, TalentID: semua[0].ID},
+		{Urutan: 2, TalentID: semua[1].ID},
+		{Urutan: 3, TalentID: semua[2].ID},
+	}
+	s := SisaBakat{Terbuka: true, Kartu: lama, Dimiliki: []string{semua[3].ID}}
+
+	baru, ok := bakatPengganti(s)
+	if !ok {
+		t.Fatal("reroll seharusnya berhasil")
+	}
+	if len(baru) != len(lama) {
+		t.Fatalf("reroll memberi %d kartu, seharusnya %d", len(baru), len(lama))
+	}
+
+	terpakai := map[string]bool{semua[3].ID: true}
+	for _, k := range lama {
+		terpakai[k.TalentID] = true
+	}
+	for _, t2 := range baru {
+		if terpakai[t2.ID] {
+			t.Errorf("reroll mengembalikan bakat yang sudah terpakai: %s", t2.ID)
+		}
+		terpakai[t2.ID] = true
+	}
+}
+
+// TestBakatPenggantiHabis memastikan reroll menolak (bukan mengembalikan kartu
+// kosong) ketika seluruh bakat sudah dimiliki.
+func TestBakatPenggantiHabis(t *testing.T) {
+	semua := content.All().Talents
+	dimiliki := make([]string, 0, len(semua))
+	for _, t2 := range semua {
+		dimiliki = append(dimiliki, t2.ID)
+	}
+	s := SisaBakat{Terbuka: true, Kartu: []KartuBakat{{Urutan: 1}, {Urutan: 2}, {Urutan: 3}}, Dimiliki: dimiliki}
+	if _, ok := bakatPengganti(s); ok {
+		t.Fatal("reroll seharusnya gagal saat semua bakat sudah dimiliki")
 	}
 }

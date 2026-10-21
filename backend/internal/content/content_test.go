@@ -5,6 +5,52 @@ import (
 	"time"
 )
 
+// TestAwalMingguBerikutnya mengecek batas minggu jatah misi mingguan:
+// hari yang sama tidak pernah mengembalikan dirinya, dan Senin selalu
+// menjadi awal minggu berikutnya.
+func TestAwalMingguBerikutnya(t *testing.T) {
+	kasus := []struct {
+		masuk string
+		want  string
+	}{
+		{"2026-10-19T10:00:00+07:00", "2026-10-26"}, // Senin → Senin berikutnya
+		{"2026-10-20T00:30:00+07:00", "2026-10-26"}, // Selasa dini hari
+		{"2026-10-25T23:00:00+07:00", "2026-10-26"}, // Minggu malam
+	}
+	for _, k := range kasus {
+		masuk, err := time.Parse(time.RFC3339, k.masuk)
+		if err != nil {
+			t.Fatalf("waktu uji tidak valid: %v", err)
+		}
+		if dapat := AwalMingguBerikutnya(masuk).Format("2006-01-02"); dapat != k.want {
+			t.Errorf("AwalMingguBerikutnya(%s) = %s, ingin %s", k.masuk, dapat, k.want)
+		}
+	}
+}
+
+// TestAwalBulanBerikutnya mengecek jatah misi bulanan: pergantian bulannya
+// terjadi pada tanggal 1, bukan tanggal yang sama.
+func TestAwalBulanBerikutnya(t *testing.T) {
+	kasus := []struct {
+		masuk string
+		want  string
+	}{
+		{"2026-10-01T05:00:00+07:00", "2026-11-01"},
+		{"2026-10-19T12:00:00+07:00", "2026-11-01"},
+		{"2026-10-31T23:59:00+07:00", "2026-11-01"},
+		{"2026-12-31T23:59:00+07:00", "2027-01-01"}, // penyeberangan tahun
+	}
+	for _, k := range kasus {
+		masuk, err := time.Parse(time.RFC3339, k.masuk)
+		if err != nil {
+			t.Fatalf("waktu uji tidak valid: %v", err)
+		}
+		if dapat := AwalBulanBerikutnya(masuk).Format("2006-01-02"); dapat != k.want {
+			t.Errorf("AwalBulanBerikutnya(%s) = %s, ingin %s", k.masuk, dapat, k.want)
+		}
+	}
+}
+
 func TestZodiacForDateBatasRentang(t *testing.T) {
 	kasus := []struct {
 		tanggal string

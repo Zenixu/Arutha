@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"errors"
+	"log"
 	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/aruthtale/arutha/backend/internal/auth"
@@ -48,7 +51,16 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 		BirthDate:    pgtype.Date{Time: tgl, Valid: true},
 	})
 	if err != nil {
-		return fiber.NewError(fiber.StatusConflict, "email sudah terdaftar")
+		// 23505 = unique_violation. Galat lain (mis. pooler Supabase menolak
+		// sambungan) BUKAN "email sudah terdaftar" — menyamakannya membuat
+		// setiap gangguan database tampak seperti email kembar, dan pesannya
+		// menyesatkan siapa pun yang sedang mendaftar.
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return fiber.NewError(fiber.StatusConflict, "email sudah terdaftar")
+		}
+		log.Printf("register: gagal membuat pengguna: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat akun, coba lagi")
 	}
 
 	// Buat profil karakter default (5 dimensi = 50).

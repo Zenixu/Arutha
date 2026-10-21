@@ -101,10 +101,10 @@ const FITUR: Fitur[] = [
   {
     icon: Trophy,
     title: "Level & bakat",
-    desc: "Kumpulkan XP, naik level, dan buka bakat serta arketipe khas karaktermu. Level pertama butuh 1.000 XP, berikutnya bertambah 500.",
+    desc: "Kumpulkan XP, naik level, dan buka bakat serta arketipe khas karaktermu. Level pertama butuh 750 XP, berikutnya bertambah 250.",
     fakta: [
       ["Tingkat bakat", "5 rarity"],
-      ["Level pertama", "1.000 XP"],
+      ["Level pertama", "750 XP"],
     ],
     href: "/profile",
     aksi: "Lihat karakter",

@@ -137,3 +137,33 @@ WHERE user_id = sqlc.arg(user_id)
   AND talent_id = sqlc.arg(talent_id)
   AND aksi = 'picked'
 RETURNING id, talent_id;
+
+-- name: BakatRerollPakai :one
+-- Memakai satu jatah reroll gratis (hadiah setelah mendaftar).
+--
+-- Penjaga `reroll_bakat > 0` ada di WHERE, bukan di Go: dua tab yang menekan
+-- "reroll" bersamaan membuat hanya SATU yang mengubah baris, dan yang kalah
+-- membaca nol baris lalu dijawab 409 oleh pemanggil.
+UPDATE arutha_user
+SET reroll_bakat = reroll_bakat - 1
+WHERE id = sqlc.arg(id)
+  AND reroll_bakat > 0
+RETURNING reroll_bakat;
+
+-- name: BakatRerollKartu :execrows
+-- Mengganti satu kartu undian yang masih menunggu dengan hasil undian baru.
+--
+-- Berbeda dari BakatTukar: syarat `tukar = 0` sengaja TIDAK ada (reroll
+-- mengganti seluruh tangan, termasuk kartu yang sudah pernah ditukar), dan
+-- hitungan tukarnya direset ke 0 supaya kartu barunya tetap boleh ditukar
+-- sekali seperti kartu biasa.
+UPDATE arutha_talent_roll
+SET talent_id = sqlc.arg(talent_id),
+    rarity    = sqlc.arg(rarity),
+    sebelum   = talent_id,
+    tukar     = 0
+WHERE user_id = sqlc.arg(user_id)
+  AND level   = sqlc.arg(level)
+  AND urutan  = sqlc.arg(urutan)
+  AND sumber  = 'gacha'
+  AND aksi    = 'pending';

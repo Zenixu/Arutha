@@ -231,6 +231,35 @@ export const api = {
     }
   },
 
+  streamNotifikasi: async (signal: AbortSignal, onEvent: (event: { jenis: string }) => void) => {
+    const headers: Record<string, string> = { Accept: "text/event-stream" };
+    if (NATIVE) {
+      const token = await ambilAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(NATIVE ? `${NATIVE_API_URL}/notifikasi/stream` : "/api/notifikasi/stream", {
+      headers,
+      credentials: NATIVE ? "omit" : "same-origin",
+      signal,
+    });
+    if (!response.ok || !response.body) throw new ApiError(response.status, "Sambungan notifikasi gagal.");
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const records = buffer.split("\n\n");
+      buffer = records.pop() ?? "";
+      for (const record of records) {
+        const data = record.split("\n").find((line) => line.startsWith("data: "))?.slice(6);
+        if (data) onEvent(JSON.parse(data) as { jenis: string });
+      }
+    }
+  },
   me: () => request<Me>("/me"),
 
   /**
@@ -348,8 +377,18 @@ export const api = {
       body: JSON.stringify({ proof, proof_image_url: proofImageUrl ?? "" }),
     }),
 
-  /** Minta AI menyusun misi baru sesuai kondisi karakter. */
-  refreshQuests: (body: { count?: number; types?: QuestType[] }) =>
+  /**
+   * Minta AI menyusun misi baru sesuai kondisi karakter. Bila `jenis` diisi,
+   * AI menulis SATU misi jenis itu sesuai `tujuan`/`durasi_hari` (panel buat
+   * misi), bukan tiga misi bebas seperti tombol lama.
+   */
+  refreshQuests: (body: {
+    count?: number;
+    types?: QuestType[];
+    jenis?: "daily" | "weekly" | "monthly";
+    tujuan?: string;
+    durasi_hari?: number;
+  }) =>
     request<RefreshQuestsResult>("/quests/refresh", {
       method: "POST",
       body: JSON.stringify(body),
@@ -416,6 +455,12 @@ export const api = {
    */
   rollTalent: () => request<TalentState>("/talents/roll", { method: "POST" }),
 
+  /**
+   * Ganti KETIGA kartu undian sekaligus — hadiah setelah mendaftar, sekali
+   * seumur akun. Beda dari `swapTalent` yang mengganti satu kartu.
+   */
+  rerollTalents: () => request<TalentState>("/talents/reroll", { method: "POST" }),
+
   /** Tukar satu kartu undian yang masih menunggu; tiap kartu hanya sekali. */
   swapTalent: (slot: number) =>
     request<TalentState>("/talents/swap", {
@@ -453,6 +498,15 @@ export const api = {
   /** Tandai seluruh surat sudah dibaca. */
   bacaSemuaSurat: () =>
     request<{ belum_dibaca: number }>("/mail/read-all", { method: "POST" }),
+
+  /**
+   * Hapus satu surat. Server hanya mau menghapus surat yang sudah dibaca,
+   * jadi tombolnya memang baru muncul setelah suratnya dibuka.
+   */
+  hapusSurat: (id: string) => request<{ dihapus: number }>(`/mail/${id}`, { method: "DELETE" }),
+
+  /** Bersihkan seluruh surat yang sudah dibaca — surat belum dibaca tetap ada. */
+  hapusSuratDibaca: () => request<{ dihapus: number }>("/mail/dibaca", { method: "DELETE" }),
 
   /** Aksi admin: kirim satu surat ke seluruh peserta. */
   siarkanSurat: (body: { judul: string; isi: string }) =>

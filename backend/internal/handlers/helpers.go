@@ -51,17 +51,18 @@ func uuidString(u pgtype.UUID) string {
 
 // ── Aturan level & XP ───────────────────────────────────────────────────────
 //
-// Level 1 mulai dari 0 XP. Naik dari level 1 ke level 2 butuh 1.000 XP, dan
-// setiap kenaikan berikutnya bertambah 500 XP (1.000 → 1.500 → 2.000 → …).
-// Tujuannya supaya kemajuan terasa berarti dan tidak terlalu cepat.
+// Level 1 mulai dari 0 XP. Naik dari level 1 ke level 2 butuh 750 XP, dan
+// setiap kenaikan berikutnya bertambah 250 XP (750 → 1.000 → 1.250 → …).
+// Tujuannya supaya kemajuan terasa berarti, tapi tetap terlihat: dengan 750
+// langkah pertama, level 2 bisa dicapai dalam beberapa hari misi rutin.
 //
 //	xpUntukLevel(1) = 0
-//	xpUntukLevel(2) = 1.000
-//	xpUntukLevel(3) = 2.500
-//	xpUntukLevel(4) = 4.500
+//	xpUntukLevel(2) = 750
+//	xpUntukLevel(3) = 1.750
+//	xpUntukLevel(4) = 3.000
 const (
-	xpLevelPertama   int32 = 1000
-	xpTambahPerLevel int32 = 500
+	xpLevelPertama   int32 = 750
+	xpTambahPerLevel int32 = 250
 )
 
 // kebutuhanLevel: XP yang harus dikumpulkan untuk naik DARI level ini ke level

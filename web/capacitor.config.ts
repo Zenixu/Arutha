@@ -19,6 +19,14 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: "https",
   },
+  plugins: {
+    // Hanya Google yang dibundel. Facebook/Apple/Twitter punya SDK sendiri dan
+    // tidak dipakai Arutha — membiarkannya menyala menambah ukuran APK.
+    SocialLogin: {
+      providers: { google: true, apple: false, facebook: false, twitter: false },
+      logLevel: 1,
+    },
+  },
 };
 
 export default config;

@@ -103,6 +103,53 @@ func (h *Handler) BacaSemuaSurat(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"belum_dibaca": 0})
 }
 
+// HapusSurat — hapus satu surat milik pengguna.
+//
+// `is_read = true` ikut masuk ke WHERE: surat yang belum sempat dibuka tidak
+// bisa hilang tanpa jejak. Tombol hapus di antarmuka memang baru muncul
+// setelah suratnya dibuka, jadi aturan ini tidak pernah terasa di layar.
+func (h *Handler) HapusSurat(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	suratID, err := parseUUID(c.Params("id"))
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "id surat tidak valid")
+	}
+
+	dihapus, err := h.Q.HapusSurat(c.Context(), dbgen.HapusSuratParams{
+		ID:     suratID,
+		UserID: id,
+	})
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menghapus surat")
+	}
+	if dihapus == 0 {
+		return fiber.NewError(fiber.StatusNotFound, "surat tidak ditemukan atau belum dibaca")
+	}
+
+	return c.JSON(fiber.Map{"dihapus": dihapus})
+}
+
+// HapusSuratDibaca — bersihkan seluruh surat yang sudah dibaca.
+//
+// Surat yang belum dibaca tidak ikut terhapus, jadi pengguna tidak bisa
+// kehilangan pengumuman admin yang belum sempat ia lihat.
+func (h *Handler) HapusSuratDibaca(c *fiber.Ctx) error {
+	id, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+
+	dihapus, err := h.Q.HapusSuratDibaca(c.Context(), id)
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menghapus surat")
+	}
+
+	return c.JSON(fiber.Map{"dihapus": dihapus})
+}
+
 // SiarkanSurat — kirim satu surat dari admin ke seluruh pengguna.
 //
 // Hanya role admin yang boleh (dijaga middleware.RequireAdmin di rute), dan
@@ -130,5 +177,6 @@ func (h *Handler) SiarkanSurat(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengirim surat")
 	}
 
+	h.kabariSemua("mail")
 	return c.JSON(fiber.Map{"terkirim": terkirim})
 }

@@ -333,12 +333,29 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
         </div>
       ) : null}
 
-      {/* Kipas kartu. Lebarnya dijaga supaya lengkungnya sama di ponsel maupun
-          desktop: semua ukuran di dalamnya memakai persen dari wadah ini. */}
-      {/* Di desktop kipasnya diberi lebih banyak ruang — kolom misi selebar
-          ±900 px, dan kipas 520 px terasa kecil di tengahnya. Di ponsel lebarnya
-          tetap mengikuti kolom, jadi tidak ada yang berubah di sana. */}
-      <div ref={kipas} className="relative mx-auto mt-5 aspect-[2/1] w-full max-w-[680px]">
+      {/* Kipas + bacaan. Begitu ada bacaan, keduanya berbagi satu baris di
+          layar lebar: kipas di kiri, tiga baris di kanan. Sebelumnya tiga baris
+          itu duduk di bawah kipas, sehingga separuh kanan bagian ini kosong —
+          kipas 680 px di kolom 726 px, dan rel Lima Dimensi di sebelahnya sudah
+          habis jauh di atas. Kalau bacaannya belum ada (kipas masih tertutup),
+          grid-nya tidak dipasang sama sekali: kipas sendirian di tengah, jadi
+          tidak ada kolom kosong yang menunggu.
+
+          Semua ukuran di dalam kipas memakai persen, jadi lebarnya boleh
+          berubah tanpa menyetel ulang lengkungnya. */}
+      <div
+        className={cn(
+          "mt-5",
+          pilihan.length > 0 && "lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-10",
+        )}
+      >
+      <div
+        ref={kipas}
+        className={cn(
+          "relative mx-auto aspect-[2/1] w-full",
+          pilihan.length > 0 ? "max-w-[680px] lg:max-w-none" : "max-w-[680px]",
+        )}
+      >
         {Array.from({ length: JUMLAH_KIPAS }, (_, i) => {
           const sudut = (i - (JUMLAH_KIPAS - 1) / 2) * (BENTANG / (JUMLAH_KIPAS - 1));
           const posisi = pilihan.indexOf(i);
@@ -366,10 +383,11 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
         </p>
       ) : null}
 
-      {/* Tiga baris bacaan — muncul satu per satu mengikuti kartu yang dibuka.
-          Dipisah garis rambut, bukan kotak, jadi tidak ada panel di dalam panel. */}
+      {/* Tiga baris bacaan — muncul satu per satu mengikuti kartu yang dibuka,
+          dan di layar lebar berdiri di kanan kipas. Dipisah garis rambut, bukan
+          kotak, jadi tidak ada panel di dalam panel. */}
       {pilihan.length > 0 ? (
-        <ul className="mt-5 border-t border-line">
+        <ul className="mt-5 border-t border-line lg:mt-0">
           {pilihan.map((_, posisi) => {
             const b = bacaan[posisi];
             return (
@@ -405,6 +423,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
           })}
         </ul>
       ) : null}
+      </div>
     </div>
   );
 }

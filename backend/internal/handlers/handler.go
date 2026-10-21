@@ -9,12 +9,13 @@ import (
 
 // Handler memegang dependensi bersama seluruh endpoint.
 type Handler struct {
-	Q   *dbgen.Queries
-	Cfg config.Config
-	AI  *ai.Pool
+	Q          *dbgen.Queries
+	Cfg        config.Config
+	AI         *ai.Pool
+	notifikasi *hubNotifikasi
 }
 
 // New membuat Handler baru.
 func New(q *dbgen.Queries, cfg config.Config, pool *ai.Pool) *Handler {
-	return &Handler{Q: q, Cfg: cfg, AI: pool}
+	return &Handler{Q: q, Cfg: cfg, AI: pool, notifikasi: newHubNotifikasi()}
 }
