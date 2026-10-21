@@ -21,10 +21,9 @@ export default async function ProfilePage() {
     : await Promise.all([fetchStats(), fetchStatsHistory(60), fetchTalents()]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <header className="anim-rise">
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Karakter</h1>
-        <p className="mt-1 text-xs text-mist sm:text-sm">Lembar status, potensi, dan perkembangan jiwamu</p>
+        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Karakter</h1>
       </header>
 
       <ProfileView

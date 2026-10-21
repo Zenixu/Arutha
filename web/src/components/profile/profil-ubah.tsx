@@ -49,7 +49,7 @@ function FotoProfil({ src, nama }: { src: string | null; nama: string }) {
  * penyuntingan. Panelnya baru dipasang saat dibuka, jadi isian di dalamnya
  * selalu mulai dari nilai terkini tanpa perlu disetel ulang.
  */
-export function TombolUbahProfil({ className }: { className?: string }) {
+export function TombolUbahProfil({ className, ringkas = false }: { className?: string; ringkas?: boolean }) {
   const [terbuka, setTerbuka] = useState(false);
 
   return (
@@ -61,8 +61,15 @@ export function TombolUbahProfil({ className }: { className?: string }) {
         onClick={() => setTerbuka(true)}
         aria-haspopup="dialog"
       >
-        <ImageUp className="h-4 w-4" aria-hidden />
-        Ubah profil
+        <ImageUp className="h-3.5 w-3.5" aria-hidden />
+        {ringkas ? (
+          <>
+            <span className="hidden sm:inline">Ubah profil</span>
+            <span className="sm:hidden">Ubah</span>
+          </>
+        ) : (
+          "Ubah profil"
+        )}
       </Button>
       {terbuka ? <PanelUbahProfil onTutup={() => setTerbuka(false)} /> : null}
     </>

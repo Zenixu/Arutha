@@ -195,10 +195,10 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
   const adaUndianBakat = (jatahBakat?.sisa ?? 0) > 0 || kartuBakat.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* 1. HERO CHARACTER CARD */}
       <section
-        className="panel anim-rise relative overflow-hidden rounded-2xl border border-line/80 bg-surface/90 p-5 shadow-xl backdrop-blur-md sm:rounded-3xl sm:p-6"
+        className="panel anim-rise relative overflow-hidden rounded-2xl border border-line/80 bg-surface/90 p-4 shadow-xl backdrop-blur-md sm:rounded-3xl sm:p-6"
         data-tour="karakter-identitas"
       >
         {/* Ambient Glow */}
@@ -207,145 +207,137 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           aria-hidden
         />
 
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+        {/* Top: Avatar + Details in unified responsive row */}
+        <div className="relative flex items-start gap-3.5 sm:gap-5">
           {/* Avatar with Level Badge */}
-          <div className="relative shrink-0 self-start">
-            <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-aurum text-2xl font-black text-void shadow-lg ring-2 ring-aurum/40 sm:h-22 sm:w-22 sm:text-3xl">
+          <div className="relative shrink-0">
+            <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void shadow-lg ring-2 ring-aurum/40 sm:h-20 sm:w-20 sm:text-2xl">
               <FotoKarakter url={me.avatar_url} nama={nama} inisial={inisial} />
             </div>
-            <span className="absolute -right-2 -bottom-2 rounded-full bg-gradient-to-r from-aurum to-amber-500 px-2 py-0.5 text-[10px] font-black text-void shadow-md ring-2 ring-void">
-              Lv. {me.level}
+            <span className="absolute -right-1 -bottom-1 rounded-full bg-gradient-to-r from-aurum to-amber-500 px-1.5 py-0.2 text-[9.5px] font-black text-void shadow-md ring-2 ring-void sm:text-[10.5px]">
+              Lv.{me.level}
             </span>
           </div>
 
-          {/* Details & Actions */}
+          {/* Details & Action */}
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">{nama}</h1>
-                <p className="text-xs text-mist sm:text-sm">@{me.username}</p>
-
-                {/* Badges: Archetype & Zodiac */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {archetype && gaya ? (
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold shadow-xs",
-                        gaya.latar,
-                        gaya.teks,
-                        gaya.garis,
-                      )}
-                    >
-                      <Sparkles className="h-3 w-3" aria-hidden />
-                      {archetype.title}
-                    </span>
-                  ) : null}
-
-                  {zodiac ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs">
-                      <span aria-hidden>{zodiac.icon}</span>
-                      {zodiac.name} · {zodiac.element}
-                    </span>
-                  ) : null}
-                </div>
+                <h2 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">{nama}</h2>
+                <p className="truncate text-xs text-mist">@{me.username}</p>
               </div>
 
-              <TombolUbahProfil className="shrink-0 active:scale-95 transition-transform" />
+              <TombolUbahProfil ringkas className="shrink-0 text-xs px-2.5 py-1 h-8" />
             </div>
 
-            {/* Bio */}
-            {bio ? (
-              <p className="mt-3.5 rounded-xl border border-line/40 bg-white/[0.02] p-3 text-xs leading-relaxed text-mist sm:text-sm">
-                &ldquo;{bio}&rdquo;
-              </p>
-            ) : (
-              <p className="mt-3 text-xs text-mist/70">
-                Belum ada bio. Tekan Ubah Profil untuk menuliskan satu-dua baris tentang dirimu.
-              </p>
-            )}
+            {/* Badges: Archetype & Zodiac */}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {archetype && gaya ? (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow-xs",
+                    gaya.latar,
+                    gaya.teks,
+                    gaya.garis,
+                  )}
+                >
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+                  <span className="truncate max-w-[130px] sm:max-w-none">{archetype.title}</span>
+                </span>
+              ) : null}
+
+              {zodiac ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs">
+                  <span aria-hidden>{zodiac.icon}</span>
+                  <span>
+                    {zodiac.name} · {zodiac.element}
+                  </span>
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
 
+        {/* Bio (only rendered if present to avoid wasting vertical mobile space) */}
+        {bio ? (
+          <p className="mt-3 rounded-xl border border-line/40 bg-white/[0.02] px-3 py-2 text-xs leading-relaxed text-mist italic">
+            &ldquo;{bio}&rdquo;
+          </p>
+        ) : null}
+
         {/* Level Progression Bar */}
-        <div className="mt-5 border-t border-line/60 pt-4">
-          <div className="mb-2 flex items-baseline justify-between gap-2 text-xs">
-            <span className="text-mist">
+        <div className="mt-3.5 border-t border-line/50 pt-2.5">
+          <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] sm:text-xs">
+            <span className="text-mist font-medium">
               <Term name="level" /> {me.level} → {me.level + 1}
             </span>
-            <span className="font-semibold text-white">
-              {formatNumber(into)} / {formatNumber(needed)} XP ({percent}%)
+            <span className="font-semibold text-white tabular-nums">
+              {formatNumber(into)} / {formatNumber(needed)} XP{" "}
+              <span className="text-mist text-[10px]">({percent}%)</span>
             </span>
           </div>
           <Progress value={percent} label="Kemajuan menuju level berikutnya" />
         </div>
 
-        {/* 4 Stat Summary Highlights */}
+        {/* 4 Stat Summary Highlights (1 compact row on mobile, 4 columns) */}
         <div
-          className="mt-4 grid grid-cols-2 gap-2.5 border-t border-line/60 pt-4 sm:grid-cols-4"
+          className="mt-3 grid grid-cols-4 gap-1.5 border-t border-line/50 pt-2.5 sm:gap-2.5"
           data-tour="karakter-ringkasan"
           aria-label="Ringkasan Karakter"
         >
-          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-streak/10 text-streak">
-              <Flame className="h-4 w-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
-                <AngkaNaik ke={me.streak} /> hari
-              </p>
-              <p className="truncate text-[10.5px] text-mist">Berturut-turut</p>
+          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
+            <div className="flex items-center gap-1 text-streak">
+              <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
+                <AngkaNaik ke={me.streak} />
+              </span>
             </div>
+            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Streak</span>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-arcana/10 text-arcana">
-              <Sparkles className="h-4 w-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
+            <div className="flex items-center gap-1 text-arcana">
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
                 <AngkaNaik ke={me.xp} format={formatNumber} />
-              </p>
-              <p className="truncate text-[10.5px] text-mist">Total XP</p>
+              </span>
             </div>
+            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Total XP</span>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-500/10 text-cyan-400">
-              <Target className="h-4 w-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
-                {rataRata === null ? "—" : <AngkaNaik ke={rataRata} akhiran="/100" />}
-              </p>
-              <p className="truncate text-[10.5px] text-mist">Rata Dimensi</p>
+          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
+            <div className="flex items-center gap-1 text-cyan-400">
+              <Target className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
+                {rataRata === null ? "—" : <AngkaNaik ke={rataRata} />}
+              </span>
             </div>
+            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Rata Stat</span>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-400">
-              <History className="h-4 w-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
-                <AngkaNaik ke={catatan.length} akhiran=" titik" />
-              </p>
-              <p className="truncate text-[10.5px] text-mist">Perubahan</p>
+          <div className="flex flex-col items-center justify-center rounded-xl border border-line/40 bg-white/[0.02] p-1.5 text-center sm:p-2.5">
+            <div className="flex items-center gap-1 text-amber-400">
+              <History className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+              <span className="text-xs font-bold text-white tabular-nums sm:text-sm">
+                <AngkaNaik ke={catatan.length} />
+              </span>
             </div>
+            <span className="mt-0.5 truncate text-[9.5px] text-mist sm:text-[10.5px]">Riwayat</span>
           </div>
         </div>
       </section>
 
-      {/* 2. TAB NAVIGATION (TIDAK RAMAI, FOKUS & BERSIH) */}
-      <div className="flex items-center justify-start border-b border-line pb-2">
-        <div className="inline-flex rounded-xl bg-surface2/60 p-1 border border-line">
+      {/* 2. TAB NAVIGATION (FULL-WIDTH ON MOBILE, CLEAN & FOCUSED) */}
+      <div className="flex items-center border-b border-line pb-2">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-surface2/60 p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setTabAktif("status")}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95",
+              "flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all active:scale-95",
               tabAktif === "status"
                 ? "bg-arcana text-white shadow-sm"
-                : "text-mist hover:text-white hover:bg-white/5",
+                : "text-mist hover:bg-white/5 hover:text-white",
             )}
           >
             <Layers className="h-3.5 w-3.5" aria-hidden />
@@ -356,10 +348,10 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
             type="button"
             onClick={() => setTabAktif("riwayat")}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95",
+              "flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all active:scale-95",
               tabAktif === "riwayat"
                 ? "bg-arcana text-white shadow-sm"
-                : "text-mist hover:text-white hover:bg-white/5",
+                : "text-mist hover:bg-white/5 hover:text-white",
             )}
           >
             <Activity className="h-3.5 w-3.5" aria-hidden />
