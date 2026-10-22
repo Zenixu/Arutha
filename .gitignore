@@ -42,3 +42,8 @@ web/android/app/src/main/assets/capacitor.config.json
 web/src/app/pratinjau-*/
 .vercel
 .env*
+
+# Alat kerja lokal (menghidupkan backend + tunnel): berisi jalur absolut milik
+# mesin ini dan pengaturan pribadi, bukan bagian dari aplikasi. SENGAJA tidak
+# ikut terkirim ke repo.
+scripts/
