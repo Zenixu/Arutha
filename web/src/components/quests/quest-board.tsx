@@ -61,7 +61,11 @@ export function QuestBoard({
     const menunggu = list.filter((q) => q.status === "completed").slice(0, sisaAktif);
     const sisaMenunggu = Math.max(0, sisaAktif - menunggu.length);
     const riwayat = list
-      .filter((q) => q.status === "claimed" || q.status === "expired")
+      .filter(
+        (q) =>
+          q.status === "claimed" ||
+          (q.status === "expired" && q.type !== "daily"),
+      )
       .slice(0, sisaMenunggu);
 
     return { aktif, menunggu, riwayat };
