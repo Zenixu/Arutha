@@ -4,7 +4,7 @@ import { LogoArutha } from "./logo-arutha";
 
 const JELAJAHI = [
   { href: "/#dimensi", label: "Lima dimensi" },
-  { href: "/#fitur", label: "Fitur" },
+  { href: "/#quest", label: "Quest harian" },
   { href: "/#cara", label: "Cara kerja" },
   { href: "/codex", label: "Codex" },
 ];

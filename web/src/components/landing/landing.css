@@ -1,0 +1,416 @@
+/* Landing Arutha — port dari preview artifact `arutha-landing-redesign`.
+   Semua selektor dilingkupi `.arutha-landing` supaya tidak bocor ke halaman lain.
+   Font display/body memakai variabel next/font dari layout (Cormorant Garamond /
+   Plus Jakarta Sans). Kartu tarot murni CSS/SVG, nama Inggris. */
+.arutha-landing{
+    --bg:#0b0d1c; --bg2:#12142b;
+    --ink:#ede9de; --muted:#a9abc0; --faint:#7e8099;
+    --gold:#c6a463; --violet:#6a5bb5;
+    --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
+    --jiwa:#a99bc9; --raga:#8fb3a2; --harta:#c6a463; --ilmu:#8aa3bf; --karma:#c09a8a;
+    --radius:20px;
+  }
+.arutha-landing *{box-sizing:border-box}
+.arutha-landing{
+    margin:0; color:var(--ink);
+    font-family:var(--font-jakarta),"Plus Jakarta Sans",system-ui,sans-serif;
+    background:
+      radial-gradient(1000px 560px at 85% -10%, rgba(106,91,181,.22), transparent 62%),
+      radial-gradient(820px 520px at 2% 18%, rgba(198,164,99,.09), transparent 60%),
+      radial-gradient(900px 640px at 108% 55%, rgba(80,66,150,.16), transparent 64%),
+      radial-gradient(1100px 760px at 50% 118%, rgba(60,58,120,.18), transparent 66%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 40%,#090b17);
+    min-height:100vh; overflow-x:clip;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+/* Gulir halus untuk jangkar (#dimensi, #cara, #quest) hanya di halaman ini. */
+html:has(.arutha-landing){scroll-behavior:smooth}
+.arutha-landing #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.arutha-landing .moon{
+    position:fixed;top:96px;right:5.5%;width:76px;height:76px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle at 36% 34%,#f4ecd8,#d9cba6 58%,#b7a67e);
+    box-shadow:0 0 60px 18px rgba(230,214,170,.14), inset -14px -8px 24px rgba(90,76,44,.35);
+    opacity:.55;
+  }
+.arutha-landing .grain{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+  }
+.arutha-landing #tarotLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.arutha-landing .tarot{
+    position:absolute;top:0;width:88px;height:151px;border-radius:10px;
+    background:
+      radial-gradient(125% 72% at 50% 0%, color-mix(in srgb,var(--a) 17%,transparent), transparent 62%),
+      linear-gradient(168deg,#1c1f3c,#12142b 58%,#0e1024);
+    border:1px solid rgba(198,164,99,.55);
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 3px rgba(11,13,28,.65), inset 0 0 0 4px rgba(198,164,99,.26);
+    will-change:transform,opacity;opacity:0;
+  }
+.arutha-landing .t-frame{
+    position:absolute;inset:7px;border:1px solid rgba(198,164,99,.34);border-radius:6px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    padding:7px 5px 6px;
+  }
+.arutha-landing .t-frame::before, .arutha-landing .t-frame::after{
+    content:"";position:absolute;width:5px;height:5px;transform:rotate(45deg);
+    background:rgba(198,164,99,.75);
+  }
+.arutha-landing .t-frame::before{top:-3px;left:-3px}
+.arutha-landing .t-frame::after{bottom:-3px;right:-3px}
+.arutha-landing .t-num{
+    font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-size:13px;font-weight:600;
+    letter-spacing:.18em;color:var(--gold);line-height:1;padding-left:.18em;
+  }
+.arutha-landing .t-rule{
+    width:26px;height:1px;margin:4px 0 2px;flex:none;
+    background:linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent);
+  }
+.arutha-landing .t-art{
+    flex:1;display:grid;place-items:center;width:100%;min-height:0;
+    color:color-mix(in srgb,var(--a) 68%,#ede9de);
+  }
+.arutha-landing .t-art svg{width:52px;height:52px;overflow:visible}
+.arutha-landing .t-name{
+    font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-size:10.5px;font-weight:600;
+    letter-spacing:.09em;text-transform:uppercase;color:#e6e0cf;line-height:1.25;
+    min-height:26px;display:flex;align-items:center;justify-content:center;
+  }
+.arutha-landing .tarot.left{left:max(8px,calc(50% - 700px))}
+.arutha-landing .tarot.right{right:max(8px,calc(50% - 700px))}
+.arutha-landing .wrap{position:relative;z-index:2;max-width:1160px;margin:0 auto;padding:0 24px}
+.arutha-landing a{color:inherit}
+.arutha-landing button{font:inherit;cursor:pointer;min-height:44px}
+.arutha-landing .glass{
+    background:linear-gradient(160deg,var(--glass2),var(--glass) 55%);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    backdrop-filter:blur(18px) saturate(125%);
+    -webkit-backdrop-filter:blur(18px) saturate(125%);
+    box-shadow:0 24px 60px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.09);
+  }
+.arutha-landing nav{
+    position:sticky;top:12px;z-index:50;margin-top:12px;
+    display:flex;align-items:center;gap:16px;
+    padding:9px 10px 9px 14px;border-radius:16px;
+  }
+.arutha-landing .brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-height:44px}
+.arutha-landing .brand img{width:38px;height:38px;border-radius:11px;object-fit:cover;border:1px solid var(--line2)}
+.arutha-landing .brand b{font-size:19px;letter-spacing:.02em}
+.arutha-landing .brand small{display:block;font-size:10.5px;color:var(--faint);font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin-top:1px}
+.arutha-landing .nav-links{display:flex;gap:4px;margin-left:auto}
+.arutha-landing .nav-links a{
+    text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;
+    padding:11px 14px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center;
+  }
+.arutha-landing .nav-links a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.arutha-landing .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap;
+    padding:13px 24px;border-radius:13px;border:1px solid transparent;
+    transition:transform .18s ease,background .18s ease;
+    min-height:48px;
+  }
+.arutha-landing .btn:active{transform:translateY(1px)}
+.arutha-landing .btn-primary{background:var(--violet);color:#f2efff;box-shadow:0 12px 28px rgba(70,56,150,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.arutha-landing .btn-primary:hover{background:#7566c2}
+.arutha-landing .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--line2);color:var(--ink)}
+.arutha-landing .btn-ghost:hover{background:rgba(255,255,255,.09)}
+.arutha-landing .btn-sm{padding:10px 18px;min-height:44px;font-size:14px}
+.arutha-landing .hero{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;padding:26px 0 44px}
+.arutha-landing .hero-copy{padding-top:16px}
+.arutha-landing h1{
+    font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--ink);
+    font-size:clamp(44px,5.6vw,66px);line-height:1.05;letter-spacing:-.01em;
+    margin:0;
+  }
+.arutha-landing h1 em{font-style:italic}
+.arutha-landing .lede{color:var(--muted);font-size:16.5px;line-height:1.68;margin:18px 0 0;max-width:30rem}
+.arutha-landing .lede b{color:var(--ink);font-weight:700}
+.arutha-landing .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.arutha-landing .char-card{padding:22px 24px;position:relative;will-change:transform}
+.arutha-landing .char-head{display:flex;align-items:center;gap:14px}
+.arutha-landing .char-head img{width:54px;height:54px;border-radius:15px;object-fit:cover;border:1px solid var(--line2)}
+.arutha-landing .char-head h3{margin:0;font-size:18px}
+.arutha-landing .char-head p{margin:3px 0 0;color:var(--faint);font-size:13px;font-weight:600}
+.arutha-landing .level-chip{
+    margin-left:auto;text-align:center;padding:8px 14px;border-radius:13px;
+    background:rgba(198,164,99,.10);border:1px solid rgba(198,164,99,.28);
+  }
+.arutha-landing .level-chip small{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--gold)}
+.arutha-landing .level-chip b{font-size:21px;line-height:1.15}
+.arutha-landing .xp-row{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;font-size:13px;font-weight:700}
+.arutha-landing .xp-row span{color:var(--faint);font-weight:600}
+.arutha-landing .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.arutha-landing .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8d7fc4,#c6a463);transition:width .9s cubic-bezier(.22,1,.36,1)}
+.arutha-landing .stage{position:relative;height:252px;margin-top:6px}
+.arutha-landing .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.arutha-landing .stage .lbl{
+    position:absolute;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--c);
+    transform:translate(-50%,-50%);text-shadow:0 2px 10px rgba(0,0,0,.7);pointer-events:none;
+  }
+.arutha-landing .dim-bars{display:grid;gap:8px;margin-top:8px}
+.arutha-landing .dim-bar{display:grid;grid-template-columns:58px 1fr 38px;align-items:center;gap:12px;font-size:12px;font-weight:800;letter-spacing:.08em}
+.arutha-landing .dim-bar .bar{height:6px}
+.arutha-landing .dim-bar .bar i{background:var(--c)}
+.arutha-landing .dim-bar output{text-align:right;color:var(--muted);letter-spacing:0;font-weight:700}
+.arutha-landing .quest-btn{
+    width:100%;margin-top:18px;border-radius:13px;border:1px solid var(--line2);
+    background:rgba(255,255,255,.06);color:var(--ink);font-weight:700;font-size:14.5px;
+    display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;
+    transition:background .18s ease;
+  }
+.arutha-landing .quest-btn:hover{background:rgba(255,255,255,.10)}
+.arutha-landing .quest-btn .xp-tag{color:var(--gold);font-weight:800}
+.arutha-landing .float-xp{position:absolute;right:32px;bottom:70px;color:var(--gold);font-weight:800;font-size:17px;opacity:0;pointer-events:none}
+.arutha-landing .float-xp.go{animation:floatUp 1.25s ease forwards}
+@keyframes floatUp{0%{opacity:0;transform:translateY(8px)}18%{opacity:1}100%{opacity:0;transform:translateY(-42px)}}
+.arutha-landing section{padding:40px 0}
+.arutha-landing .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.arutha-landing .sec-head h2{
+    font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-weight:600;
+    font-size:clamp(32px,4vw,44px);line-height:1.1;margin:0;
+  }
+.arutha-landing .sec-head p{color:var(--muted);line-height:1.6;font-size:15px;margin:0;max-width:22rem}
+.arutha-landing .scroll-hint{display:none;color:var(--gold);font-size:12.5px;font-weight:800;letter-spacing:.06em}
+.arutha-landing .track-viewport{display:contents}
+.arutha-landing .scroll-runway{position:relative}
+.arutha-landing .snap-point{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
+.arutha-landing .dim-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;margin-top:26px}
+.arutha-landing .dim-card{
+    text-align:left;padding:20px 18px;color:var(--ink);border-radius:18px;width:100%;
+    transition:border-color .2s ease,background .2s ease,transform .2s ease;
+  }
+.arutha-landing .dim-card:hover{transform:translateY(-3px)}
+.arutha-landing .dim-card[aria-pressed="true"]{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--c) 13%,transparent),var(--glass) 62%)}
+.arutha-landing .dim-icon{
+    width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--c);
+    background:color-mix(in srgb,var(--c) 13%,transparent);
+    border:1px solid color-mix(in srgb,var(--c) 26%,transparent);
+  }
+.arutha-landing .dim-card h3{margin:14px 0 0;font-size:15px;letter-spacing:.1em}
+.arutha-landing .dim-card p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.55;min-height:40px}
+.arutha-landing .dim-meta{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:12px;font-weight:700;color:var(--faint)}
+.arutha-landing .dim-meta b{color:var(--ink);font-size:13px}
+.arutha-landing .dim-card .bar{height:5px;margin-top:8px}
+.arutha-landing .dim-card .bar i{background:var(--c)}
+.arutha-landing .dim-detail{margin-top:13px;padding:20px 24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.arutha-landing .dim-detail .dd-main{flex:1 1 280px}
+.arutha-landing .dim-detail h3{margin:0;font-size:18px}
+.arutha-landing .dim-detail h3 span{color:var(--c)}
+.arutha-landing .dim-detail p{margin:7px 0 0;color:var(--muted);line-height:1.62;font-size:14.5px}
+.arutha-landing .quest-chips{display:flex;flex-wrap:wrap;gap:9px;flex:1 1 280px}
+.arutha-landing .quest-chips span{
+    padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#ddd9ea;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+  }
+.arutha-landing .quest-chips span b{color:var(--gold);font-weight:800}
+.arutha-landing .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:26px}
+.arutha-landing .step{padding:24px}
+.arutha-landing .step .num{font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-size:36px;color:var(--gold);line-height:1}
+.arutha-landing .step h3{margin:12px 0 0;font-size:17px}
+.arutha-landing .step p{margin:8px 0 0;color:var(--muted);line-height:1.62;font-size:14.5px}
+.arutha-landing .split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.arutha-landing .split>*{min-width:0}
+.arutha-landing .feature-chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.arutha-landing .feature-chips span{
+    display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:999px;
+    font-size:13.5px;font-weight:700;color:#ddd9ea;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+  }
+.arutha-landing .feature-chips svg{color:var(--gold)}
+.arutha-landing .quest-panel{padding:24px}
+.arutha-landing .quest-panel header{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.arutha-landing .quest-panel h3{margin:0;font-size:17px}
+.arutha-landing .quest-list{display:grid;gap:10px;margin-top:18px}
+.arutha-landing .quest-item{
+    display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+    padding:14px 16px;border-radius:14px;color:var(--ink);
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    transition:background .18s ease,border-color .18s ease,transform .18s ease;
+  }
+.arutha-landing .quest-item:hover{background:rgba(255,255,255,.07)}
+.arutha-landing .quest-item:active{transform:scale(.985)}
+.arutha-landing .quest-check{
+    width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    border:1.5px solid var(--line2);color:transparent;transition:all .18s ease;
+  }
+.arutha-landing .quest-item.done .quest-check{background:var(--violet);border-color:var(--violet);color:#fff}
+.arutha-landing .quest-item .q-main{flex:1;min-width:0}
+.arutha-landing .quest-item .q-main b{display:block;font-size:14.5px}
+.arutha-landing .quest-item .q-main small{color:var(--faint);font-weight:700;font-size:11.5px;letter-spacing:.09em}
+.arutha-landing .quest-item.done .q-main b{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
+.arutha-landing .quest-item .q-xp{color:var(--gold);font-weight:800;font-size:13.5px;white-space:nowrap}
+.arutha-landing .quest-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;font-weight:700}
+.arutha-landing .quest-total b{color:var(--gold);font-size:18px}
+.arutha-landing .final{padding:42px 30px;text-align:center}
+.arutha-landing .final img{width:68px;height:68px;border-radius:19px;object-fit:cover;border:1px solid var(--line2)}
+.arutha-landing .final h2{font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(32px,4.2vw,46px);line-height:1.12;margin:20px auto 0;max-width:34rem}
+.arutha-landing .final p{color:var(--muted);line-height:1.65;margin:12px auto 0;max-width:28rem}
+.arutha-landing .final .cta-row{justify-content:center}
+.arutha-landing footer{
+    display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;
+    padding:24px 4px 36px;color:var(--faint);font-size:13px;font-weight:600;
+  }
+.arutha-landing footer a{text-decoration:none;padding:8px 2px;min-height:36px;display:inline-flex;align-items:center}
+.arutha-landing footer a:hover{color:var(--ink)}
+.arutha-landing .dots{display:none;justify-content:center;gap:7px;margin-top:4px}
+.arutha-landing .dots button{
+    width:26px;height:26px;min-height:26px;padding:0;border:0;background:none;
+    display:grid;place-items:center;
+  }
+.arutha-landing .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .25s ease;display:block}
+.arutha-landing .dots button.on i{width:20px;background:var(--gold)}
+.arutha-landing .mobile-cta{display:none}
+.js .arutha-landing .reveal{transform:translateY(16px);filter:blur(5px);transition:filter .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
+.js .arutha-landing .reveal.in{transform:none;filter:none}
+.js .arutha-landing .stagger>*{transform:translateY(18px) scale(.985);filter:blur(4px);transition:filter .65s ease,transform .65s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*80ms)}
+.js .arutha-landing .stagger.in>*{transform:none;filter:none}
+.js .arutha-landing .bar i{width:0 !important}
+.js .arutha-landing .in .bar i, .js .arutha-landing .bar.in i{width:var(--w) !important;transition-delay:calc(var(--i,0)*80ms + 150ms)}
+@media (max-width:980px){
+.arutha-landing .hero{grid-template-columns:1fr;gap:32px;padding:24px 0 36px}
+.arutha-landing .hero-copy{padding-top:0}
+.arutha-landing .dim-grid{grid-template-columns:repeat(2,1fr)}
+.arutha-landing .dim-card:last-child{grid-column:span 2}
+.arutha-landing .dim-card p{min-height:0}
+.arutha-landing .steps{grid-template-columns:1fr}
+.arutha-landing .split{grid-template-columns:1fr;gap:30px}
+.arutha-landing .nav-links{display:none}
+.arutha-landing .moon{width:54px;height:54px;top:84px;opacity:.4}
+}
+@media (max-width:680px){
+.arutha-landing .wrap{padding:0 20px}
+.arutha-landing{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.arutha-landing nav{top:10px;margin-top:10px;padding:8px 8px 8px 12px;gap:10px;background:rgba(20,22,44,.86)}
+.arutha-landing section{scroll-margin-top:82px}
+.arutha-landing .brand img{width:34px;height:34px}
+.arutha-landing .brand b{font-size:17px}
+.arutha-landing .brand small{display:none}
+.arutha-landing .btn-sm{padding:9px 15px;font-size:13.5px}
+.arutha-landing .hero{padding:18px 0 10px;gap:26px}
+.arutha-landing h1{font-size:41px}
+.arutha-landing .lede{font-size:15.5px;margin-top:14px}
+.arutha-landing .cta-row{flex-wrap:nowrap;margin-top:22px}
+.arutha-landing .cta-row .btn{flex:1;padding:13px 10px;font-size:14px}
+.arutha-landing .char-card{padding:18px}
+.arutha-landing .stage{height:228px}
+.arutha-landing section{padding:28px 0}
+.arutha-landing .sec-head{gap:8px}
+.arutha-landing .sec-head p{max-width:none;font-size:14px}
+.arutha-landing .snap-point{scroll-snap-align:start}
+.arutha-landing .scroll-hint{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.arutha-landing .scroll-hint svg{animation:nudgeY 1.6s ease-in-out infinite}
+@keyframes nudgeY{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.arutha-landing .track-viewport{display:block;--cardw:min(84vw,340px);margin-top:16px}
+.arutha-landing .quest-viewport{--cardw:min(76vw,300px);margin-top:12px}
+.arutha-landing .track{display:flex;flex-direction:column;gap:12px;margin:0}
+.arutha-landing .dim-grid.track, .arutha-landing .steps.track{grid-template-columns:none}
+.arutha-landing .dim-card:last-child{grid-column:auto}
+.js .arutha-landing .scroll-runway{height:calc(100svh + var(--runway,160svh));padding:0}
+.js .arutha-landing #dimensi, .js .arutha-landing #cara{margin-bottom:-64px}
+.js .arutha-landing .scroll-runway + section{padding-top:4px}
+.js .arutha-landing .scroll-stage{
+      position:sticky;top:0;height:100svh;
+      display:flex;flex-direction:column;justify-content:flex-start;
+      
+      padding:82px 0 calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+.js .arutha-landing .scroll-stage .sec-head h2{font-size:28px}
+.js .arutha-landing .scroll-stage .sec-head p{font-size:13px}
+.js .arutha-landing .scroll-stage .split{flex:1;min-height:0;grid-template-rows:auto 1fr;gap:14px}
+.js .arutha-landing .scroll-stage .quest-panel{align-self:end}
+.js .arutha-landing .scroll-stage>*, .js .arutha-landing .scroll-stage .split>*{min-width:0}
+.js .arutha-landing .track-viewport{
+      overflow:hidden;margin:auto -20px;padding:6px 0 8px;
+    }
+.js .arutha-landing #dimensi .track-viewport{margin-bottom:0}
+.js .arutha-landing .quest-viewport{margin:6px -18px 0;padding:6px 0 10px}
+.js .arutha-landing .track{
+      flex-direction:row;align-items:stretch;width:max-content;gap:56px;
+      padding:0 calc((100% - var(--cardw)) / 2);
+      will-change:transform;
+    }
+.js .arutha-landing .quest-list{gap:48px}
+.js .arutha-landing .track>*{flex:0 0 var(--cardw);width:var(--cardw)}
+.arutha-landing .track .dim-card{
+      padding:18px;display:flex;flex-direction:column;
+      min-height:min(204px,27svh);
+    }
+.arutha-landing .track .dim-icon{width:38px;height:38px}
+.arutha-landing .track .dim-card h3{margin-top:12px}
+.arutha-landing .track .dim-card p{min-height:34px;margin-top:6px;font-size:12.5px}
+.arutha-landing .track .dim-meta{margin-top:auto;padding-top:12px}
+.arutha-landing .track .step{
+      padding:26px;display:flex;flex-direction:column;justify-content:center;
+      min-height:min(286px,37svh);
+    }
+.arutha-landing .track .step .num{font-size:48px}
+.arutha-landing .track .step h3{font-size:20px;margin-top:14px}
+.arutha-landing .track .step p{font-size:15.5px;margin-top:10px}
+.arutha-landing .quest-list .quest-item{
+      flex-direction:column;align-items:flex-start;gap:12px;
+      padding:18px;min-height:140px;
+    }
+.arutha-landing .quest-item .q-xp{margin-top:auto}
+.arutha-landing .feature-chips{margin-top:14px;gap:8px}
+.arutha-landing .feature-chips span{padding:8px 12px;font-size:12.5px}
+.arutha-landing .dots{display:flex;margin-top:2px}
+.arutha-landing .dim-detail{
+      flex-direction:column;align-items:stretch;gap:8px;
+      margin-top:6px;padding:14px 16px;min-height:172px;
+    }
+.arutha-landing .dim-detail .dd-main{flex:none}
+.arutha-landing .dim-detail h3{font-size:16px}
+.arutha-landing .dim-detail p{font-size:13.5px;line-height:1.5;min-height:42px;margin-top:5px}
+.arutha-landing .quest-chips{flex:none;gap:6px;margin-top:auto}
+.arutha-landing .quest-chips span{padding:6px 9px;font-size:11.5px;white-space:nowrap}
+.arutha-landing .quest-panel{padding:18px}
+.arutha-landing .quest-total{margin-top:10px;padding-top:12px}
+.arutha-landing .split{gap:22px}
+.arutha-landing .final{padding:34px 20px}
+.arutha-landing .final .cta-row{flex-direction:column}
+.arutha-landing .final .cta-row .btn{width:100%}
+.arutha-landing footer{padding-bottom:18px}
+.arutha-landing .tarot{width:56px;height:96px;border-radius:8px}
+.arutha-landing .tarot.left{left:2px}
+.arutha-landing .tarot.right{right:2px}
+.arutha-landing .t-frame{inset:5px;padding:5px 3px 4px;border-radius:5px}
+.arutha-landing .t-num{font-size:9px}
+.arutha-landing .t-rule{width:18px;margin:3px 0 1px}
+.arutha-landing .t-art svg{width:34px;height:34px}
+.arutha-landing .t-name{font-size:7px;letter-spacing:.05em;min-height:18px;line-height:1.2}
+.arutha-landing .moon{width:44px;height:44px;top:82px;right:16px;opacity:.35}
+.arutha-landing .mobile-cta{
+      display:block;position:fixed;left:20px;right:20px;z-index:60;
+      bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+.arutha-landing .mobile-cta a{
+      display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+      padding:15px;border-radius:15px;text-decoration:none;font-weight:800;font-size:15px;
+      background:var(--violet);color:#f2efff;
+      box-shadow:0 16px 36px rgba(40,30,100,.55),inset 0 1px 0 rgba(255,255,255,.2);
+    }
+}
+@media (prefers-reduced-motion:reduce){
+.js .arutha-landing .reveal, .js .arutha-landing .stagger>*{transform:none;filter:none;transition:none}
+.js .arutha-landing .bar i{width:var(--w) !important;transition:none}
+.arutha-landing .float-xp.go{animation:none}
+.arutha-landing .scroll-hint svg{animation:none}
+}
+@media (max-width:680px) and (prefers-reduced-motion:reduce){
+.js .arutha-landing .scroll-runway{height:auto;padding:28px 0;margin-bottom:0}
+.js .arutha-landing .scroll-runway + section{padding-top:28px}
+.js .arutha-landing .scroll-stage{position:static;height:auto;min-height:0;display:block;padding:0}
+.js .arutha-landing .scroll-stage .split{display:grid}
+.js .arutha-landing .scroll-stage .quest-panel{margin-top:0}
+.js .arutha-landing .track-viewport{overflow:visible;margin:16px 0 0;padding:0}
+.js .arutha-landing .quest-viewport{margin:12px 0 0}
+.js .arutha-landing .track{flex-direction:column;width:auto;padding:0;transform:none !important}
+.js .arutha-landing .track>*{flex:none;width:100%}
+.arutha-landing .quest-list .quest-item{flex-direction:row;align-items:center;min-height:0}
+.arutha-landing .quest-item .q-xp{margin-top:0}
+.arutha-landing .dots{display:none}
+.arutha-landing .scroll-hint{display:none}
+.arutha-landing .snap-point{display:none}
+}

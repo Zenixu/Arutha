@@ -1,385 +1,144 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronRight, Flame, Sparkles } from "lucide-react";
-import { DIMENSION_HEX } from "@/components/profile/dimension-radar";
-import { FiturGulir } from "@/components/fitur-gulir";
+
+import { CharacterCard } from "@/components/landing/character-card";
+import { LandingBackground } from "@/components/landing/landing-background";
+import {
+  DimensionsSection,
+  QuestSection,
+  StepsSection,
+} from "@/components/landing/landing-sections";
 import { LogoArutha } from "@/components/logo-arutha";
 import { ArahkanKeDashboard } from "@/components/native-gate";
 import { SiteFooter } from "@/components/site-footer";
-import { AngkaNaik } from "@/components/ui/angka-naik";
-import { BilahNaik } from "@/components/ui/bilah-naik";
-import { SeksiMuncul } from "@/components/ui/seksi-muncul";
 import { fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
-import { DIMENSION_DESC, DIMENSION_LABEL, DIMENSIONS } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-/** Empat item navigasi — jumlahnya mengikuti bilah atas di referensi. */
-const NAV = [
-  { href: "#dimensi", label: "Lima Dimensi" },
-  { href: "#fitur", label: "Fitur" },
-  { href: "#cara", label: "Cara Kerja" },
-  { href: "/codex", label: "Codex" },
-];
-
-const LANGKAH = [
-  {
-    title: "Kenali dirimu",
-    desc: "Jawab beberapa pertanyaan singkat untuk memetakan kondisi awalmu.",
-    tag: "Tahap inisiasi",
-  },
-  {
-    title: "Kerjakan misi",
-    desc: "Setiap hari ada misi kecil yang bisa langsung kamu kerjakan.",
-    tag: "Rutin harian",
-  },
-  {
-    title: "Lihat kemajuan",
-    desc: "Nilai lima dimensimu naik, level bertambah, kebiasaan terbentuk.",
-    tag: "Kemajuan nyata",
-  },
-];
-
-/** Angka contoh untuk kartu ilustrasi di beranda — bukan data pengguna. */
-const CONTOH_NILAI = [72, 64, 48, 81, 59];
+import "@/components/landing/landing.css";
 
 /**
- * Tiga blok "cara kerja" digeser naik-turun seperti di referensi: kolom kiri
- * paling atas, kolom kanan turun sedikit, kolom tengah paling turun. Hanya di
- * layar lebar — di layar sempit kolomnya menumpuk dan geseran itu justru
- * membuat tata letak tampak rusak.
+ * Halaman perkenalan Arutha — port desain preview artifact
+ * `arutha-landing-redesign`: latar bintang Three.js, kartu karakter dengan
+ * radar pentagon Three.js, 5 dimensi, tarot CSS/SVG, dan runway scroll
+ * otomatis di HP. Logika lama dipertahankan: status login, gerbang native,
+ * SiteFooter, dan tautan navigasi.
  */
-function geserKotak(index: number) {
-  if (index === 1) return "lg:mt-40";
-  if (index === 2) return "lg:mt-10";
-  return "";
-}
-
-export default async function LandingPage() {
+export default async function Beranda() {
   // Di Android tidak ada render server: halaman ini selalu tampil sebagai
   // halaman perkenalan, lalu `ArahkanKeDashboard` memindahkan pengguna yang
   // sudah punya sesi langsung ke dalam aplikasi.
   const me = NATIVE ? null : await fetchMe();
+  const mulai = me ? "/dashboard" : "/register";
+  const masuk = me ? "/dashboard" : "/login";
 
   return (
-    // Kanvas rata satu warna — tanpa cahaya latar, tanpa gradien.
-    <div className="relative isolate min-h-dvh bg-beranda">
-      {NATIVE ? <ArahkanKeDashboard /> : null}
+    <>
+      {NATIVE && <ArahkanKeDashboard />}
+      <div className="arutha-landing">
+        <LandingBackground />
+        <div className="wrap">
+          <nav className="glass" aria-label="Utama">
+            <Link className="brand" href="#atas">
+              <LogoArutha className="h-[38px]" alt="Arutha" prioritas />
+              <span>
+                <b>Arutha</b>
+                <small>Life RPG</small>
+              </span>
+            </Link>
+            <div className="nav-links">
+              <a href="#dimensi">5 Dimensi</a>
+              <a href="#cara">Cara Kerja</a>
+              <a href="#quest">Quest Harian</a>
+              <Link href="/codex">Codex</Link>
+            </div>
+            <Link className="btn btn-primary btn-sm" href={mulai} style={{ marginLeft: "auto" }}>
+              Mulai Bermain
+            </Link>
+          </nav>
 
-      {/*
-        Seluruh isi halaman duduk di dalam satu bidang bersudut membulat —
-        meniru kartu pada referensi — sementara footer berada di luarnya.
-        Permukaannya lebih terang daripada kanvas, dan tiap blok di dalamnya
-        justru lebih gelap: arah kontras yang sama dengan referensi.
-      */}
-      <div className="mx-auto w-full max-w-[1216px] p-3 sm:p-6">
-        {/* `overflow-clip`, bukan `overflow-hidden`: keduanya sama-sama
-            memangkas isi agar mengikuti sudut membulat, tetapi `hidden` membuat
-            elemen ini jadi wadah gulir — dan wadah gulir mematikan `position:
-            sticky` untuk semua keturunannya. Bagian "Semua yang kamu butuhkan"
-            butuh menempel di layar, jadi yang dipakai `clip`. */}
-        <div className="overflow-clip rounded-[28px] border border-line bg-indigo-tua">
-          <header className="border-b border-line">
-            <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
-              {/* Lambang di dalam pil, bukan telanjang di atas kanvas. */}
-              <Link
-                href="/"
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-beranda py-1.5 pr-4 pl-2 transition hover:border-aurum-lembut/40"
-              >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-beranda">
-                  <LogoArutha className="h-5" prioritas />
-                </span>
-                <span className="text-[11px] font-bold tracking-[0.18em] text-gading">
-                  ARUTHA
-                </span>
-              </Link>
-
-              {/* Item navigasi berupa pil, bukan tautan telanjang. */}
-              <nav aria-label="Bagian halaman" className="hidden items-center gap-1 md:flex">
-                {NAV.map((t) => (
-                  <a
-                    key={t.href}
-                    href={t.href}
-                    className="rounded-full px-4 py-2 text-sm text-indigo-lembut transition hover:bg-beranda hover:text-gading"
+          <header className="hero" id="atas">
+            <div className="hero-copy reveal in">
+              <h1>
+                Hidupmu, naik level di <em>lima dimensi</em> sekaligus.
+              </h1>
+              <p className="lede">
+                Ubah kebiasaan harian jadi quest. Kumpulkan XP, naik level, dan seimbangkan{" "}
+                <b>jiwa, raga, harta, ilmu, karma</b>.
+              </p>
+              <div className="cta-row">
+                <Link className="btn btn-primary" href={mulai}>
+                  Buat Karakter Baru
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                   >
-                    {t.label}
-                  </a>
-                ))}
-              </nav>
-
-              {/* Ujung kanan: pil aksi dengan lingkaran di ujungnya. */}
-              <div className="flex shrink-0 items-center gap-2">
-                {me ? (
-                  <Link
-                    href="/dashboard"
-                    className="inline-flex items-center gap-2 rounded-full bg-arcana py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white transition hover:bg-arcana2"
-                  >
-                    Buka Dashboard
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20">
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                    </span>
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="hidden rounded-full px-4 py-2 text-sm font-medium text-indigo-lembut transition hover:text-gading sm:inline-flex"
-                    >
-                      Masuk
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="inline-flex items-center gap-2 rounded-full bg-arcana py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white transition hover:bg-arcana2"
-                    >
-                      Mulai gratis
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20">
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                      </span>
-                    </Link>
-                  </>
-                )}
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </Link>
+                <a className="btn btn-ghost" href="#dimensi">
+                  Lihat 5 Dimensi
+                </a>
               </div>
             </div>
+
+            <CharacterCard />
           </header>
 
-          <main>
-            {/* ── Pembuka: tiga baris judul di kiri, satu blok besar di kanan,
-                   lalu satu pil aksi berdampingan dengan satu lingkaran ── */}
-            <section className="grid gap-8 border-b border-line px-4 py-12 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:py-16">
-              <div className="anim-rise lg:col-span-7">
-                <span className="inline-flex items-center gap-2 rounded-full border border-aurum-lembut/35 bg-aurum-lembut/10 px-3.5 py-1.5 text-xs font-semibold text-aurum-lembut">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                  Pengembangan diri, dikemas sebagai game
-                </span>
+          <DimensionsSection />
+          <StepsSection />
+          <QuestSection />
 
-                <h1 className="font-sans mt-6 text-[28px] leading-[1.18] text-balance text-gading sm:text-[36px] xl:text-[44px]">
-                  Ubah hidup nyata menjadi sebuah permainan.
-                </h1>
-
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-indigo-lembut sm:text-lg">
-                  Arutha mengubah target hidupmu menjadi misi yang jelas. Kerjakan sedikit setiap
-                  hari, lihat lima dimensi kehidupanmu tumbuh, dan biarkan AI mendampingi langkahmu.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link
-                    href={me ? "/dashboard" : "/register"}
-                    className="inline-flex items-center gap-2 rounded-full bg-arcana py-2.5 pr-2.5 pl-6 text-sm font-semibold text-white transition hover:bg-arcana2"
-                  >
-                    {me ? "Lanjutkan perjalanan" : "Mulai gratis sekarang"}
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20">
-                      <ChevronRight className="h-4 w-4" aria-hidden />
-                    </span>
-                  </Link>
-                  <a
-                    href="#fitur"
-                    aria-label="Lihat fiturnya"
-                    className="grid h-11 w-11 place-items-center rounded-full border border-line text-gading transition hover:bg-beranda"
-                  >
-                    <ChevronDown className="h-4 w-4" aria-hidden />
-                  </a>
-                </div>
-
-                <p className="mt-5 text-[13px] text-indigo-lembut">
-                  Web &amp; Android Self Improvement Application
-                </p>
-              </div>
-
-              {/* Blok visual — satu-satunya bidang besar di bagian atas. */}
-              <div className="anim-rise lg:col-span-5" style={{ animationDelay: "120ms" }}>
-                <div className="rounded-3xl bg-beranda p-6 sm:p-7">
-                  <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-                    <div className="min-w-0">
-                      <span className="text-[11px] tracking-wider text-indigo-lembut uppercase">
-                        Identitas agen
-                      </span>
-                      <span className="block truncate text-sm font-semibold text-gading">
-                        Penjelajah Muda
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-full border border-arcana/40 bg-arcana/15 px-2.5 py-1 text-xs font-semibold text-arcana">
-                        Level 7
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 py-1 text-xs font-semibold text-streak">
-                        <Flame className="h-3.5 w-3.5" aria-hidden />
-                        <AngkaNaik ke={12} durasi={0.9} />
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3.5 py-4">
-                    {DIMENSIONS.map((dimension, index) => (
-                      <div key={dimension}>
-                        <div className="mb-1.5 flex justify-between text-xs">
-                          <span className="font-semibold" style={{ color: DIMENSION_HEX[dimension] }}>
-                            {DIMENSION_LABEL[dimension]}
-                          </span>
-                          {/* Angka dan batangnya beranimasi bersama: angka menghitung
-                              naik, batangnya tumbuh dari kiri. */}
-                          <AngkaNaik
-                            ke={CONTOH_NILAI[index]}
-                            akhiran="/100"
-                            className="text-indigo-lembut"
-                          />
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-black/40">
-                          <BilahNaik
-                            persen={CONTOH_NILAI[index]}
-                            warna={DIMENSION_HEX[dimension]}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="my-1 border-t border-line" />
-
-                  <div className="pt-3">
-                    <p className="text-xs font-semibold text-arcana">Misi hari ini</p>
-                    <p className="mt-1 text-sm font-medium text-gading">Jalan cepat 20 menit</p>
-                    <p className="mt-0.5 text-xs text-indigo-lembut">
-                      Hadiah +50 XP · menaikkan RAGA
-                    </p>
-                  </div>
-                </div>
-
-                <p className="mt-3 text-center text-[11px] text-indigo-lembut/80">
-                  Contoh tampilan aplikasi — bukan data pengguna.
-                </p>
-              </div>
-            </section>
-
-            {/* ── Lima dimensi: pengantar di kiri, kisi petak di kanan ── */}
-            <SeksiMuncul
-              id="dimensi"
-              className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16"
-            >
-              <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-                <div className="lg:col-span-4">
-                  <span className="mb-2 block text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
-                    Peta kemajuan
-                  </span>
-                  <h2 className="text-2xl font-bold text-gading sm:text-3xl">
-                    Lima dimensi kehidupan
-                  </h2>
-                  <p className="mt-3 leading-relaxed text-indigo-lembut">
-                    Hidup yang baik itu seimbang. Arutha mengukur lima aspek penting dalam hidupmu —
-                    semuanya dalam satu tampilan.
-                  </p>
-                  <Link
-                    href={me ? "/dashboard" : "/register"}
-                    className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-line px-5 py-2.5 text-sm font-medium text-gading transition hover:bg-beranda"
-                  >
-                    Lihat dimensimu
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-5 lg:col-span-8 lg:grid-cols-3">
-                  {/* Tiap dimensi satu kartu bergambar. Angka urut, penanda
-                      "01 / 05", dan label "Catatan" dihapus: namanya sudah
-                      berdiri di bawah gambarnya, dan label yang mengulang hanya
-                      menambah keramaian tanpa menambah keterangan. */}
-                  {DIMENSIONS.map((dimension) => (
-                    <article key={dimension} className="min-w-0">
-                      <Image
-                        src={`/dimensi/${dimension}.webp`}
-                        alt=""
-                        width={600}
-                        height={600}
-                        sizes="(min-width: 1024px) 240px, 45vw"
-                        className="aspect-square w-full rounded-2xl object-cover"
-                      />
-                      <h3 className="mt-3.5 text-sm font-bold text-gading">
-                        {DIMENSION_LABEL[dimension]}
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-indigo-lembut">
-                        {DIMENSION_DESC[dimension]}
-                      </p>
-                    </article>
-                  ))}
-                  {/* Kartu keenam menutup kisinya supaya tidak ada lubang di
-                      kanan bawah; gambarnya penggaris 0–100. */}
-                  <article className="min-w-0">
-                    <Image
-                      src="/dimensi/skala.webp"
-                      alt=""
-                      width={600}
-                      height={600}
-                      sizes="(min-width: 1024px) 240px, 45vw"
-                      className="aspect-square w-full rounded-2xl object-cover"
-                    />
-                    <h3 className="mt-3.5 text-sm font-bold text-gading">Cara membacanya</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-indigo-lembut">
-                      Tiap dimensi bernilai 0–100. Angkanya naik saat kamu mengerjakan misi yang
-                      menyentuh dimensi itu — tidak ada jalan pintas.
-                    </p>
-                  </article>
-                </div>
-              </div>
-            </SeksiMuncul>
-
-            {/* ── Fitur: tumpukan kartu yang terbuka satu per satu saat
-                   digulir ── */}
-            <FiturGulir />
-
-            {/* ── Cara kerja: tiga blok persegi bertingkat, label di atasnya dan
-                   keterangan di bawahnya ── */}
-            <SeksiMuncul id="cara" className="scroll-mt-6 border-b border-line px-4 py-12 sm:px-8 lg:py-16">
-              <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:items-start lg:gap-8">
-                {LANGKAH.map((langkah, index) => (
-                  <article key={langkah.title} className={cn("min-w-0", geserKotak(index))}>
-                    <div className="flex items-center gap-2">
-                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-arcana" />
-                      <span className="text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
-                        {langkah.tag}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid aspect-square place-items-center rounded-3xl bg-beranda">
-                      <span aria-hidden className="text-[64px] leading-none font-black text-gading/30">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 text-base font-semibold text-gading">{langkah.title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-indigo-lembut">
-                      {langkah.desc}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </SeksiMuncul>
-
-            {/* ── Ajakan terakhir ──────────────────────────────────── */}
-            <SeksiMuncul className="px-4 py-12 sm:px-8 lg:py-16">
-              <div className="rounded-[28px] bg-beranda p-8 text-center sm:p-12">
-                <span className="mb-3 block text-[11px] font-semibold tracking-wider text-aurum-lembut uppercase">
-                  Tanpa biaya
-                </span>
-                <h2 className="text-2xl font-bold text-gading sm:text-3xl">
-                  Perjalananmu dimulai hari ini
-                </h2>
-                <p className="mx-auto mt-3 mb-8 max-w-xl text-indigo-lembut">
-                  Buat karaktermu, kerjakan misi pertamamu, dan lihat dimensi kehidupanmu tumbuh.
-                </p>
-                <Link
-                  href={me ? "/dashboard" : "/register"}
-                  className="inline-flex items-center gap-2 rounded-full bg-arcana py-2.5 pr-2.5 pl-6 text-sm font-semibold text-white transition hover:bg-arcana2"
-                >
-                  {me ? "Buka Dashboard" : "Buat karakter gratis"}
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20">
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                  </span>
+          <section>
+            <div className="glass final reveal">
+              <LogoArutha className="h-[68px]" alt="Arutha" />
+              <h2>Karaktermu sudah menunggu.</h2>
+              <p>Satu quest kecil hari ini, satu level lebih dekat.</p>
+              <div className="cta-row">
+                <Link className="btn btn-primary" href={mulai}>
+                  Buat Karakter Baru
                 </Link>
+                <a className="btn btn-ghost" href="#dimensi">
+                  Lihat 5 Dimensi
+                </a>
               </div>
-            </SeksiMuncul>
-          </main>
+            </div>
+          </section>
+
+          <footer>
+            <span>© 2026 Arutha · Life RPG lima dimensi</span>
+            <span>
+              <a href="#dimensi">5 Dimensi</a>
+              <a href="#cara">Cara Kerja</a>
+              <Link href={masuk}>Masuk</Link>
+            </span>
+          </footer>
+        </div>
+
+        <div className="mobile-cta">
+          <Link href={mulai}>
+            Mulai Bermain
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
         </div>
       </div>
-
       <SiteFooter />
-    </div>
+    </>
   );
 }

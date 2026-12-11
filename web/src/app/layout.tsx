@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Black_Ops_One, Poppins } from "next/font/google";
+import { Black_Ops_One, Cormorant_Garamond, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -32,6 +32,27 @@ const blackOps = Black_Ops_One({
   display: "swap",
 });
 
+/**
+ * Dua font tambahan khusus landing baru (lihat
+ * `components/landing/landing.css`): Cormorant Garamond untuk judul serif,
+ * Plus Jakarta Sans untuk teks landing. Variabelnya dipakai lewat
+ * `--font-cormorant` / `--font-jakarta` di CSS landing.
+ */
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Arutha — RPG Pengembangan Diri",
@@ -54,7 +75,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // Variabel font ditempel di <html>, bukan <body>: tema Tailwind membacanya
     // dari `:root`, jadi kalau ditempel di <body> nilainya belum ada saat tema
     // dihitung dan seluruh halaman kembali ke font bawaan peramban.
-    <html lang="id" className={`${poppins.variable} ${blackOps.variable}`}>
+    <html
+      lang="id"
+      className={`${poppins.variable} ${blackOps.variable} ${cormorant.variable} ${jakarta.variable}`}
+    >
       <body className="min-h-dvh antialiased">
         <Providers>{children}</Providers>
       </body>
