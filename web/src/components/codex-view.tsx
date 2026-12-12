@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -602,26 +602,130 @@ function ItemDetailSheet({
 }
 
 /**
+ * Pembaca `?bagian=` dari alamat halaman untuk useSyncExternalStore.
+ * Alamat tidak berubah tanpa navigasi (komponen ikut remount), jadi
+ * langganannya kosong; snapshot server null supaya render server dan
+ * hidrasi awal sama, lalu klien menyesuaikan setelah hidrasi.
+ */
+function langgananKosong() {
+  return () => {};
+}
+
+function bacaBagianDariUrl(): string | null {
+  return new URLSearchParams(window.location.search).get("bagian");
+}
+
+function bagianDariServer(): string | null {
+  return null;
+}
+
+/**
  * Tampilan Utama Codex Arutha — Pokédex Style & Terintegrasi Tutorial.
  */
 export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?: string }) {
   const { data } = useCodex(initial);
-  const [tab, setTab] = useState<BagianId>(() => {
-    const cocok = BAGIAN.find((b) => b.id === bagian);
-    return cocok ? cocok.id : "archetypes";
-  });
+  // Di Android tidak ada render server, jadi `?bagian=` dibaca dari alamat
+  // halaman sebagai external store (bukan setState di dalam effect).
+  const bagianUrl = useSyncExternalStore(
+    langgananKosong,
+    bacaBagianDariUrl,
+    bagianDariServer,
+  );
+  const [tabDipilih, setTab] = useState<BagianId | null>(null);
+  const tab: BagianId =
+    tabDipilih ??
+    BAGIAN.find((b) => b.id === (bagian ?? bagianUrl))?.id ??
+    "archetypes";
   const [subFilter, setSubFilter] = useState<string>("all");
   const [urutkan, setUrutkan] = useState<"default" | "az">("default");
   const [cari, setCari] = useState("");
   const [filterSheetBuka, setFilterSheetBuka] = useState(false);
   const [detailItem, setDetailItem] = useState<DetailData | null>(null);
 
-  useEffect(() => {
-    if (bagian) return;
-    const q = new URLSearchParams(window.location.search).get("bagian");
-    const cocok = BAGIAN.find((b) => b.id === q);
-    if (cocok) setTab(cocok.id);
-  }, [bagian]);
+  const kunci = cari.trim().toLowerCase();
+  const cocokKueri = useCallback(
+    (...teks: (string | undefined)[]) =>
+      kunci === "" || teks.filter(Boolean).join(" ").toLowerCase().includes(kunci),
+    [kunci],
+  );
+
+  // Semua hooks di atas early return `!data` supaya selalu terpanggil
+  // tanpa syarat; daftar kosong selagi data belum termuat.
+  const daftarArketipe = data?.archetypes;
+  const archetypes = useMemo(() => {
+    let list = (daftarArketipe ?? []).filter((a) => {
+      const lolosGrup = subFilter === "all" || a.group.toLowerCase() === subFilter.toLowerCase();
+      return lolosGrup && cocokKueri(a.title, a.desc, a.arti, a.group);
+    });
+    if (urutkan === "az") {
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return list;
+  }, [daftarArketipe, subFilter, cocokKueri, urutkan]);
+
+  const daftarBakat = data?.talents;
+  const talents = useMemo(() => {
+    let list = (daftarBakat ?? []).filter((t) => {
+      const lolosRarity = subFilter === "all" || t.rarity.toLowerCase() === subFilter.toLowerCase();
+      return lolosRarity && cocokKueri(t.name, t.desc, t.rarity);
+    });
+    if (urutkan === "az") {
+      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [daftarBakat, subFilter, cocokKueri, urutkan]);
+
+  const daftarZodiak = data?.zodiacs;
+  const zodiacs = useMemo(() => {
+    let list = (daftarZodiak ?? []).filter((z) => {
+      const lolosUnsur = subFilter === "all" || z.element.toLowerCase() === subFilter.toLowerCase();
+      return lolosUnsur && cocokKueri(z.name, z.description, z.arti, z.buff, z.element);
+    });
+    if (urutkan === "az") {
+      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [daftarZodiak, subFilter, cocokKueri, urutkan]);
+
+  // Tab Lainnya
+  const daftarTarot = data?.tarot;
+  const tarot = useMemo(
+    () =>
+      (daftarTarot ?? [])
+        .filter((k) => cocokKueri(k.name, k.meaning))
+        .sort((a, b) => (urutkan === "az" ? a.name.localeCompare(b.name) : 0)),
+    [daftarTarot, cocokKueri, urutkan],
+  );
+
+  const daftarDimensi = data?.dimensions;
+  const dimensions = useMemo(
+    () =>
+      (daftarDimensi ?? []).filter((e) =>
+        cocokKueri(e.name, e.title, e.desc, e.arti, e.examples),
+      ),
+    [daftarDimensi, cocokKueri],
+  );
+
+  const daftarGlosarium = data?.glosarium;
+  const glosarium = useMemo(
+    () =>
+      (daftarGlosarium ?? [])
+        .filter((e) => cocokKueri(e.title, e.name, e.desc))
+        .sort((a, b) => (urutkan === "az" ? (a.title || "").localeCompare(b.title || "") : 0)),
+    [daftarGlosarium, cocokKueri, urutkan],
+  );
+
+  const daftarAturan = data?.rules;
+  const rules = useMemo(
+    () => (daftarAturan ?? []).filter((e) => cocokKueri(e.title, e.desc, e.arti)),
+    [daftarAturan, cocokKueri],
+  );
+
+  const daftarPencapaian = data?.achievements;
+  const achievements = useMemo(
+    () => (daftarPencapaian ?? []).filter((e) => cocokKueri(e.title, e.desc, e.arti)),
+    [daftarPencapaian, cocokKueri],
+  );
 
   if (!data) {
     return (
@@ -641,81 +745,6 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
     rules: data.rules.length,
     achievements: data.achievements.length,
   };
-
-  const kunci = cari.trim().toLowerCase();
-  const cocokKueri = (...teks: (string | undefined)[]) =>
-    kunci === "" || teks.filter(Boolean).join(" ").toLowerCase().includes(kunci);
-
-  // Filter & Pengurutan Arketipe
-  const archetypes = useMemo(() => {
-    let list = data.archetypes.filter((a) => {
-      const lolosGrup = subFilter === "all" || a.group.toLowerCase() === subFilter.toLowerCase();
-      return lolosGrup && cocokKueri(a.title, a.desc, a.arti, a.group);
-    });
-    if (urutkan === "az") {
-      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
-    }
-    return list;
-  }, [data.archetypes, subFilter, kunci, urutkan]);
-
-  // Filter & Pengurutan Bakat
-  const talents = useMemo(() => {
-    let list = data.talents.filter((t) => {
-      const lolosRarity = subFilter === "all" || t.rarity.toLowerCase() === subFilter.toLowerCase();
-      return lolosRarity && cocokKueri(t.name, t.desc, t.rarity);
-    });
-    if (urutkan === "az") {
-      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return list;
-  }, [data.talents, subFilter, kunci, urutkan]);
-
-  // Filter & Pengurutan Zodiak
-  const zodiacs = useMemo(() => {
-    let list = data.zodiacs.filter((z) => {
-      const lolosUnsur = subFilter === "all" || z.element.toLowerCase() === subFilter.toLowerCase();
-      return lolosUnsur && cocokKueri(z.name, z.description, z.arti, z.buff, z.element);
-    });
-    if (urutkan === "az") {
-      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return list;
-  }, [data.zodiacs, subFilter, kunci, urutkan]);
-
-  // Tab Lainnya
-  const tarot = useMemo(
-    () =>
-      data.tarot
-        .filter((k) => cocokKueri(k.name, k.meaning))
-        .sort((a, b) => (urutkan === "az" ? a.name.localeCompare(b.name) : 0)),
-    [data.tarot, kunci, urutkan],
-  );
-
-  const dimensions = useMemo(
-    () =>
-      data.dimensions.filter((e) =>
-        cocokKueri(e.name, e.title, e.desc, e.arti, e.examples),
-      ),
-    [data.dimensions, kunci],
-  );
-
-  const glosarium = useMemo(
-    () =>
-      data.glosarium
-        .filter((e) => cocokKueri(e.title, e.name, e.desc))
-        .sort((a, b) => (urutkan === "az" ? (a.title || "").localeCompare(b.title || "") : 0)),
-    [data.glosarium, kunci, urutkan],
-  );
-
-  const rules = useMemo(
-    () => data.rules.filter((e) => cocokKueri(e.title, e.desc, e.arti)),
-    [data.rules, kunci],
-  );
-
-  const achievements = useMemo(
-    () => data.achievements.filter((e) => cocokKueri(e.title, e.desc, e.arti)),
-    [data.achievements, kunci],
-  );
 
   const aktif = BAGIAN.find((b) => b.id === tab) ?? BAGIAN[0];
 

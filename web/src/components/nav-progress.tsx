@@ -14,17 +14,24 @@ export function NavProgress() {
   const pathname = usePathname();
   const [memuat, setMemuat] = useState(false);
   const [progres, setProgres] = useState(0);
+  const [ruteTerakhir, setRuteTerakhir] = useState(pathname);
 
-  // Selesaikan animasi ketika rute tujuan sudah aktif
+  // Selesaikan animasi ketika rute tujuan sudah aktif: sesuaikan state
+  // saat render (pola resmi React), bukan setState sinkron di effect.
+  if (pathname !== ruteTerakhir) {
+    setRuteTerakhir(pathname);
+    if (memuat) setProgres(100);
+  }
+
+  // Sembunyikan garis sesaat setelah mencapai 100%.
   useEffect(() => {
-    if (!memuat) return;
-    setProgres(100);
+    if (!memuat || progres !== 100) return;
     const timer = setTimeout(() => {
       setMemuat(false);
       setProgres(0);
     }, 220);
     return () => clearTimeout(timer);
-  }, [pathname]);
+  }, [memuat, progres]);
 
   // Pantau ketukan/klik pada tautan internal
   useEffect(() => {

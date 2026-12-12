@@ -95,4 +95,3 @@ func (h *Handler) ClaimStreak(c *fiber.Ctx) error {
 		"last_active": content.Hari(sekarang),
 	})
 }
-

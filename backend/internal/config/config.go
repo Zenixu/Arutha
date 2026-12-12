@@ -32,7 +32,7 @@ type Config struct {
 	SMTPPass string
 	SMTPFrom string
 	AppURL   string
-	AI                         AIConfig
+	AI       AIConfig
 }
 
 // AIConfig mengatur mesin AI multi-penyedia (PRD §4).
@@ -80,14 +80,14 @@ func (a AIConfig) Aktif() bool { return len(a.ProviderRingkas()) > 0 }
 // Load membaca environment dan mengisi nilai default yang aman untuk dev.
 func Load() Config {
 	return Config{
-		Port:           getenv("PORT", "8080"),
-		Env:            getenv("APP_ENV", "development"),
-		DatabaseURL:    getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable"),
-		JWTSecret:      getenv("JWT_SECRET", "dev-secret-change-me"),
-		AccessTTL:      getdur("JWT_ACCESS_TTL", 15*time.Minute),
-		RefreshTTL:     getdur("JWT_REFRESH_TTL", 720*time.Hour),
-		CORSOrigins:    splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
-		GoogleClientID: getenv("GOOGLE_CLIENT_ID", ""),
+		Port:                       getenv("PORT", "8080"),
+		Env:                        getenv("APP_ENV", "development"),
+		DatabaseURL:                getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable"),
+		JWTSecret:                  getenv("JWT_SECRET", "dev-secret-change-me"),
+		AccessTTL:                  getdur("JWT_ACCESS_TTL", 15*time.Minute),
+		RefreshTTL:                 getdur("JWT_REFRESH_TTL", 720*time.Hour),
+		CORSOrigins:                splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		GoogleClientID:             getenv("GOOGLE_CLIENT_ID", ""),
 		UploadDir:                  getenv("UPLOAD_DIR", "./uploads"),
 		FirebaseServiceAccountFile: getenv("FIREBASE_SERVICE_ACCOUNT_FILE", ""),
 		SMTPHost:                   getenv("SMTP_HOST", ""),
